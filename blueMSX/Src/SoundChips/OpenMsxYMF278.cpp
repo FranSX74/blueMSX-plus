@@ -65,8 +65,8 @@ const unsigned int dl_tab[16] = {
 };
 #undef SC
 
-const byte RATE_STEPS = 8;
-const byte eg_inc[15 * RATE_STEPS] = {
+const omsx_byte RATE_STEPS = 8;
+const omsx_byte eg_inc[15 * RATE_STEPS] = {
 //cycle:0 1  2 3  4 5  6 7
 	0, 1,  0, 1,  0, 1,  0, 1, //  0  rates 00..12 0 (increment by 0 or 1)
 	0, 1,  0, 1,  1, 1,  0, 1, //  1  rates 00..12 1
@@ -89,7 +89,7 @@ const byte eg_inc[15 * RATE_STEPS] = {
 };
 
 #define O(a) (a * RATE_STEPS)
-const byte eg_rate_select[64] = {
+const omsx_byte eg_rate_select[64] = {
 	O( 0),O( 1),O( 2),O( 3),
 	O( 0),O( 1),O( 2),O( 3),
 	O( 0),O( 1),O( 2),O( 3),
@@ -113,7 +113,7 @@ const byte eg_rate_select[64] = {
 //shift 12,   11,   10,   9,   8,   7,   6,  5,  4,  3,  2,  1,  0,  0,  0,  0
 //mask  4095, 2047, 1023, 511, 255, 127, 63, 31, 15, 7,  3,  1,  0,  0,  0,  0
 #define O(a) (a)
-const byte eg_rate_shift[64] = {
+const omsx_byte eg_rate_shift[64] = {
 	O(12),O(12),O(12),O(12),
 	O(11),O(11),O(11),O(11),
 	O(10),O(10),O(10),O(10),
@@ -285,7 +285,7 @@ void YMF278::advance()
 			// Envelope Generator
 			switch(op.state) {
 			case EG_ATT: {	// attack phase
-				byte rate = op.compute_rate(op.AR);
+				omsx_byte rate = op.compute_rate(op.AR);
 				if (rate < 4) {
 					break;
 				}
@@ -294,9 +294,9 @@ void YMF278::advance()
 				if (rate >= 63) {
 					break;
 				}
-				byte shift = eg_rate_shift[rate];
+				omsx_byte shift = eg_rate_shift[rate];
 				if (!(eg_cnt & ((1 << shift) -1))) {
-					byte select = eg_rate_select[rate];
+					omsx_byte select = eg_rate_select[rate];
 					// >>4 makes the attack shape match the actual chip
 					op.env_vol += (~op.env_vol * eg_inc[select + ((eg_cnt >> shift) & 7)]) >> 4;
 					if (op.env_vol <= MIN_ATT_INDEX) {
@@ -312,13 +312,13 @@ void YMF278::advance()
 				break;
 			}
 			case EG_DEC: {	// decay phase
-				byte rate = op.compute_decay_rate(op.D1R);
+				omsx_byte rate = op.compute_decay_rate(op.D1R);
 				if (rate < 4) {
 					break;
 				}
-				byte shift = eg_rate_shift[rate];
+				omsx_byte shift = eg_rate_shift[rate];
 				if (!(eg_cnt & ((1 << shift) -1))) {
-					byte select = eg_rate_select[rate];
+					omsx_byte select = eg_rate_select[rate];
 					op.env_vol += eg_inc[select + ((eg_cnt >> shift) & 7)];
 
 					if (op.env_vol >= op.DL) {
@@ -335,13 +335,13 @@ void YMF278::advance()
 				break;
 			}
 			case EG_SUS: {	// sustain phase
-				byte rate = op.compute_decay_rate(op.D2R);
+				omsx_byte rate = op.compute_decay_rate(op.D2R);
 				if (rate < 4) {
 					break;
 				}
-				byte shift = eg_rate_shift[rate];
+				omsx_byte shift = eg_rate_shift[rate];
 				if (!(eg_cnt & ((1 << shift) -1))) {
-					byte select = eg_rate_select[rate];
+					omsx_byte select = eg_rate_select[rate];
 					op.env_vol += eg_inc[select + ((eg_cnt >> shift) & 7)];
 
 					if (op.env_vol >= MAX_ATT_INDEX) {
@@ -354,13 +354,13 @@ void YMF278::advance()
 				break;
 			}
 			case EG_REL: {	// release phase
-				byte rate = op.compute_decay_rate(op.RR);
+				omsx_byte rate = op.compute_decay_rate(op.RR);
 				if (rate < 4) {
 					break;
 				}
-				byte shift = eg_rate_shift[rate];
+				omsx_byte shift = eg_rate_shift[rate];
 				if (!(eg_cnt & ((1 << shift) -1))) {
-					byte select = eg_rate_select[rate];
+					omsx_byte select = eg_rate_select[rate];
 					op.env_vol += eg_inc[select + ((eg_cnt >> shift) & 7)];
 
 					if (op.env_vol >= MAX_ATT_INDEX) {
@@ -608,7 +608,7 @@ void YMF278::keyOnHelper(YMF278Slot& slot)
 	slot.pos = 0;
 }
 
-void YMF278::writeRegOPL4(byte reg, byte data, const EmuTime &time)
+void YMF278::writeRegOPL4(omsx_byte reg, omsx_byte data, const EmuTime &time)
 {
 	// busy-until time in board clock ticks (21.48 MHz); the memory
 	// access registers 3-6 respond faster (values measured on hardware)
@@ -626,7 +626,7 @@ void YMF278::writeRegOPL4(byte reg, byte data, const EmuTime &time)
 			int base = (slot.wave < 384 || !wavetblhdr) ?
 			           (slot.wave * 12) :
 			           (wavetblhdr * 0x80000 + ((slot.wave - 384) * 12));
-			byte buf[12];
+			omsx_byte buf[12];
 			for (int i = 0; i < 12; i++) {
 				buf[i] = readMem(base + i);
 			}
@@ -799,9 +799,9 @@ void YMF278::writeRegOPL4(byte reg, byte data, const EmuTime &time)
 	regs[reg] = data;
 }
 
-byte YMF278::peekRegOPL4(byte reg, const EmuTime &time)
+omsx_byte YMF278::peekRegOPL4(omsx_byte reg, const EmuTime &time)
 {
-	byte result;
+	omsx_byte result;
 	switch(reg) {
 		case 2: // 3 upper bits are device ID
 			result = (regs[2] & 0x1F) | 0x20;
@@ -818,9 +818,9 @@ byte YMF278::peekRegOPL4(byte reg, const EmuTime &time)
 	return result;
 }
 
-byte YMF278::readRegOPL4(byte reg, const EmuTime &time)
+omsx_byte YMF278::readRegOPL4(omsx_byte reg, const EmuTime &time)
 {
-	byte result;
+	omsx_byte result;
 	switch(reg) {
 		case 2: // 3 upper bits are device ID
 			result = (regs[2] & 0x1F) | 0x20;
@@ -844,10 +844,10 @@ byte YMF278::readRegOPL4(byte reg, const EmuTime &time)
 	return result;
 }
 
-byte YMF278::peekStatus(const EmuTime &time)
+omsx_byte YMF278::peekStatus(const EmuTime &time)
 {
 	// a deadline further away than the longest delay armed on it has wrapped
-	byte result = 0;
+	omsx_byte result = 0;
 	if ((unsigned)(BUSY_Time - time) - 1 < BUSY_DELAY) {
 		result |= 0x01;
 	}
@@ -857,7 +857,7 @@ byte YMF278::peekStatus(const EmuTime &time)
 	return result;
 }
 
-byte YMF278::readStatus(const EmuTime &time)
+omsx_byte YMF278::readStatus(const EmuTime &time)
 {
 	return peekStatus(time);
 }
@@ -877,8 +877,8 @@ YMF278::YMF278(short volume, int ramSize, void* romData, int romSize,
 	ramSize *= 1024;	// in kb
 
     this->ramSize = ramSize;
-	rom = (byte*)romData;
-    ram = (byte*)calloc(1, ramSize);
+	rom = (omsx_byte*)romData;
+    ram = (omsx_byte*)calloc(1, ramSize);
 
     oplOversampling = 1;
 
@@ -970,18 +970,18 @@ void YMF278::setupMemoryPointers()
 	}
 }
 
-byte YMF278::readMem(unsigned int address)
+omsx_byte YMF278::readMem(unsigned int address)
 {
 	// the address space wraps at 4MB; unmapped regions read as 0xFF
 	address &= 0x3FFFFF;
-	byte* p = memPtrs[address >> 17];
+	omsx_byte* p = memPtrs[address >> 17];
 	return p ? p[address & 0x1FFFF] : 0xFF;
 }
 
-void YMF278::writeMem(unsigned int address, byte value)
+void YMF278::writeMem(unsigned int address, omsx_byte value)
 {
 	address &= 0x3FFFFF;
-	byte* p = memPtrs[address >> 17];
+	omsx_byte* p = memPtrs[address >> 17];
 	// only chunks that point into the sample RAM are writable
 	if (p != NULL && p >= ram && p < ram + ramSize) {
 		p[address & 0x1FFFF] = value;
