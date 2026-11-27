@@ -32,8 +32,25 @@
 #include "ArchNotifications.h"
 #include "ControlInstance.h"
 #include "ControlProtocol.h"
+#ifdef _WIN32
 #include <process.h>
 #include <io.h>
+#define CTRL_PATH_SEP "\\"
+#define CTRL_FULL_PATH_TEXT "a full Windows path (C:\\... or \\\\server\\...)"
+#else
+#include <unistd.h>
+#define _open     open
+#define _close    close
+#define _getpid   getpid
+#define _O_CREAT  O_CREAT
+#define _O_EXCL   O_EXCL
+#define _O_WRONLY O_WRONLY
+#define _O_BINARY 0
+#define _S_IREAD  0600
+#define _S_IWRITE 0
+#define CTRL_PATH_SEP "/"
+#define CTRL_FULL_PATH_TEXT "a full path (/...)"
+#endif
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <errno.h>
@@ -407,7 +424,7 @@ int ctrlScreenPng(const char* wantedPath, char* pathOut, int pathOutLen,
         /* Git Bash's /c/... is not a full path, and would land elsewhere. */
         if (!ctrlPathIsFull(wantedPath)) {
             snprintf(err, (size_t)errLen,
-                     "%s is not a full Windows path (C:\\... or \\\\server\\...); "
+                     "%s is not " CTRL_FULL_PATH_TEXT "; "
                      "it would be written to the emulator's folder. Give the full path.",
                      wantedPath);
             return CTRL_SCREEN_FAILED;
@@ -427,7 +444,7 @@ int ctrlScreenPng(const char* wantedPath, char* pathOut, int pathOutLen,
             snprintf(err, (size_t)errLen, "could not find the local application data folder");
             return CTRL_SCREEN_FAILED;
         }
-        snprintf(path, sizeof(path), "%s\\screen-%d.png", directory, (int)_getpid());
+        snprintf(path, sizeof(path), "%s" CTRL_PATH_SEP "screen-%d.png", directory, (int)_getpid());
     }
 
     /* The capture reads the view frame, which only the window's drawing moves on; take the

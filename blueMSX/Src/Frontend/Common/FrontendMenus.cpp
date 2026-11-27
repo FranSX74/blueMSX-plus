@@ -30,6 +30,9 @@ extern "C" {
 #include "Properties.h"
 #include "VideoManager.h"
 #include "ziphelper.h"
+extern "C" {
+#include "ControlClient.h"
+}
 }
 
 #include <algorithm>
@@ -606,6 +609,18 @@ static void menuTools(MenuBuilder& b)
 {
     item(b, langMenuToolsShortcuts(), SC_TOOL_SHORTCUT_EDITOR, []() { actionToolsShowShorcutEditor(); });
     item(b, langMenuToolsMixer(), SC_TOOL_MIXER, []() { actionToolsShowMixer(); });
+    if (b.beginMenu(langMenuToolsAgentControl())) {
+        int level = platformAgentControlLevel();
+        b.item(langMenuAgentOff(), -1, true, level == CTRL_GATE_OFF,
+               []() { platformSetAgentControl(CTRL_GATE_OFF); });
+        b.item(langMenuAgentReadOnly(), -1, true, level == CTRL_GATE_READONLY,
+               []() { platformSetAgentControl(CTRL_GATE_READONLY); });
+        b.item(langMenuAgentFull(), -1, true, level == CTRL_GATE_FULL,
+               []() { platformSetAgentControl(CTRL_GATE_FULL); });
+        b.separator();
+        item(b, langMenuToolsAgentActivity(), -1, []() { platformShowAgentActivity(); });
+        b.endMenu();
+    }
     if (b.hasDebugger()) {
         b.separator();
         item(b, langMenuToolsDebugger(), SC_TOOL_DEBUGGER, []() { actionToolsShowDebugger(); });

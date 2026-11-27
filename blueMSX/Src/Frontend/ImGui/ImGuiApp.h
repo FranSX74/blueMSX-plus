@@ -68,6 +68,10 @@ bool shortcutEditorWantsKey(int scancode, int mods);
 /* ---- ImGuiDebugger.cpp ---- */
 void openDebugger();
 void drawDebugger();
+
+/* Agent Control (ImGuiAgent.cpp). */
+void openAgentActivity();
+void drawAgentActivity();
 void closeDebugger();
 /* The debugger window has the focus: keys are its own. */
 bool debuggerWantsKeys();

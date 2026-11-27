@@ -22,6 +22,7 @@
 #include "Board.h"
 #include "Casette.h"
 #include "CommandLine.h"
+#include "Debugger.h"
 #include "Emulator.h"
 #include "FileHistory.h"
 #include "FrameBuffer.h"
@@ -235,9 +236,16 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
     displayAckEvent = archEventCreate(0);
     platformInputInit();
 
+    /* Before anything can pause or run the machine, as Win32 does. */
+    emulatorCreateLocks();
+    debuggerCreateLocks();
+    dbgMarkGuiThread();
+    platformControlInit();
+
     mixer = mixerCreate();
     emulatorInit(properties, mixer);
     actionInit(video, properties, mixer);
+    platformControlStart();
     langInit();
     tapeSetReadOnly(properties->cassette.readOnly);
     langSetLanguage(properties->language);
@@ -461,6 +469,8 @@ void platformShutdown(void)
     if (properties == NULL) {
         return;
     }
+    /* First, so no agent request runs against what follows. */
+    platformControlShutdown();
     archRecordVideoStop();      /* finish the MP4 before the mixer goes */
     emulatorStop();
     emulatorExit();

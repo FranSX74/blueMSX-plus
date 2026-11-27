@@ -49,7 +49,8 @@ typedef enum {
     FRONTEND_DIALOG_DEBUGGER,
     FRONTEND_DIALOG_TRAINER,
     FRONTEND_DIALOG_MACHINE_EDITOR,
-    FRONTEND_DIALOG_RENDER_VIDEO     /* progress of a replay to video */
+    FRONTEND_DIALOG_RENDER_VIDEO,    /* progress of a replay to video */
+    FRONTEND_DIALOG_AGENT_ACTIVITY   /* Tools > Agent Control > Agent Activity */
 } FrontendDialog;
 
 typedef enum {
@@ -148,6 +149,12 @@ typedef struct FrontendHooks {
     ** frontend's shader (platformRecorderTakeFrame on the UI thread). NULL:
     ** the software frame is recorded. */
     void (*recordFrame)(void);
+    /* Agent Control. agentWake: from the agent's serving thread, have the window's
+    ** thread call platformControlUiRun soon (ready = no modal dialog or menu open);
+    ** 0 when there is no window to do it. agentActivity: from any thread, the
+    ** activity log or the listening state changed; only schedule a repaint. */
+    int  (*agentWake)(void);
+    void (*agentActivity)(void);
 } FrontendHooks;
 
 #ifdef __cplusplus

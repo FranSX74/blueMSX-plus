@@ -23,6 +23,14 @@
 
 /* Checks only the shape of a call; every judgement about the machine belongs to the emulator. */
 
+#ifdef _WIN32
+#define MCP_FULL_PATH_TEXT "a full Windows path"
+#else
+#define MCP_FULL_PATH_TEXT "a full path (starting with /)"
+#endif
+#ifndef _WIN32
+#include "McpPlatform.h"
+#endif
 #include "McpTools.h"
 #include <stdio.h>
 #include <string.h>
@@ -349,7 +357,7 @@ const McpTool mcpTools[] = {
     SCHEMA("\"properties\":{"
            "\"as\":{\"type\":\"string\",\"enum\":[\"auto\",\"text\",\"png\"],"
            "\"default\":\"" CTRL_SCREEN_AS_DEFAULT "\"},"
-           "\"path\":{\"type\":\"string\",\"description\":\"a full Windows path of a new "
+           "\"path\":{\"type\":\"string\",\"description\":\"" MCP_FULL_PATH_TEXT " of a new "
            "file to write the PNG to (as=png is implied); an existing file is refused, never "
            "replaced; Full access only\"}}"),
     READ_ONLY,

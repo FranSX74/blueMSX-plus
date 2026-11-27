@@ -23,8 +23,13 @@
 #define _CRT_RAND_S
 #include "McpLink.h"
 #include "McpInstance.h"
+#ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
+#else
+#include "McpPlatform.h"
+#include <poll.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,7 +37,9 @@
 #include "ControlJson.h"
 #include "ControlProtocol.h"
 
+#ifdef _WIN32
 #pragma comment(lib, "ws2_32.lib")
+#endif
 
 #define REPLY_MAX (1024 * 1024)
 #define HELLO_TIMEOUT_MS 5000
@@ -77,10 +84,28 @@ static void detach(void)
     attachedPid = 0;
 }
 
+/* 0 waits for ever. */
+static void setReceiveTimeout(int ms)
+{
+#ifdef _WIN32
+    DWORD timeoutMs = (DWORD)ms;
+    setsockopt(emulator, SOL_SOCKET, SO_RCVTIMEO, (const char*)&timeoutMs, sizeof(timeoutMs));
+#else
+    struct timeval wait;
+    wait.tv_sec  = ms / 1000;
+    wait.tv_usec = (ms % 1000) * 1000;
+    setsockopt(emulator, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof(wait));
+#endif
+}
+
 static int sendAll(const char* data, int length)
 {
     while (length > 0) {
+#ifdef MSG_NOSIGNAL
+        int sent = (int)send(emulator, data, length, MSG_NOSIGNAL);
+#else
         int sent = send(emulator, data, length, 0);
+#endif
         if (sent <= 0) {
             return 0;
         }
@@ -140,7 +165,6 @@ static int connectInstance(const McpInstance* instance, char* problem, int probl
 static int sayHello(const McpInstance* instance, char* problem, int problemLen)
 {
     char  hello[160];
-    DWORD timeoutMs;
     int   ok = 0;
     Int32 dropped = 0;
 
@@ -153,8 +177,7 @@ static int sayHello(const McpInstance* instance, char* problem, int problemLen)
         return 0;
     }
     /* It serves one client at a time; only the hello may time out, as run.until waits for minutes. */
-    timeoutMs = HELLO_TIMEOUT_MS;
-    setsockopt(emulator, SOL_SOCKET, SO_RCVTIMEO, (const char*)&timeoutMs, sizeof(timeoutMs));
+    setReceiveTimeout(HELLO_TIMEOUT_MS);
     if (!readLine(socketLine, REPLY_MAX)) {
         detach();
         _snprintf(problem, (size_t)problemLen,
@@ -164,8 +187,7 @@ static int sayHello(const McpInstance* instance, char* problem, int problemLen)
                   "or start another emulator for this one.", instance->pid);
         return 0;
     }
-    timeoutMs = 0;
-    setsockopt(emulator, SOL_SOCKET, SO_RCVTIMEO, (const char*)&timeoutMs, sizeof(timeoutMs));
+    setReceiveTimeout(0);
     jsonGetBool(socketLine, "ok", &ok);
     if (!ok) {
         char message[256];
@@ -235,8 +257,11 @@ static int attach(int onlyPid, char* problem, int problemLen)
 static const char* waitingId;
 static int    cancelled;
 static int    clientGone;
+#ifdef _WIN32
 static int    watchingClient = 1;
+#endif
 
+#ifdef _WIN32
 /* Looks at what the client sent meanwhile without taking it, so queued lines keep their order. */
 static int watchClient(void)
 {
@@ -287,6 +312,98 @@ static int watchClient(void)
     return 0;
 }
 
+#else
+/* What the client sent and the server's loop has not taken yet. */
+/* Lines up to the server loop's own limit (MCP_LINE_MAX in McpMain.c), and some. */
+static char   pending[4 * 1024 * 1024];
+static size_t pendingLength;
+static int    stdinEnded;
+
+/* Reads what is there now, without waiting; 0 once stdin has closed. */
+static int fillPending(int waitMs)
+{
+    struct pollfd input = { 0, POLLIN, 0 };
+    ssize_t got;
+
+    if (stdinEnded) {
+        return 0;
+    }
+    if (poll(&input, 1, waitMs) <= 0) {
+        return 1;
+    }
+    if (pendingLength >= sizeof(pending)) {
+        return 1;
+    }
+    got = read(0, pending + pendingLength, sizeof(pending) - pendingLength);
+    if (got < 0 && (errno == EINTR || errno == EAGAIN)) {
+        return 1;
+    }
+    if (got <= 0) {
+        stdinEnded = 1;
+        return 0;
+    }
+    pendingLength += (size_t)got;
+    return 1;
+}
+
+int mcpStdinReadLine(char* out, int outLen)
+{
+    for (;;) {
+        char* newline = memchr(pending, '\n', pendingLength);
+
+        if (newline != NULL || (stdinEnded && pendingLength > 0) ||
+            pendingLength >= sizeof(pending))
+        {
+            size_t take = newline != NULL ? (size_t)(newline - pending) + 1 : pendingLength;
+            size_t copy = take < (size_t)outLen - 1 ? take : (size_t)outLen - 1;
+
+            memcpy(out, pending, copy);
+            out[copy] = 0;
+            memmove(pending, pending + take, pendingLength - take);
+            pendingLength -= take;
+            return 1;
+        }
+        if (stdinEnded) {
+            return 0;
+        }
+        fillPending(-1);
+    }
+}
+
+/* Looks at what the client sent meanwhile without taking it, so queued lines keep their order. */
+static int watchClient(void)
+{
+    static char peek[sizeof(pending) + 1];
+    char*  line;
+    char*  newline;
+
+    if (!fillPending(0)) {
+        clientGone = 1;
+        return 1;
+    }
+    memcpy(peek, pending, pendingLength);
+    peek[pendingLength] = 0;
+    for (line = peek; (newline = strchr(line, '\n')) != NULL; line = newline + 1) {
+        char method[64];
+        char params[1024];
+        char id[6 * MCP_ID_TEXT_MAX + 16];
+
+        *newline = 0;
+        if (jsonGetString(line, "method", method, sizeof(method)) &&
+            strcmp(method, "notifications/cancelled") == 0 &&
+            jsonGetObject(line, "params", params, sizeof(params)))
+        {
+            mcpIdAsJson(params, "requestId", id, sizeof(id));
+            if (strcmp(id, waitingId) == 0) {
+                cancelled = 1;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+#endif
+
 /* Watches the client meanwhile: a cancel or a closed stdin ends the wait and the connection. */
 static int waitForReply(void)
 {
@@ -296,7 +413,7 @@ static int waitForReply(void)
 
         FD_ZERO(&readable);
         FD_SET(emulator, &readable);
-        if (select(0, &readable, NULL, NULL, &slice) != 0) {
+        if (select((int)emulator + 1, &readable, NULL, NULL, &slice) != 0) {
             return readLine(socketLine, REPLY_MAX);
         }
         if (watchClient()) {
@@ -344,12 +461,11 @@ static void endSession(void)
 {
     static const char line[] = "{\"op\":\"session.end\"}\n";
     static char problem[4096];
-    DWORD timeoutMs = HELLO_TIMEOUT_MS;
 
     if (lastServedPid == 0 || !attach(lastServedPid, problem, sizeof(problem))) {
         return;
     }
-    setsockopt(emulator, SOL_SOCKET, SO_RCVTIMEO, (const char*)&timeoutMs, sizeof(timeoutMs));
+    setReceiveTimeout(HELLO_TIMEOUT_MS);
     if (sendAll(line, (int)strlen(line))) {
         readLine(socketLine, REPLY_MAX);
     }
@@ -398,9 +514,15 @@ void mcpLinkNotesShown(void)
 void mcpLinkSetOwner(void)
 {
     /* The emulator reads it as a positive Int32, and 0 would mean a client that gave none. */
+#ifdef _WIN32
     if (rand_s(&ownerNumber) != 0) {
         ownerNumber = (unsigned int)GetCurrentProcessId();
     }
+#else
+    if (getentropy(&ownerNumber, sizeof(ownerNumber)) != 0) {
+        ownerNumber = (unsigned int)getpid();
+    }
+#endif
     ownerNumber &= 0x7fffffff;
     if (ownerNumber == 0) {
         ownerNumber = 1;

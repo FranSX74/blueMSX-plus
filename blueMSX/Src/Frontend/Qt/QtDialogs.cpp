@@ -467,6 +467,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_MIXER:        openMixer(); break;
     case FRONTEND_DIALOG_RENDER_VIDEO: openRenderProgress(); break;
     case FRONTEND_DIALOG_DEBUGGER:     openDebugger(); break;
+    case FRONTEND_DIALOG_AGENT_ACTIVITY: openAgentActivity(); break;
     default:
         if (mainWindow()) mainWindow()->screen()->showNotice("Not available yet in QblueMSX");
         break;

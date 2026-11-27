@@ -24,7 +24,10 @@
 #include "ArchEvent.h"
 #include "ArchTimer.h"
 #include "RaceTest.h"
+#include "ControlPath.h"
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include <stdio.h>
 #include <string.h>
 
@@ -280,7 +283,9 @@ static int append(const CtrlActivityEntry* entry)
     CtrlActivityEntry* tail = nextSeq > 1 ? &ring[(nextSeq - 1) % CTRL_ACT_RING] : NULL;
     CtrlActivityEntry* slot;
     CtrlClientInfo* info;
+#ifdef _WIN32
     FILETIME wall;
+#endif
     int added = tail == NULL || !foldsInto(tail, entry, now);
 
     if (!added) {
@@ -290,8 +295,12 @@ static int append(const CtrlActivityEntry* entry)
         slot = &ring[nextSeq % CTRL_ACT_RING];
         RACE_TEST_POINT(RACE_APPEND);
         *slot = *entry;
+#ifdef _WIN32
         GetSystemTimePreciseAsFileTime(&wall);
         slot->loggedAt = ((UInt64)wall.dwHighDateTime << 32) | wall.dwLowDateTime;
+#else
+        slot->loggedAt = (UInt64)ctrlFileTimeNow();
+#endif
         slot->seq      = nextSeq++;
         slot->firstMs  = now;
         slot->lastMs   = now;

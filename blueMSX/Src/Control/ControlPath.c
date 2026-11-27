@@ -21,7 +21,12 @@
 ******************************************************************************
 */
 #include "ControlPath.h"
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <sys/stat.h>
+#include <time.h>
+#endif
 #include <ctype.h>
 #include <string.h>
 #include "Utf8Conv.h"
@@ -52,6 +57,9 @@ void ctrlPathLeafStem(const char* path, char* out, int outLen)
 
 int ctrlPathIsFull(const char* path)
 {
+#ifndef _WIN32
+    return path[0] == '/';
+#endif
     if (isalpha((unsigned char)path[0]) && path[1] == ':' &&
         (path[2] == '\\' || path[2] == '/'))
     {
@@ -60,6 +68,35 @@ int ctrlPathIsFull(const char* path)
     return (path[0] == '\\' && path[1] == '\\') || (path[0] == '/' && path[1] == '/');
 }
 
+#ifndef _WIN32
+/* In FILETIME units (100 ns since 1601), as on Windows. */
+static Int64 fileTimeOf(const struct timespec* time)
+{
+    return ((Int64)time->tv_sec + 11644473600LL) * 10000000LL + time->tv_nsec / 100;
+}
+
+Int64 ctrlFileWriteTime(const char* path)
+{
+    struct stat info;
+
+    if (stat(path, &info) != 0) {
+        return 0;
+    }
+#ifdef __APPLE__
+    return fileTimeOf(&info.st_mtimespec);
+#else
+    return fileTimeOf(&info.st_mtim);
+#endif
+}
+
+Int64 ctrlFileTimeNow(void)
+{
+    struct timespec now;
+
+    clock_gettime(CLOCK_REALTIME, &now);
+    return fileTimeOf(&now);
+}
+#else
 static Int64 fileTimeValue(const FILETIME* time)
 {
     return ((Int64)time->dwHighDateTime << 32) | time->dwLowDateTime;
@@ -85,3 +122,4 @@ Int64 ctrlFileTimeNow(void)
     GetSystemTimeAsFileTime(&now);
     return fileTimeValue(&now);
 }
+#endif

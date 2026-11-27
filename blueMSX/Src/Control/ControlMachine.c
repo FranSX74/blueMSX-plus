@@ -33,6 +33,17 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifndef _WIN32
+/* Non-Windows: paths are already UTF-8, as FileHistory.c assumes too. */
+static void AnyToUtf8(const char* src, char* dst, int dstCap)
+{
+    if (dstCap <= 0) return;
+    if (!src) { dst[0] = 0; return; }
+    strncpy(dst, src, dstCap - 1);
+    dst[dstCap - 1] = 0;
+}
+#endif
+
 
 /* Written by ctrlMachineReset on the window's thread; read once it is done. */
 static int  resetOutcome;
