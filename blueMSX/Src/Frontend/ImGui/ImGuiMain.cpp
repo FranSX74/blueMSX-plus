@@ -148,6 +148,12 @@ static int hookChooseFromList(FrontendListRequest* req)
     return chooseFromList(req);
 }
 
+static int hookAsk(FrontendMessageKind kind, const char* title, const char* text,
+                   const char* const* buttons, int count, int defaultIndex, int cancelIndex)
+{
+    return askQuestion(kind, title, text, buttons, count, defaultIndex, cancelIndex);
+}
+
 /* ---- Window --------------------------------------------------------------- */
 
 static bool isFullscreen()
@@ -665,6 +671,7 @@ int main(int argc, char** argv)
     hooks.windowCommand  = hookWindowCommand;
     hooks.chooseFile     = hookChooseFile;
     hooks.chooseFromList = hookChooseFromList;
+    hooks.ask            = hookAsk;
     hooks.agentWake      = hookAgentWake;
     hooks.agentActivity  = hookAgentActivity;
 
@@ -690,7 +697,7 @@ int main(int argc, char** argv)
         applyWindowSettings();
         SDL_ShowWindow(window);
         testLoad();
-        while (!quitRequested) {
+        for (;;) {
             SDL_Event ev;
             if (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) {
                 SDL_WaitEventTimeout(NULL, 50);
@@ -701,7 +708,11 @@ int main(int argc, char** argv)
             runDeferred();
             /* Agent Control: changes the debugger held off are done, a stopped server joined. */
             platformControlIdle();
-            if (quitRequested) break;
+            if (quitRequested) {
+                /* Cleared while it asks: the question's own loop stops on it. */
+                quitRequested = false;
+                if (platformConfirmQuit()) break;
+            }
             frame();
         }
         ImGui_ImplSDLRenderer3_Shutdown();

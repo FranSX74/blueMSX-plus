@@ -304,7 +304,7 @@ static void menuDisk(MenuBuilder& b, int drive)
         else {
             item(b, baseName(path), NO_SC, [drive, i]() {
                 Properties* q = props();
-                insertDiskette(q, drive, q->filehistory.diskdrive[drive][i], NULL, 0);
+                insertDisketteRecalled(q, drive, q->filehistory.diskdrive[drive][i]);
             });
         }
     }

@@ -464,6 +464,21 @@ void platformApplyProperties(const Properties* old)
     archUpdateMenu(0);
 }
 
+int platformConfirmQuit(void)
+{
+    if (!actionDirAnyPending()) {
+        return 1;
+    }
+    emulatorSuspend();
+    if (!actionDirWriteBack(-1)) {
+        emulatorResume();
+        return 0;
+    }
+    /* The directories are written and let go; the MSX must not go on with them. */
+    emulatorStop();
+    return 1;
+}
+
 void platformShutdown(void)
 {
     if (properties == NULL) {

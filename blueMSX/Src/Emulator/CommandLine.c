@@ -54,6 +54,8 @@
 #include <string.h>
 #if defined(_WIN32) || defined(WIN32)
 #include <windows.h>
+#else
+#include <limits.h>
 #endif
 
 /* The SRAM cartridges (MEGA-SCSI, ESE-RAM, ESE-SCC, WAVE-SCSI) are only ever
@@ -301,6 +303,14 @@ static int makeFullDirPath(char* path) {
     }
     trimDirPath(utf8);
     strcpy(path, utf8);
+#else
+    char full[PATH_MAX];
+
+    if (realpath(path, full) == NULL || strlen(full) >= PROP_MAXPATH) {
+        return 0;
+    }
+    trimDirPath(full);
+    strcpy(path, full);
 #endif
     return 1;
 }
@@ -1051,11 +1061,9 @@ static int prepareDirDrive(Properties* properties, int drive, const char* path, 
         format = drive < MAX_FDC_COUNT ? DiskFormatMsxDos2 : DiskFormatNextor;
     }
     properties->media.disks[drive].dirFormat = format;
-#if defined(_WIN32) || defined(WIN32)
     if (!diskPrepareDir(drive, path, format)) {
         return 0;
     }
-#endif
     return 1;
 }
 

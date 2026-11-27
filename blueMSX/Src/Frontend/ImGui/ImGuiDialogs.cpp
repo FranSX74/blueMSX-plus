@@ -23,6 +23,7 @@ extern "C" {
 #include <cstring>
 #include <deque>
 #include <string>
+#include <vector>
 
 namespace app {
 
@@ -88,6 +89,45 @@ void drawNotifications()
             ImGui::EndPopup();
         }
     }
+}
+
+/* ---- A question with buttons of its own ------------------------------------------ */
+
+int askQuestion(FrontendMessageKind kind, const char* title, const char* text,
+                const char* const* buttons, int count, int defaultIndex, int cancelIndex)
+{
+    bool first = true;
+    std::string id = std::string(title ? title : "") + "###question";
+    std::vector<std::string> labels;
+
+    for (int i = 0; i < count; i++) labels.push_back(buttons[i]);
+    /* Closing the window while it asks answers as Cancel does. */
+    int rc = runModal([&]() -> int {
+        ImGuiIO& io = ImGui::GetIO();
+        if (first) { ImGui::OpenPopup(id.c_str()); first = false; }
+        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f),
+                                ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+        bool open = true;
+        if (!ImGui::BeginPopupModal(id.c_str(), &open, ImGuiWindowFlags_AlwaysAutoResize)) return cancelIndex;
+        int r = -2;
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 32);
+        if (kind != FRONTEND_MESSAGE_INFO) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 0.85f, 0.5f, 1));
+        ImGui::TextUnformatted(text);
+        if (kind != FRONTEND_MESSAGE_INFO) ImGui::PopStyleColor();
+        ImGui::PopTextWrapPos();
+        ImGui::Spacing();
+        for (int i = 0; i < count; i++) {
+            if (i > 0) ImGui::SameLine();
+            if (i == defaultIndex && ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+            if (ImGui::Button(labels[i].c_str(), ImVec2(ImGui::GetFontSize() * 7, 0))) r = i;
+        }
+        if (r == -2 && ImGui::IsKeyPressed(ImGuiKey_Enter) && !ImGui::IsAnyItemFocused()) r = defaultIndex;
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape) || !open) r = cancelIndex;
+        if (r != -2) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+        return r;
+    });
+    return rc < 0 ? cancelIndex : rc;
 }
 
 /* ---- One file out of a zip -------------------------------------------------- */

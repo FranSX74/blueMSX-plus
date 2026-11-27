@@ -150,6 +150,28 @@ void showMessage(FrontendMessageKind kind, const QString& text)
     }
 }
 
+/* A question with buttons of its own (directory write-back, for one). */
+int askQuestion(FrontendMessageKind kind, const char* title, const char* text,
+                const char* const* buttons, int count, int defaultIndex, int cancelIndex)
+{
+    QMessageBox box(mainWindow());
+    QList<QAbstractButton*> made;
+
+    box.setIcon(kind == FRONTEND_MESSAGE_ERROR ? QMessageBox::Critical : QMessageBox::Warning);
+    box.setWindowTitle(u8(title));
+    box.setText(u8(text));
+    for (int i = 0; i < count; i++) {
+        QPushButton* b = box.addButton(u8(buttons[i]), i == cancelIndex ? QMessageBox::RejectRole
+                                                                        : QMessageBox::AcceptRole);
+        made.append(b);
+        if (i == defaultIndex) box.setDefaultButton(b);
+        if (i == cancelIndex) box.setEscapeButton(b);
+    }
+    box.exec();
+    int pressed = made.indexOf(box.clickedButton());
+    return pressed < 0 ? cancelIndex : pressed;
+}
+
 static void showAbout()
 {
     QString text = QString("<h3>QblueMSX</h3>"

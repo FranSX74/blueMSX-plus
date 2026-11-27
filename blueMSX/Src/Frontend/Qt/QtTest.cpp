@@ -224,8 +224,14 @@ static void run(const Step& st)
         }
     }
     else if (st.cmd == "quit") {
-        QApplication::closeAllWindows();
-        qApp->quit();
+        /* As the window's close button: it may ask first (a modal the next
+        ** steps can answer), and may stay. */
+        QTimer::singleShot(0, []() {
+            if (mainWindow()->close()) {
+                QApplication::closeAllWindows();
+                qApp->quit();
+            }
+        });
     }
 }
 
