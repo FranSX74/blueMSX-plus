@@ -224,13 +224,17 @@ if(BLUEMSX_FRONTEND_SDL)
 endif()
 
 if(BLUEMSX_FRONTEND_IMGUI)
-    # Dear ImGui is vendored (third_party/imgui, MIT) with its SDL3 backends.
-    set(IMGUI_DIR ${CMAKE_SOURCE_DIR}/third_party/imgui)
+    # Dear ImGui (MIT) as upstream ships it in Src/ThirdParty/imgui, v1.93.0-docking,
+    # built with the same settings as the Windows build (imconfig_bluemsx.h), plus
+    # the SDL3 and SDL_Renderer3 backends of the same tag next to the Win32 ones.
+    set(IMGUI_DIR ${BMX}/Src/ThirdParty/imgui)
     add_library(imgui STATIC
         ${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp ${IMGUI_DIR}/imgui_tables.cpp
-        ${IMGUI_DIR}/imgui_widgets.cpp ${IMGUI_DIR}/imgui_demo.cpp
+        ${IMGUI_DIR}/imgui_widgets.cpp
         ${IMGUI_DIR}/backends/imgui_impl_sdl3.cpp ${IMGUI_DIR}/backends/imgui_impl_sdlrenderer3.cpp)
     target_include_directories(imgui PUBLIC ${IMGUI_DIR} ${IMGUI_DIR}/backends)
+    target_compile_definitions(imgui PUBLIC
+        "IMGUI_USER_CONFIG=\"${BMX}/Src/Win32/ImGui/imconfig_bluemsx.h\"")
     target_link_libraries(imgui PUBLIC SDL3::SDL3)
 
     set(BMX_IMGUI ${BMX}/Src/Frontend/ImGui)
