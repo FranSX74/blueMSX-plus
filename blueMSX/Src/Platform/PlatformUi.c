@@ -20,6 +20,7 @@
 #include "Properties.h"
 #include "MediaDb.h"
 #include "Language.h"
+#include "Disk.h"
 #include <stdlib.h>
 
 #include <stdio.h>
@@ -236,16 +237,43 @@ char* archFilenameGetOpenHarddisk(Properties* properties, int drive, int allowCr
                   properties->diskdrive.defHdDir, NULL, HD_FILTER, properties->diskdrive.defHdDir);
 }
 
-char* archDirnameGetOpenDisk(Properties* properties, int drive)
+/* *outMsxFormat comes in with the caller's default (MSX-DOS 2 for a floppy,
+** Nextor for a hard disk) and is left as it is: there is no format choice. */
+char* archDirnameGetOpenDirDisk(Properties* properties, int drive, int* outMsxFormat)
 {
-    return choose(FRONTEND_FILE_OPEN_DISK_DIR, drive, 0, 1, 0, "Insert directory as disk",
+    (void)outMsxFormat;
+    if (drive >= FIRST_INTERNAL_HD_INDEX) {
+        return choose(FRONTEND_FILE_OPEN_DISK_DIR, drive, 0, 1, 0, langMenuDiskDirInsert(),
+                      properties->diskdrive.defHdDir, NULL, NULL, properties->diskdrive.defHdDir);
+    }
+    return choose(FRONTEND_FILE_OPEN_DISK_DIR, drive, 0, 1, 0, langMenuDiskDirInsert(),
                   properties->diskdrive.defDir, NULL, NULL, properties->diskdrive.defDir);
 }
 
-char* archDirnameGetOpenDiskWithFormat(Properties* properties, int drive, int* outMsxFormat)
+void archShowDirDiskSkippedDialog(int tooLarge, int onlineOnly, int subDirs)
 {
-    if (outMsxFormat) *outMsxFormat = 0;
-    return archDirnameGetOpenDisk(properties, drive);
+    char msg[1536] = "";
+
+    if (tooLarge > 0) {
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), langErrorDirDiskTooLarge(), tooLarge);
+    }
+    if (onlineOnly > 0) {
+        if (msg[0]) strcat(msg, "\n\n");
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), langErrorDirDiskOnline(), onlineOnly);
+    }
+    if (subDirs > 0) {
+        if (msg[0]) strcat(msg, "\n\n");
+        snprintf(msg + strlen(msg), sizeof(msg) - strlen(msg), langErrorDirDiskSubdirs(), subDirs);
+    }
+    if (msg[0]) platformFrontendMessage(FRONTEND_MESSAGE_WARNING, msg);
+}
+
+void archShowDirUnreadable(const char* directory)
+{
+    char msg[1536];
+
+    snprintf(msg, sizeof(msg), langErrorDirDiskUnreadable(), directory);
+    platformFrontendMessage(FRONTEND_MESSAGE_WARNING, msg);
 }
 
 char* archFilenameGetOpenCas(Properties* properties)
