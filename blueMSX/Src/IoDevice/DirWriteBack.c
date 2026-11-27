@@ -25,33 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifndef _WIN32
-
-DirWbStatus dirWriteBackPlan(DirDisk* disk, DirPlan** plan, DirChanges* changes)
-{
-    (void)disk;
-    *plan = NULL;
-    memset(changes, 0, sizeof(*changes));
-    return DIR_WB_UNSUPPORTED;
-}
-
-DirWbStatus dirWriteBackApply(DirDisk* disk, DirPlan* plan, int* failed, char* session, int sessionSize)
-{
-    (void)disk;
-    (void)plan;
-    (void)sessionSize;
-    *failed = 0;
-    session[0] = 0;
-    return DIR_WB_UNSUPPORTED;
-}
-
-void dirWriteBackFree(DirPlan* plan)
-{
-    (void)plan;
-}
-
-#else
-
+#ifdef _WIN32
 #include <windows.h>
 
 #ifndef FILE_ATTRIBUTE_RECALL_ON_OPEN
@@ -59,6 +33,15 @@ void dirWriteBackFree(DirPlan* plan)
 #endif
 #ifndef FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
 #define FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS 0x00400000
+#endif
+#else
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <strings.h>
+#include <time.h>
+#include <unistd.h>
+#include <sys/stat.h>
 #endif
 
 #define MAX_DEPTH       16
@@ -366,6 +349,7 @@ static char* joinPath(const char* directory, const char* name)
     return path;
 }
 
+#ifdef _WIN32
 static int reservedName(const wchar_t* name)
 {
     static const wchar_t* const devices[] = { L"CON", L"PRN", L"AUX", L"NUL", L"CLOCK$" };
@@ -428,6 +412,68 @@ static int hostName(const UInt8* name, char* text, int size)
     }
     return 0;
 }
+#else
+/* The host name for a directory entry. Zero when the host cannot carry the
+** name; text then holds a spelled out form to keep the file under. The names
+** stay in ASCII, as DirDisk.c reads them on this host, and clear of what
+** Windows refuses too, so the directory can go to either. */
+static int hostName(const UInt8* name, char* text, int size)
+{
+    static const char* const devices[] = { "CON", "PRN", "AUX", "NUL", "CLOCK$" };
+    int baseLength = 8;
+    int extLength = 3;
+    int usable = 1;
+    int length = 0;
+    int i;
+
+    while (baseLength > 0 && name[baseLength - 1] == ' ') {
+        baseLength--;
+    }
+    while (extLength > 0 && name[8 + extLength - 1] == ' ') {
+        extLength--;
+    }
+    for (i = 0; i < 11; i++) {
+        if ((i < baseLength || (i >= 8 && i < 8 + extLength)) &&
+            (name[i] < 0x20 || name[i] >= 0x7f || strchr("\\/:*?\"<>|", name[i]) != NULL)) {
+            usable = 0;
+        }
+    }
+    if (baseLength == 0 || name[0] == ' ' || size < 13) {
+        usable = 0;
+    }
+    if (usable) {
+        memcpy(text, name, baseLength);
+        length = baseLength;
+        text[length] = 0;
+        for (i = 0; i < (int)(sizeof(devices) / sizeof(devices[0])); i++) {
+            if (strcasecmp(text, devices[i]) == 0) {
+                usable = 0;
+            }
+        }
+        if (baseLength == 4 && (strncasecmp(text, "COM", 3) == 0 || strncasecmp(text, "LPT", 3) == 0) &&
+            text[3] >= '0' && text[3] <= '9') {
+            usable = 0;
+        }
+        if (extLength > 0) {
+            text[length++] = '.';
+            memcpy(text + length, name + 8, extLength);
+            length += extLength;
+        }
+        text[length] = 0;
+        if (text[length - 1] == '.' || text[length - 1] == ' ') {
+            usable = 0;
+        }
+    }
+    if (usable) {
+        return 1;
+    }
+    strcpy(text, "name-");
+    for (i = 0; i < 11; i++) {
+        sprintf(text + strlen(text), "%02X", name[i]);
+    }
+    return 0;
+}
+#endif
 
 /* ------------------------------- Plan ------------------------------- */
 
@@ -459,8 +505,10 @@ static Item* addItem(DirPlan* plan, ItemKind kind, char* target)
     return item;
 }
 
-/* What the host has under path now; zero when there is no plain file. */
-static int hostFile(const char* path, UInt32* size, Int64* time, DWORD* attributes)
+/* What the host has under path now; zero when there is no plain file.
+** remote is set when reading it would first fetch it from elsewhere. */
+#ifdef _WIN32
+static int hostFile(const char* path, UInt32* size, Int64* time, int* remote)
 {
     wchar_t wide[PATH_SIZE];
     WIN32_FIND_DATAW data;
@@ -477,19 +525,34 @@ static int hostFile(const char* path, UInt32* size, Int64* time, DWORD* attribut
     }
     *size = data.nFileSizeLow;
     *time = ((Int64)data.ftLastWriteTime.dwHighDateTime << 32) | data.ftLastWriteTime.dwLowDateTime;
-    *attributes = data.dwFileAttributes;
+    *remote = (data.dwFileAttributes & (FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS |
+                                        FILE_ATTRIBUTE_RECALL_ON_OPEN)) != 0;
     return 1;
 }
+#else
+/* The time is st_mtime in seconds, as DirDisk.c keeps it for the node. */
+static int hostFile(const char* path, UInt32* size, Int64* time, int* remote)
+{
+    struct stat info;
+
+    if (stat(path, &info) != 0 || !S_ISREG(info.st_mode) || (Int64)info.st_size > 0xffffffffLL) {
+        return 0;
+    }
+    *size = (UInt32)info.st_size;
+    *time = (Int64)info.st_mtime;
+    *remote = 0;
+    return 1;
+}
+#endif
 
 /* Whether the host file is still the one the volume was built from and can be read without fetching it. */
 static int hostUnchanged(const DirNode* node)
 {
     UInt32 size;
     Int64 time;
-    DWORD attributes;
+    int remote;
 
-    return hostFile(node->path, &size, &time, &attributes) && size == node->size && time == node->hostTime &&
-           !(attributes & (FILE_ATTRIBUTE_OFFLINE | FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS | FILE_ATTRIBUTE_RECALL_ON_OPEN));
+    return hostFile(node->path, &size, &time, &remote) && size == node->size && time == node->hostTime && !remote;
 }
 
 static void planDelete(DirPlan* plan, const DirNode* node)
@@ -684,6 +747,7 @@ void dirWriteBackFree(DirPlan* plan)
 
 /* ------------------------------ Apply ------------------------------- */
 
+#ifdef _WIN32
 static int makeDir(const char* path)
 {
     wchar_t wide[PATH_SIZE];
@@ -698,6 +762,17 @@ static int makeDir(const char* path)
     return GetLastError() == ERROR_ALREADY_EXISTS && (GetFileAttributesW(wide) & FILE_ATTRIBUTE_DIRECTORY) &&
            GetFileAttributesW(wide) != INVALID_FILE_ATTRIBUTES;
 }
+#else
+static int makeDir(const char* path)
+{
+    struct stat info;
+
+    if (mkdir(path, 0777) == 0) {
+        return 1;
+    }
+    return errno == EEXIST && stat(path, &info) == 0 && S_ISDIR(info.st_mode);
+}
+#endif
 
 /* Makes the directories that path lies in, below the mounted directory. */
 static int makeParents(const DirPlan* plan, const char* path)
@@ -718,6 +793,7 @@ static int makeParents(const DirPlan* plan, const char* path)
 }
 
 /* Moves within the mounted directory; what already carries the new name is never replaced. */
+#ifdef _WIN32
 static int moveFile(const DirPlan* plan, const char* from, const char* to)
 {
     wchar_t wideFrom[PATH_SIZE];
@@ -746,12 +822,47 @@ static int removeDir(const char* path)
     dirDiskWidePath(path, wide, PATH_SIZE);
     return wide[0] != 0 && RemoveDirectoryW(wide);
 }
+#else
+/* rename() would replace the target: a hard link fails on one instead. A file
+** system without links (FAT, exFAT on a USB stick) gets a look first. */
+static int moveFile(const DirPlan* plan, const char* from, const char* to)
+{
+    struct stat info;
+
+    if (!makeParents(plan, to)) {
+        return 0;
+    }
+    if (link(from, to) == 0) {
+        if (unlink(from) == 0) {
+            return 1;
+        }
+        unlink(to);
+        return 0;
+    }
+    if (errno == EEXIST || lstat(to, &info) == 0) {
+        return 0;
+    }
+    return rename(from, to) == 0;
+}
+
+static void removeFile(const char* path)
+{
+    unlink(path);
+}
+
+/* Removes the directory when it is empty. */
+static int removeDir(const char* path)
+{
+    return rmdir(path) == 0;
+}
+#endif
 
 static void stagedPath(const char* session, int index, char* path)
 {
     sprintf(path, "%s/staging/%06d.tmp", session, index);
 }
 
+#ifdef _WIN32
 /* Writes the file as the MSX has it to its place in the staging directory. */
 static int stageItem(DirPlan* plan, const Item* item, const char* path)
 {
@@ -798,7 +909,72 @@ static int stageItem(DirPlan* plan, const Item* item, const char* path)
     free(buffer);
     return ok;
 }
+#else
+static int writeAll(int fd, const UInt8* data, UInt32 length)
+{
+    while (length > 0) {
+        ssize_t n = write(fd, data, length);
 
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+        if (n <= 0) {
+            return 0;
+        }
+        data += n;
+        length -= (UInt32)n;
+    }
+    return 1;
+}
+
+/* Writes the file as the MSX has it to its place in the staging directory. */
+static int stageItem(DirPlan* plan, const Item* item, const char* path)
+{
+    UInt32 clusterBytes = plan->disk->layout.spc * DIR_SECTOR;
+    UInt8* buffer = (UInt8*)malloc(clusterBytes);
+    int file = open(path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+    UInt32 left = item->size;
+    UInt32 cluster = item->first;
+    int ok = buffer != NULL;
+
+    if (file < 0 || buffer == NULL) {
+        if (file >= 0) {
+            close(file);
+        }
+        free(buffer);
+        plan->hostRefused = 1;
+        return 0;
+    }
+    while (ok && left > 0) {
+        UInt32 wanted = left < clusterBytes ? left : clusterBytes;
+        UInt32 sector = plan->disk->dataStart + (cluster - 2) * plan->disk->layout.spc;
+        UInt32 i;
+
+        ok = inData(plan, cluster);
+        for (i = 0; ok && i * DIR_SECTOR < wanted; i++) {
+            ok = dirDiskReadSector(plan->disk, sector + i, buffer + i * DIR_SECTOR);
+        }
+        if (ok && !writeAll(file, buffer, wanted)) {
+            plan->hostRefused = 1;
+            ok = 0;
+        }
+        left -= wanted;
+        cluster = ok ? fatEntry(plan, cluster) : cluster;
+    }
+    if (ok && fsync(file) != 0) {
+        plan->hostRefused = 1;
+        ok = 0;
+    }
+    if (close(file) != 0 && ok) {
+        plan->hostRefused = 1;
+        ok = 0;
+    }
+    free(buffer);
+    return ok;
+}
+#endif
+
+#ifdef _WIN32
 /* A name below the session directory for what was at relative, clear of anything already there. */
 static void keptPath(const char* session, const char* kind, const char* relative, char* path)
 {
@@ -847,6 +1023,53 @@ static int makeSession(const DirPlan* plan, char* session, int size)
     }
     return 0;
 }
+#else
+/* A name below the session directory for what was at relative, clear of anything already there. */
+static void keptPath(const char* session, const char* kind, const char* relative, char* path)
+{
+    struct stat info;
+    int n;
+
+    snprintf(path, PATH_SIZE, "%s/%s/%s", session, kind, relative);
+    for (n = 2; n < 1000; n++) {
+        if (lstat(path, &info) != 0) {
+            return;
+        }
+        snprintf(path, PATH_SIZE, "%s/%s/%s.%d", session, kind, relative, n);
+    }
+}
+
+static int makeSession(const DirPlan* plan, char* session, int size)
+{
+    char trash[PATH_SIZE];
+    time_t seconds = time(NULL);
+    struct tm now;
+    int n;
+
+    if (snprintf(trash, sizeof(trash), "%s/%s", plan->disk->directory, DIR_TRASH_NAME) >= (int)sizeof(trash) ||
+        !makeDir(trash) || localtime_r(&seconds, &now) == NULL) {
+        return 0;
+    }
+    for (n = 1; n < 100; n++) {
+        char suffix[8] = "";
+
+        if (n > 1) {
+            sprintf(suffix, "-%d", n);
+        }
+        if (snprintf(session, size, "%s/%04d-%02d-%02d_%02d%02d%02d%s", trash, now.tm_year + 1900, now.tm_mon + 1,
+                     now.tm_mday, now.tm_hour, now.tm_min, now.tm_sec, suffix) >= size) {
+            return 0;
+        }
+        if (mkdir(session, 0777) == 0) {
+            return 1;
+        }
+        if (errno != EEXIST) {
+            return 0;
+        }
+    }
+    return 0;
+}
+#endif
 
 static const char* kindName(ItemKind kind)
 {
@@ -862,6 +1085,7 @@ static const char* kindName(ItemKind kind)
     }
 }
 
+#ifdef _WIN32
 /* Lists what is about to be done, so that an interrupted run can be finished by hand;
 ** with undone set it adds the items that were then not done. */
 static int writeLog(const DirPlan* plan, const char* session, int undone)
@@ -909,17 +1133,62 @@ static int writeLog(const DirPlan* plan, const char* session, int undone)
     CloseHandle(file);
     return ok;
 }
+#else
+/* Lists what is about to be done, so that an interrupted run can be finished by hand;
+** with undone set it adds the items that were then not done. */
+static int writeLog(const DirPlan* plan, const char* session, int undone)
+{
+    char path[PATH_SIZE];
+    int file;
+    int ok = 1;
+    int i;
+
+    snprintf(path, sizeof(path), "%s/log.txt", session);
+    file = open(path, undone ? O_WRONLY | O_APPEND | O_CLOEXEC : O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
+    if (file < 0) {
+        return 0;
+    }
+    for (i = 0; ok && i < plan->itemCount; i++) {
+        const Item* item = &plan->item[i];
+        char line[PATH_SIZE + 64];
+        int length;
+
+        if (undone) {
+            if (!item->undone) {
+                continue;
+            }
+            length = snprintf(line, sizeof(line), "not done\t\t%s\n", item->relative);
+        }
+        else if (item->staged) {
+            length = snprintf(line, sizeof(line), "%s\tstaging/%06d.tmp\t%s\n", kindName(item->kind), i, item->relative);
+        }
+        else {
+            length = snprintf(line, sizeof(line), "%s\t\t%s\n", kindName(item->kind), item->relative);
+        }
+        /* A name too long for the line is cut short. */
+        if (length >= (int)sizeof(line)) {
+            length = (int)sizeof(line) - 1;
+            line[length - 1] = '\n';
+        }
+        ok = length > 0 && writeAll(file, (const UInt8*)line, (UInt32)length);
+    }
+    ok = ok && fsync(file) == 0;
+    ok = close(file) == 0 && ok;
+    return ok;
+}
+#endif
 
 /* Whether the host still has the file the item was planned against. */
 static int itemUnchanged(const Item* item)
 {
     UInt32 size;
     Int64 time;
-    DWORD attributes;
+    int remote;
 
-    return hostFile(item->target, &size, &time, &attributes) && size == item->hostSize && time == item->hostTime;
+    return hostFile(item->target, &size, &time, &remote) && size == item->hostSize && time == item->hostTime;
 }
 
+#ifdef _WIN32
 static void clearReadOnly(const char* path)
 {
     wchar_t wide[PATH_SIZE];
@@ -931,6 +1200,13 @@ static void clearReadOnly(const char* path)
         SetFileAttributesW(wide, attributes & ~FILE_ATTRIBUTE_READONLY);
     }
 }
+#else
+/* Moving a file needs only the directory to be writable here. */
+static void clearReadOnly(const char* path)
+{
+    (void)path;
+}
+#endif
 
 DirWbStatus dirWriteBackApply(DirDisk* disk, DirPlan* plan, int* failed, char* session, int sessionSize)
 {
@@ -1071,5 +1347,3 @@ DirWbStatus dirWriteBackApply(DirDisk* disk, DirPlan* plan, int* failed, char* s
     }
     return DIR_WB_OK;
 }
-
-#endif

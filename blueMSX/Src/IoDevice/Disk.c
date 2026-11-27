@@ -95,7 +95,6 @@ enum { MSX_DISK, SVI328_DISK, IDEHD_DISK } diskTypes;
 /* Tells once for each path what the directory volume of a drive left out; 1 when it told. */
 static int notifyDirSkipped(int driveId, const char* path)
 {
-#if defined(_WIN32) || defined(WIN32)
     DirSkipped skipped;
 
     dirDiskGetSkipped(dirVolume[driveId], &skipped);
@@ -105,11 +104,6 @@ static int notifyDirSkipped(int driveId, const char* path)
     archShowDirDiskSkippedDialog(skipped.tooLarge, skipped.onlineOnly, skipped.subDirs);
     snprintf(dirSkipShownPath[driveId], sizeof(dirSkipShownPath[driveId]), "%s", path);
     return 1;
-#else
-    (void)driveId;
-    (void)path;
-    return 0;
-#endif
 }
 
 int diskNotifyDirSkipped(int driveId)

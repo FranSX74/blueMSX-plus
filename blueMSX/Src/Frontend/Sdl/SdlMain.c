@@ -306,6 +306,9 @@ int main(int argc, char** argv)
                     handleEvent(&ev);
                 } while (!quitRequested && SDL_PollEvent(&ev));
             }
+            if (quitRequested && !platformConfirmQuit()) {
+                quitRequested = 0;
+            }
         }
     }
     else {

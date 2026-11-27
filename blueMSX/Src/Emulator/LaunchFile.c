@@ -409,7 +409,6 @@ int insertDiskette(Properties* properties, int drive, const char* fname, const c
 
         emulatorSuspend();
         boardChangeDiskette(drive, filename, isZip ? diskName : NULL);
-#if defined(_WIN32) || defined(WIN32)
         unreadable = diskIsDirPath(filename) && !diskIsDir(drive);
         if (unreadable) {
             properties->media.disks[drive].fileName[0] = 0;
@@ -417,22 +416,18 @@ int insertDiskette(Properties* properties, int drive, const char* fname, const c
             updateExtendedDiskName(drive, properties->media.disks[drive].fileName, properties->media.disks[drive].fileNameInZip);
             boardChangeDiskette(drive, NULL, NULL);
         }
-#endif
         emulatorResume();
-#if defined(_WIN32) || defined(WIN32)
         if (unreadable) {
             archShowDirUnreadable(filename);
         }
         else if (diskIsDir(drive)) {
             actionDirInsertedNotice();
         }
-#endif
     }
 
     return 1;
 }
 
-#if defined(_WIN32) || defined(WIN32)
 /* fname may point into the history, which the insert reorders, so it is not read after the insert. */
 int insertDisketteRecalled(Properties* properties, int drive, const char* fname)
 {
@@ -466,7 +461,6 @@ int insertDisketteRecalled(Properties* properties, int drive, const char* fname)
     }
     return 1;
 }
-#endif
 
 int insertCassette(Properties* properties, int drive, const char* fname, const char* inZipFile, int forceAutostart) {
     int autostart = forceAutostart == 1;

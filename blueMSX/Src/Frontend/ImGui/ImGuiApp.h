@@ -51,6 +51,8 @@ void drawDialogs();
 void showMessage(FrontendMessageKind kind, const std::string& text);
 void drawNotifications();
 int  chooseFromList(FrontendListRequest* req);
+int  askQuestion(FrontendMessageKind kind, const char* title, const char* text,
+                 const char* const* buttons, int count, int defaultIndex, int cancelIndex);
 
 /* ---- ImGuiFileDialog.cpp ---- */
 int  chooseFile(const FrontendFileRequest* req, char* out, int outSize);

@@ -389,6 +389,10 @@ void MainWindow::applyWindowSettings()
 
 void MainWindow::closeEvent(QCloseEvent* e)
 {
+    if (!platformConfirmQuit()) {
+        e->ignore();
+        return;
+    }
     e->accept();
     qApp->quit();
 }
@@ -545,6 +549,7 @@ int main(int argc, char** argv)
     hooks.windowCommand  = hookWindowCommand;
     hooks.chooseFile     = chooseFile;
     hooks.chooseFromList = chooseFromList;
+    hooks.ask            = askQuestion;
     hooks.menuStripHeight = hookMenuStripHeight;
     hooks.agentWake      = agentWake;
     hooks.agentActivity  = agentActivityChanged;

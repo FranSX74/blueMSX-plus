@@ -251,7 +251,6 @@ void actionHarddiskEjectDir(int diskNo)
 
 int actionDirWriteBack(int diskNo)
 {
-#if defined(_WIN32) || defined(WIN32)
     int wasRunning = emulatorGetState() == EMU_RUNNING;
     int first = diskNo < 0 ? 0 : diskNo;
     int last = diskNo < 0 ? MAXDRIVES - 1 : diskNo;
@@ -351,10 +350,6 @@ int actionDirWriteBack(int diskNo)
     }
     dirGateActive = 0;
     return goOn;
-#else
-    (void)diskNo;
-    return 1;
-#endif
 }
 
 void actionDirMemoryNotice(void)
@@ -371,7 +366,6 @@ void actionDirMemoryNotice(void)
 
 void actionDirStateNotice(void)
 {
-#if defined(_WIN32) || defined(WIN32)
     int session = diskDirStateSession();
     int i;
 
@@ -386,7 +380,6 @@ void actionDirStateNotice(void)
             return;
         }
     }
-#endif
 }
 
 void actionDirSetUnattendedWrite(int driveId, int write)

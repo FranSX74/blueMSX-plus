@@ -145,6 +145,10 @@ int  platformAgentControlLevel(void);          /* CTRL_GATE_OFF, _READONLY, _FUL
 void platformSetAgentControl(int level);
 void platformShowAgentActivity(void);
 
+/* [UI] The window is about to close: what the MSX wrote to a directory disk
+** is offered to the host first. 0 when the person chose to stay. */
+int  platformConfirmQuit(void);
+
 #ifdef __cplusplus
 }
 #endif

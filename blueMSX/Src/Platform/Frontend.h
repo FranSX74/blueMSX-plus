@@ -155,6 +155,12 @@ typedef struct FrontendHooks {
     ** activity log or the listening state changed; only schedule a repaint. */
     int  (*agentWake)(void);
     void (*agentActivity)(void);
+
+    /* Modal question with count buttons (labels already translated). Returns
+    ** the index pressed; closing it or Esc gives cancelIndex. defaultIndex
+    ** is the button Enter presses. NULL: an SDL message box asks. */
+    int  (*ask)(FrontendMessageKind kind, const char* title, const char* text,
+                const char* const* buttons, int count, int defaultIndex, int cancelIndex);
 } FrontendHooks;
 
 #ifdef __cplusplus

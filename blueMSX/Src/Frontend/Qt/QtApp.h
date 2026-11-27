@@ -172,6 +172,8 @@ void fillMenu(QMenu* menu, FrontendMenu which);
 int  chooseFile(const FrontendFileRequest* req, char* out, int outSize);
 int  chooseFromList(FrontendListRequest* req);
 void showMessage(FrontendMessageKind kind, const QString& text);
+int  askQuestion(FrontendMessageKind kind, const char* title, const char* text,
+                 const char* const* buttons, int count, int defaultIndex, int cancelIndex);
 void openDialog(FrontendDialog dialog, int arg);
 void openDebugger();
 /* Agent Control (QtAgent.cpp). */

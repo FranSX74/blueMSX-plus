@@ -21,6 +21,7 @@
 #include "MediaDb.h"
 #include "Language.h"
 #include "Disk.h"
+#include <SDL3/SDL.h>
 #include <stdlib.h>
 
 #include <stdio.h>
@@ -275,6 +276,104 @@ void archShowDirUnreadable(const char* directory)
 
     snprintf(msg, sizeof(msg), langErrorDirDiskUnreadable(), directory);
     platformFrontendMessage(FRONTEND_MESSAGE_WARNING, msg);
+}
+
+/* ---- Questions ------------------------------------------------------------ */
+
+static int ask(FrontendMessageKind kind, const char* text, const char* const* buttons, int count,
+               int defaultIndex, int cancelIndex)
+{
+    const FrontendHooks* hooks = platformHooks();
+    SDL_MessageBoxButtonData data[4];
+    SDL_MessageBoxData box;
+    int pressed = cancelIndex;
+    int i;
+
+    if (hooks->ask != NULL) {
+        return hooks->ask(kind, langWarningTitle(), text, buttons, count, defaultIndex, cancelIndex);
+    }
+    SDL_zero(box);
+    for (i = 0; i < count && i < 4; i++) {
+        SDL_zero(data[i]);
+        data[i].buttonID = i;
+        data[i].text = buttons[i];
+        if (i == defaultIndex) data[i].flags |= SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT;
+        if (i == cancelIndex) data[i].flags |= SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT;
+    }
+    box.flags = kind == FRONTEND_MESSAGE_ERROR ? SDL_MESSAGEBOX_ERROR : SDL_MESSAGEBOX_WARNING;
+    box.title = langWarningTitle();
+    box.message = text;
+    box.numbuttons = i;
+    box.buttons = data;
+    if (!SDL_ShowMessageBox(&box, &pressed)) return cancelIndex;
+    return pressed;
+}
+
+static int askYesNo(const char* text)
+{
+    const char* buttons[2] = { langDlgYes(), langDlgNo() };
+
+    return ask(FRONTEND_MESSAGE_WARNING, text, buttons, 2, 1, 1) == 0;
+}
+
+/* There is no hidden mode here: the window is always there to ask. */
+int archDirUnattended(void)
+{
+    return 0;
+}
+
+void archReportDirUnattended(const char* directory, int written)
+{
+    fprintf(stderr, "blueMSX+: %s %s\n", written ? "Writing what the MSX changed to the directory:" :
+            "Dropping what the MSX changed, as its writeback option is not given:", directory);
+}
+
+/* 1 write, 2 forget what the MSX wrote, 0 cancel; forgetting is asked twice. */
+int archAskDirChanges(const char* directory, int created, int changed, int deleted, int skipped, int mass)
+{
+    const char* buttons[3] = { langDlgDirWriteApply(), langDlgDirWriteDiscard(), langDlgCancel() };
+    char text[4096];
+    int answer;
+
+    snprintf(text, sizeof(text) - 512, langDlgDirWriteSummary(), directory, created, changed, deleted, skipped);
+    if (mass) {
+        strcat(text, "\n\n");
+        strncat(text, langDlgDirWriteMass(), 500);
+    }
+    do {
+        answer = ask(FRONTEND_MESSAGE_WARNING, text, buttons, 3, 0, 2) + 1;
+        if (answer == 3) answer = 0;
+    } while (answer == 2 && !askYesNo(langDlgDirWriteDiscardSure()));
+    return answer;
+}
+
+int archAskDirInvalid(const char* directory)
+{
+    char text[4096];
+
+    snprintf(text, sizeof(text), langErrorDirWriteInvalid(), directory);
+    return askYesNo(text);
+}
+
+int archAskDirHostError(const char* directory)
+{
+    char text[4096];
+
+    snprintf(text, sizeof(text), langErrorDirWriteHost(), directory);
+    return askYesNo(text);
+}
+
+void archShowDirStateLoaded(void)
+{
+    platformFrontendMessage(FRONTEND_MESSAGE_INFO, langInfoDirWriteState());
+}
+
+void archShowDirWriteFailed(int failed, const char* session)
+{
+    char text[4096];
+
+    snprintf(text, sizeof(text), langErrorDirWriteFailed(), failed, session);
+    platformFrontendMessage(FRONTEND_MESSAGE_WARNING, text);
 }
 
 char* archFilenameGetOpenCas(Properties* properties)
