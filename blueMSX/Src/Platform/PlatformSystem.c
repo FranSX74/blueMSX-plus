@@ -71,6 +71,11 @@ void archThreadSleep(int milliseconds)
     SDL_Delay(milliseconds);
 }
 
+void archMemoryBarrier(void)
+{
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+}
+
 void* archThreadBeginEmulationProfile(int enable) { return NULL; }
 void  archThreadEndEmulationProfile(void* handle) {}
 
@@ -94,6 +99,11 @@ void archSemaphoreSignal(void* semaphore)
 void archSemaphoreWait(void* semaphore, int timeout)
 {
     SDL_WaitSemaphoreTimeout((SDL_Semaphore*)semaphore, timeout < 0 ? -1 : timeout);
+}
+
+int archSemaphoreWaitTimeout(void* semaphore, int timeout)
+{
+    return SDL_WaitSemaphoreTimeout((SDL_Semaphore*)semaphore, timeout < 0 ? -1 : timeout) ? 1 : 0;
 }
 
 typedef struct {

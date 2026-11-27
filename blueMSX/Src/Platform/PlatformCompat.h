@@ -6,6 +6,8 @@
 #include <string.h>
 #include <strings.h>
 #define sprintf_s snprintf
+#define _snprintf  snprintf
+#define _vsnprintf vsnprintf
 #define _strdup   strdup
 #define _stricmp  strcasecmp
 #define _strnicmp strncasecmp

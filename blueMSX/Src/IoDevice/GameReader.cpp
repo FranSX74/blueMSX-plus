@@ -35,13 +35,15 @@ extern "C" {
 #ifdef _WIN32
 #include "msxgr.h"
 #else
+#define CMSXGR_NO_LIBRARY (-0x10000)
+
 class CMSXGr
 {
 	public:
 		CMSXGr() {};
 		~CMSXGr() {};
 
-        int  Init() { return 0; }
+        int  Init() { return CMSXGR_NO_LIBRARY; }
 
         bool IsSlotEnable(int) { return false; }
 		bool IsCartridgeInserted(int) { return false; }
