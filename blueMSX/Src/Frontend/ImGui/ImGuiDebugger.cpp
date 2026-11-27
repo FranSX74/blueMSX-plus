@@ -288,7 +288,7 @@ void drawGlyph(ImDrawList* dl, ImVec2 o, float s, int g, bool enabled)
     auto dot = [&](float x, float y) { dl->AddCircleFilled(P(x, y), 3.2f * s / 32, dark); };
     auto arc = [&](float cx, float cy, float r, float a0, float a1) {
         dl->PathArcTo(P(cx, cy), r * s / 32, a0, a1, 24);
-        dl->PathStroke(blue, 0, w);
+        dl->PathStroke(blue, w);
     };
     const float pi = 3.14159265f;
     switch (g) {
@@ -1315,7 +1315,9 @@ void drawWindow()
     if (session->hasSnapshot()) {
         char pc[32];
         snprintf(pc, sizeof(pc), "PC %04X  SP %04X", session->pc, session->sp);
-        ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - ImGui::CalcTextSize(pc).x);
+        /* Right-aligned on the same line. */
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(pc).x);
         ImGui::TextUnformatted(pc);
     }
 

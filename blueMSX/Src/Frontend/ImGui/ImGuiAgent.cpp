@@ -51,7 +51,7 @@ void drawAgentActivity()
 
     char status[AGENT_ACTIVITY_STATUS_MAX];
     agentActivityStatus(status, sizeof(status));
-    if (monoFont) ImGui::PushFont(monoFont);
+    if (monoFont) ImGui::PushFont(monoFont, 0.0f);
     ImGui::TextUnformatted(status);
 
     UInt32 first = 0, last = 0;
