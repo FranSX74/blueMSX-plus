@@ -546,6 +546,8 @@ int main(int argc, char** argv)
     hooks.chooseFile     = chooseFile;
     hooks.chooseFromList = chooseFromList;
     hooks.menuStripHeight = hookMenuStripHeight;
+    hooks.agentWake      = agentWake;
+    hooks.agentActivity  = agentActivityChanged;
     hooks.recordFrame    = []() {
         post([]() { if (theWindow) theWindow->screen()->shadeReplayFrames(); });
     };
@@ -576,6 +578,8 @@ int main(int argc, char** argv)
             platformHandleSdlEvent(&ev);
             if (ev.type == SDL_EVENT_QUIT && theWindow) theWindow->close();
         }
+        /* Agent Control: changes the debugger held off are done, a stopped server joined. */
+        platformControlIdle();
     });
     sdlPump.start(8);
 

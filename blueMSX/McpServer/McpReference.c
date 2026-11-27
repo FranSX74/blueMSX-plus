@@ -21,7 +21,14 @@
 ******************************************************************************
 */
 #include "McpReference.h"
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include "McpPlatform.h"
+/* README.md, turned into a C array by the build (CMakeLists.txt). */
+extern const char mcpReadmeText[];
+extern const int  mcpReadmeSize;
+#endif
 #include <stdio.h>
 #include <string.h>
 
@@ -30,10 +37,15 @@
 ** no match lists the titles. */
 void mcpReferenceSection(const char* topic, char* out, int outLen)
 {
+#ifdef _WIN32
     HRSRC   found = FindResourceA(NULL, "README", (LPCSTR)RT_RCDATA);
     HGLOBAL loaded = found != NULL ? LoadResource(NULL, found) : NULL;
     const char* text = loaded != NULL ? (const char*)LockResource(loaded) : NULL;
     int   size = found != NULL ? (int)SizeofResource(NULL, found) : 0;
+#else
+    const char* text = mcpReadmeText;
+    int   size = mcpReadmeSize;
+#endif
     int   written = 0;
     int   pass;
 

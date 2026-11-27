@@ -21,8 +21,24 @@
 ******************************************************************************
 */
 #include "McpInstance.h"
+#ifdef _WIN32
 #include <windows.h>
 #include <shlobj.h>
+#else
+#include "McpPlatform.h"
+#include <dirent.h>
+#include <signal.h>
+#include <limits.h>
+#if defined(__FreeBSD__)
+#include <sys/sysctl.h>
+#endif
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
+#ifndef MAX_PATH
+#define MAX_PATH 1024
+#endif
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,8 +46,23 @@
 #include "ControlJson.h"
 #include "ControlProtocol.h"
 
+#ifdef _WIN32
+#define MCP_STOP_COMMAND    "taskkill /PID %s, without /F"
+#define MCP_EXE_NAME        "blueMSX+.exe"
+#define MCP_EXE_EXAMPLE     "C:\\full\\path\\blueMSX+.exe"
+#define MCP_ROM_EXAMPLE     "C:\\\\full\\\\path\\\\game.rom"
+#define MCP_BACKGROUND_TEXT "In PowerShell put & before the quoted path, or use Start-Process. "
+#else
+#define MCP_STOP_COMMAND    "kill %s, without -9"
+#define MCP_EXE_NAME        "qbluemsx"
+#define MCP_EXE_EXAMPLE     "/full/path/qbluemsx"
+#define MCP_ROM_EXAMPLE     "/full/path/game.rom"
+#define MCP_BACKGROUND_TEXT "In a shell put & at the end, or use nohup or setsid. "
+#endif
+
 static char pinnedInstance[64];
 
+#ifdef _WIN32
 static int instanceDirectory(char* out, int outLen)
 {
     char appData[MAX_PATH];
@@ -126,6 +157,111 @@ static int listInstances(McpInstance* list, int max, int* stored)
     return count;
 }
 
+#else
+int mcpAgentFolder(char* out, int outLen)
+{
+    const char* home = getenv("HOME");
+#ifdef __APPLE__
+    if (home == NULL || home[0] == 0) return 0;
+    snprintf(out, (size_t)outLen, "%s/Library/Application Support/blueMSXplus/agent", home);
+#else
+    const char* data = getenv("XDG_DATA_HOME");
+
+    if (data != NULL && data[0] == '/') {
+        snprintf(out, (size_t)outLen, "%s/blueMSXplus/agent", data);
+    }
+    else if (home != NULL && home[0] != 0) {
+        snprintf(out, (size_t)outLen, "%s/.local/share/blueMSXplus/agent", home);
+    }
+    else {
+        return 0;
+    }
+#endif
+    return 1;
+}
+
+static int instanceDirectory(char* out, int outLen)
+{
+    return mcpAgentFolder(out, outLen);
+}
+
+static int processIsAlive(int pid)
+{
+    return pid > 0 && (kill((pid_t)pid, 0) == 0 || errno == EPERM);
+}
+
+/* Reads the live instance files into list, at most max of them; returns how many are live. */
+static int listInstances(McpInstance* list, int max, int* stored)
+{
+    char directory[MAX_PATH];
+    DIR* dir;
+    struct dirent* found;
+    int  count = 0;
+
+    *stored = 0;
+    if (!instanceDirectory(directory, sizeof(directory))) {
+        return 0;
+    }
+    dir = opendir(directory);
+    if (dir == NULL) {
+        return 0;
+    }
+    while ((found = readdir(dir)) != NULL) {
+        const char* name = found->d_name;
+        size_t length = strlen(name);
+        size_t suffix = strlen(CTRL_INSTANCE_SUFFIX);
+        char  path[MAX_PATH + 256];
+        char  contents[1024];
+        FILE* file;
+        size_t read;
+        Int32 filePid = 0;
+        Int32 filePort = 0;
+        char  fileToken[64];
+        char  fileMachine[128];
+
+        if (strncmp(name, CTRL_INSTANCE_PREFIX, CTRL_INSTANCE_PREFIX_LEN) != 0 ||
+            length <= suffix || strcmp(name + length - suffix, CTRL_INSTANCE_SUFFIX) != 0)
+        {
+            continue;
+        }
+        snprintf(path, sizeof(path), "%s/%s", directory, name);
+        file = fopen(path, "rb");
+        if (file == NULL) {
+            continue;
+        }
+        read = fread(contents, 1, sizeof(contents) - 1, file);
+        fclose(file);
+        contents[read] = 0;
+
+        if (!jsonGetInt(contents, "pid", &filePid) ||
+            !jsonGetInt(contents, "port", &filePort) ||
+            !jsonGetString(contents, "token", fileToken, sizeof(fileToken)))
+        {
+            continue;
+        }
+        fileMachine[0] = 0;
+        jsonGetString(contents, "machine", fileMachine, sizeof(fileMachine));
+
+        /* Stale file left by an emulator that was killed rather than closed. */
+        if (!processIsAlive((int)filePid)) {
+            unlink(path);
+            continue;
+        }
+        count++;
+        if (*stored < max) {
+            McpInstance* entry = &list[(*stored)++];
+            entry->pid  = (int)filePid;
+            entry->port = (int)filePort;
+            strcpy(entry->token, fileToken);
+            strcpy(entry->machine, fileMachine);
+        }
+    }
+    closedir(dir);
+    return count;
+}
+
+#endif
+
 static int pinIsPid(void)
 {
     int i;
@@ -202,6 +338,7 @@ static void listRows(const McpInstance* list, const int* picked, int count, int 
     }
 }
 
+#ifdef _WIN32
 /* blueMSX+.exe is one folder up from Tools\bluemsx-mcp.exe, or beside it in a build folder. */
 static int emulatorPath(char* out, int outLen)
 {
@@ -227,6 +364,53 @@ static int emulatorPath(char* out, int outLen)
     }
     return 0;
 }
+
+#else
+/* This server's own path. */
+static int selfPath(char* out, int outLen)
+{
+#if defined(__linux__)
+    ssize_t length = readlink("/proc/self/exe", out, (size_t)outLen - 1);
+    if (length <= 0) return 0;
+    out[length] = 0;
+    return 1;
+#elif defined(__FreeBSD__)
+    int    mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, -1 };
+    size_t length = (size_t)outLen;
+    return sysctl(mib, 4, out, &length, NULL, 0) == 0 && length > 0;
+#elif defined(__APPLE__)
+    uint32_t length = (uint32_t)outLen;
+    return _NSGetExecutablePath(out, &length) == 0;
+#else
+    return 0;
+#endif
+}
+
+/* The emulator beside this server (bin/qbluemsx, or bluemsx-imgui), as installed or built. */
+static int emulatorPath(char* out, int outLen)
+{
+    static const char* const tries[] = { "qbluemsx", "bluemsx-imgui" };
+    char  self[MAX_PATH];
+    char* leaf;
+    int   i;
+
+    if (!selfPath(self, sizeof(self)) || (leaf = strrchr(self, '/')) == NULL) {
+        return 0;
+    }
+    for (i = 0; i < 2; i++) {
+        if ((size_t)(leaf + 1 - self) + strlen(tries[i]) >= sizeof(self)) {
+            continue;
+        }
+        strcpy(leaf + 1, tries[i]);
+        if (access(self, X_OK) == 0) {
+            snprintf(out, (size_t)outLen, "%s", self);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+#endif
 
 /* The live instances this server may attach to: onlyPid's alone, if not 0, or those
 ** --instance picks. Returns how many were picked; live and stored as listInstances gives. */
@@ -260,7 +444,7 @@ void mcpInstanceExplainNone(const McpInstance* list, int* picked, int live, int 
                   "closing, or Agent Control is Off in it (or it is not blueMSX+).\\n"
                   "fix: if it has a window, choose Tools, Agent Control, Read Only or Full "
                   "there. If it is a blueMSX+ started with --hidden, there is no menu: "
-                  "close it (taskkill /PID %s, without /F) and start it again with "
+                  "close it (" MCP_STOP_COMMAND ") and start it again with "
                   "--agentcontrol full.", pinText, pinText);
     }
     else if (pinnedInstance[0] != 0 && live > 0) {
@@ -281,18 +465,18 @@ void mcpInstanceExplainNone(const McpInstance* list, int* picked, int live, int 
         char exeText[MAX_PATH * 6];
         int  found = emulatorPath(exe, sizeof(exe));
 
-        jsonEscape(found ? exe : "C:\\full\\path\\blueMSX+.exe", exeText, sizeof(exeText));
+        jsonEscape(found ? exe : MCP_EXE_EXAMPLE, exeText, sizeof(exeText));
         _snprintf(problem, (size_t)problemLen,
                   "No blueMSX+ is accepting agent connections.\\n"
                   "fix: start it as a background process (it runs until it is closed, so "
                   "do not wait for it to exit), with the full path of the ROM:\\n"
                   "  \\\"%s\\\" --machine \\\"MSX2 - C-BIOS\\\" "
-                  "--rom1 \\\"C:\\\\full\\\\path\\\\game.rom\\\" --agentcontrol full\\n"
-                  "In PowerShell put & before the quoted path, or use Start-Process. "
+                  "--rom1 \\\"" MCP_ROM_EXAMPLE "\\\" --agentcontrol full\\n"
+                  MCP_BACKGROUND_TEXT
                   "%s--listmachines lists the machines and --help the other options. If "
                   "the person already has blueMSX+ open, ask them to choose Tools, Agent "
                   "Control, Read Only or Full there instead.", exeText,
-                  found ? "" : "blueMSX+.exe is not beside this server, so ask the person "
+                  found ? "" : MCP_EXE_NAME " is not beside this server, so ask the person "
                                "for its full path. ");
     }
 }

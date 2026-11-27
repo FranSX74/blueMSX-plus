@@ -174,6 +174,10 @@ int  chooseFromList(FrontendListRequest* req);
 void showMessage(FrontendMessageKind kind, const QString& text);
 void openDialog(FrontendDialog dialog, int arg);
 void openDebugger();
+/* Agent Control (QtAgent.cpp). */
+void openAgentActivity();
+void agentActivityChanged();
+int  agentWake();
 /* Brings open dialogs in step with the properties (after menus, shortcuts). */
 void refreshDialogs();
 

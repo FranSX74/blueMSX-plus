@@ -59,7 +59,7 @@ foreach(_line IN LISTS _lines)
     # Agent Control (Src/Control) is driven only from Win32 and talks over
     # Win32 pipes; the ImGui copy in ThirdParty is the Win32 build's (with
     # its DX11/Win32 backends): the Linux frontends bring their own.
-    if(_src MATCHES "^Src/(Win32|Theme|Control|ThirdParty)/" OR _src MATCHES "(msxgr\\.cpp|iowin32\\.c)$")
+    if(_src MATCHES "^Src/(Win32|Theme|ThirdParty)/" OR _src MATCHES "(msxgr\\.cpp|iowin32\\.c)$")
         if(_src MATCHES "^Src/Theme/")
             list(APPEND BMX_THEME_SOURCES ${BMX}/${_src})
         endif()
@@ -91,7 +91,7 @@ list(LENGTH BMX_CORE_SOURCES _n)
 message(STATUS "blueMSX+ core: ${_n} source files")
 
 set(BMX_CORE_INCLUDES)
-foreach(_d Arch Bios Board BuildInfo Common Debugger Emulator Input IoDevice Language
+foreach(_d Arch Bios Board BuildInfo Common Control Debugger Emulator Input IoDevice Language
            Media Memory Resources SoundChips SoundChips/Emu2413 SoundChips/Emu8950
            SoundChips/NukedOPLL SoundChips/OpenMsxY8950Latest Theme TinyXML Unzip Utils
            VideoChips VideoRender Z80)
@@ -135,6 +135,8 @@ add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/PlatformShortcuts.c
     ${BMX}/Src/Platform/PlatformSound.c
     ${BMX}/Src/Platform/PlatformStubs.c
+    ${BMX}/Src/Platform/PlatformControl.c
+    ${BMX}/Src/Platform/PlatformScreenShot.c
     ${BMX}/Src/Platform/PlatformSystem.c
     ${BMX}/Src/Platform/PlatformUi.c)
 target_include_directories(bluemsx-platform PUBLIC ${BMX}/Src/Platform)
@@ -187,7 +189,35 @@ endfunction()
 
 # Toolkit-neutral pieces the full frontends share (menu contents).
 set(BMX_FRONTEND_COMMON ${BMX}/Src/Frontend/Common/FrontendMenus.cpp
-    ${BMX}/Src/Frontend/Common/DebuggerCore.cpp)
+    ${BMX}/Src/Frontend/Common/DebuggerCore.cpp
+    ${BMX}/Src/Frontend/Common/AgentActivity.c)
+
+# The MCP server (bluemsx-mcp) that lets an AI agent drive a running emulator
+# through Agent Control. Its reference, README.md, is compiled in.
+option(BLUEMSX_MCP "Build the MCP server for Agent Control (bluemsx-mcp)" ON)
+if(BLUEMSX_MCP)
+    set(_mcp_readme ${BMX}/McpServer/README.md)
+    set(_mcp_readme_c ${CMAKE_CURRENT_BINARY_DIR}/McpReadme.c)
+    add_custom_command(OUTPUT ${_mcp_readme_c}
+        COMMAND ${CMAKE_COMMAND} -DINPUT=${_mcp_readme} -DOUTPUT=${_mcp_readme_c}
+                -DNAME=mcpReadmeText -DSIZE_NAME=mcpReadmeSize
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedText.cmake
+        DEPENDS ${_mcp_readme} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/EmbedText.cmake
+        COMMENT "Embedding the MCP server reference")
+    add_executable(bluemsx-mcp
+        ${BMX}/McpServer/McpInstance.c
+        ${BMX}/McpServer/McpLink.c
+        ${BMX}/McpServer/McpMain.c
+        ${BMX}/McpServer/McpReference.c
+        ${BMX}/McpServer/McpTools.c
+        ${BMX}/Src/Control/ControlJson.c
+        ${_mcp_readme_c})
+    target_include_directories(bluemsx-mcp PRIVATE ${BMX}/McpServer ${BMX}/Src/Control
+        ${BMX}/Src/Common ${BMX}/Src/Arch)
+    target_compile_options(bluemsx-mcp PRIVATE "SHELL:-include ${BMX_COMPAT_HEADER}" -Wall
+        -Wno-unused-parameter -Wno-format-truncation)
+    install(TARGETS bluemsx-mcp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
 
 if(BLUEMSX_FRONTEND_SDL)
     bluemsx_frontend(bluemsx-sdl ${BMX}/Src/Frontend/Sdl/SdlMain.c)
@@ -207,7 +237,7 @@ if(BLUEMSX_FRONTEND_IMGUI)
     bluemsx_frontend(bluemsx-imgui ${BMX_FRONTEND_COMMON}
         ${BMX_IMGUI}/ImGuiMain.cpp ${BMX_IMGUI}/ImGuiMenus.cpp ${BMX_IMGUI}/ImGuiDialogs.cpp
         ${BMX_IMGUI}/ImGuiFileDialog.cpp ${BMX_IMGUI}/ImGuiProperties.cpp ${BMX_IMGUI}/ImGuiShortcuts.cpp
-        ${BMX_IMGUI}/ImGuiDebugger.cpp)
+        ${BMX_IMGUI}/ImGuiDebugger.cpp ${BMX_IMGUI}/ImGuiAgent.cpp)
     target_link_libraries(bluemsx-imgui PRIVATE imgui)
 endif()
 
@@ -217,7 +247,7 @@ if(BLUEMSX_FRONTEND_QT)
     bluemsx_frontend(qbluemsx ${BMX_FRONTEND_COMMON}
         ${BMX_QT}/QtApp.h ${BMX_QT}/QtMain.cpp ${BMX_QT}/QtKeymap.cpp ${BMX_QT}/QtDialogs.cpp
         ${BMX_QT}/QtTest.cpp ${BMX_QT}/QtTheme.cpp
-        ${BMX_QT}/QtProperties.cpp ${BMX_QT}/QtShortcuts.cpp ${BMX_QT}/QtScreenGL.cpp ${BMX_QT}/QtDebugger.cpp)
+        ${BMX_QT}/QtProperties.cpp ${BMX_QT}/QtShortcuts.cpp ${BMX_QT}/QtScreenGL.cpp ${BMX_QT}/QtDebugger.cpp ${BMX_QT}/QtAgent.cpp)
     set_target_properties(qbluemsx PROPERTIES AUTOMOC ON)
     # The core has a field named "slots": keep Qt keywords as Q_SLOTS, Q_EMIT...
     target_compile_definitions(qbluemsx PRIVATE QT_NO_KEYWORDS)

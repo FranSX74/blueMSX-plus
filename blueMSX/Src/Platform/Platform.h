@@ -136,6 +136,15 @@ void platformHandleSdlEvent(const union SDL_Event* event);
 void platformMouseMotion(int dx, int dy, float x, float y);
 void platformMouseButton(int button, int pressed);  /* 1 left, 2 middle, 3 right */
 
+/* ---- Agent Control (PlatformControl.c) ---------------------------------- */
+/* On the window's thread, each pass of its loop. */
+void platformControlIdle(void);
+/* On the window's thread, for each agentWake. */
+void platformControlUiRun(int ready);
+int  platformAgentControlLevel(void);          /* CTRL_GATE_OFF, _READONLY, _FULL */
+void platformSetAgentControl(int level);
+void platformShowAgentActivity(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -25,6 +25,11 @@ void platformMidiShutdown(void);
 ** takes effect when the sound restarts. */
 void platformSoundRedirect(MixerWriteCallback callback);
 
+/* Agent Control (PlatformControl.c), from platformInit and platformShutdown. */
+void platformControlInit(void);
+void platformControlStart(void);
+void platformControlShutdown(void);
+
 #ifdef __cplusplus
 }
 #endif

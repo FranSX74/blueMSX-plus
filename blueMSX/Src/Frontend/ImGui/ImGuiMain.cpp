@@ -49,7 +49,10 @@ ImFont* monoFont = NULL;
 static std::vector<std::function<void()>> deferred;
 static std::string  iniPath;
 
-enum { EV_DISPLAY, EV_WINDOW, EV_MESSAGE, EV_MOUSE_CAPTURE };
+enum { EV_DISPLAY, EV_WINDOW, EV_MESSAGE, EV_MOUSE_CAPTURE, EV_AGENT_WORK, EV_WAKE };
+
+/* Modal loops running (runModal): an agent's work waits for none of them. */
+static int modalDepth;
 
 #define RENDER_ZOOM 2
 #define TEX_WIDTH   (PLATFORM_SCREEN_WIDTH * RENDER_ZOOM)
@@ -101,6 +104,18 @@ static void hookQuit()
     ev.type = SDL_EVENT_QUIT;
     SDL_PushEvent(&ev);
 }
+
+/* Agent Control: the work runs on this thread, unless a modal loop is open,
+** as the Windows build refuses it while a dialog or menu has its own loop. */
+static int hookAgentWake()
+{
+    if (window == NULL) return 0;
+    pushUserEvent(EV_AGENT_WORK, NULL, 0);
+    return 1;
+}
+
+/* Only wakes the loop: the activity window redraws every frame. */
+static void hookAgentActivity() { pushUserEvent(EV_WAKE, NULL, 0); }
 
 static void hookMessage(FrontendMessageKind kind, const char* text)
 {
@@ -342,6 +357,9 @@ static bool handleCommonEvent(const SDL_Event& ev)
         showMessage((FrontendMessageKind)(intptr_t)ev.user.data2, (const char*)ev.user.data1);
         SDL_free(ev.user.data1);
         break;
+    case EV_AGENT_WORK:
+        platformControlUiRun(modalDepth == 0);
+        break;
     }
     return true;
 }
@@ -435,6 +453,7 @@ int runModal(const std::function<int()>& draw)
 
     setKeyboardToMsx(false);
     platformShortcutsReleaseAll();
+    modalDepth++;
     while (result == -2) {
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
@@ -451,6 +470,7 @@ int runModal(const std::function<int()>& draw)
         result = draw();
         renderAndPresent();
     }
+    modalDepth--;
     /* The frame after a modal must not see the click that closed it. */
     setKeyboardToMsx(wasToMsx);
     return result;
@@ -645,6 +665,8 @@ int main(int argc, char** argv)
     hooks.windowCommand  = hookWindowCommand;
     hooks.chooseFile     = hookChooseFile;
     hooks.chooseFromList = hookChooseFromList;
+    hooks.agentWake      = hookAgentWake;
+    hooks.agentActivity  = hookAgentActivity;
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -677,6 +699,8 @@ int main(int argc, char** argv)
                 handleEvent(ev);
             }
             runDeferred();
+            /* Agent Control: changes the debugger held off are done, a stopped server joined. */
+            platformControlIdle();
             if (quitRequested) break;
             frame();
         }

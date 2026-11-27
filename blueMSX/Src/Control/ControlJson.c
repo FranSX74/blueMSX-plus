@@ -661,7 +661,7 @@ void jsonOutInt64(JsonOut* out, const char* key, Int64 value)
     char text[24];
 
     beginMember(out, key);
-    sprintf(text, "%I64d", value);
+    sprintf(text, "%lld", (long long)value);
     put(out, text, (int)strlen(text));
 }
 

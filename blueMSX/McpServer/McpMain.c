@@ -21,8 +21,13 @@
 ******************************************************************************
 */
 
+#ifdef _WIN32
 #include <winsock2.h>
 #include <windows.h>
+#else
+#include "McpPlatform.h"
+#include <signal.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -351,7 +356,11 @@ static int readCommandLine(int argc, char** argv)
 /* Answers each line on stdin until it closes. */
 static void serve(void)
 {
+#ifdef _WIN32
     while (fgets(inLine, MCP_LINE_MAX, stdin) != NULL) {
+#else
+    while (mcpStdinReadLine(inLine, MCP_LINE_MAX)) {
+#endif
         char*  start = inLine;
         size_t length = strlen(inLine);
 
@@ -377,16 +386,23 @@ static void serve(void)
 
 int main(int argc, char** argv)
 {
+#ifdef _WIN32
     WSADATA wsaData;
+#endif
     int exitCode = readCommandLine(argc, argv);
 
     if (exitCode >= 0) {
         return exitCode;
     }
+#ifdef _WIN32
     if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
         fprintf(stderr, "could not start winsock\n");
         return 1;
     }
+#else
+    /* A closed emulator connection must fail a send, not end the server. */
+    signal(SIGPIPE, SIG_IGN);
+#endif
 
     mcpLinkSetOwner();
 
@@ -398,6 +414,8 @@ int main(int argc, char** argv)
     serve();
 
     mcpLinkEnd();
+#ifdef _WIN32
     WSACleanup();
+#endif
     return 0;
 }
