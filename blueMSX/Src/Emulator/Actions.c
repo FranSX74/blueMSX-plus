@@ -140,7 +140,6 @@ static int dirUnattendedWrite[MAXDRIVES];
 
 void actionDiskInsertDir(int diskNo)
 {
-#if defined(_WIN32) || defined(WIN32)
     Properties* properties = state.properties;
     int msxFormat = 2;  /* DiskFormatMsxDos2 */
     char* filename;
@@ -183,7 +182,6 @@ void actionDiskInsertDir(int diskNo)
     dirInsertActive = 0;
     emulatorResume();
     archUpdateMenu(0);
-#endif
 }
 
 void actionDiskRemove(int i) {
@@ -449,7 +447,6 @@ void actionHarddiskInsertNew(int diskNo)
 
 void actionHarddiskInsertDir(int diskNo)
 {
-#if defined(_WIN32) || defined(WIN32)
     Properties* properties = state.properties;
     int msxFormat = 3;  /* DiskFormatNextor */
     char* filename;
@@ -493,7 +490,6 @@ void actionHarddiskInsertDir(int diskNo)
     dirInsertActive = 0;
     emulatorResume();
     archUpdateMenu(0);
-#endif
 }
 
 void actionHarddiskRemove(int diskNo)
