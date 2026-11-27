@@ -136,6 +136,22 @@ void archBitmapDraw(ArchBitmap* bm, void* dc, int xDest, int yDest, int xSrc, in
     drawScaled(static_cast<QPainter*>(dc), bm, xDest, yDest, xSrc, ySrc, width, height);
 }
 
+void archBitmapDrawMark(void* dc, int x, int y, int width, int height,
+                        int clipX, int clipY, int clipWidth, int clipHeight)
+{
+    QPainter* p = static_cast<QPainter*>(dc);
+    if (p == NULL || width <= 0 || height <= 0) return;
+    // RoundRect's ellipse size r is a diameter: radius r / 2.
+    qreal r = (width < height ? width : height) / 4.0;
+    p->save();
+    p->setClipRect(clipX, clipY, clipWidth, clipHeight, Qt::IntersectClip);
+    p->setRenderHint(QPainter::Antialiasing);
+    p->setBrush(QColor(255, 140, 26));
+    p->setPen(QPen(QColor(150, 70, 0), 1));
+    p->drawRoundedRect(QRectF(x + 0.5, y + 0.5, width - 1, height - 1), r, r);
+    p->restore();
+}
+
 void archBitmapCopy(ArchBitmap* dst, int xDest, int yDest, ArchBitmap* src, int xSrc, int ySrc, int width, int height)
 {
     if (dst == NULL || src == NULL) return;

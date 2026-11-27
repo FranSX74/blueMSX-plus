@@ -2487,4 +2487,9 @@ void ymf276::generate(output_data *output, uint32_t numsamples)
 	}
 }
 
+// blueMSX+: YM2608.cpp drives fm_engine_base<opna_registers> directly, whose
+// members are defined only here (ymfm_fm.ipp); GCC and Clang need them
+// instantiated explicitly.
+template class fm_engine_base<opna_registers>;
+
 }

@@ -22,8 +22,25 @@
 */
 #include "DebugTrace.h"
 #include "ArchThread.h"
+#ifdef _WIN32
 #include <windows.h>
 #include <intrin.h>
+#else
+/* The few Win32 primitives the trace ring uses, on POSIX threads. */
+#include <pthread.h>
+typedef pthread_rwlock_t SRWLOCK;
+typedef long             LONG;
+typedef pthread_t        DWORD;
+#define SRWLOCK_INIT                 PTHREAD_RWLOCK_INITIALIZER
+#define AcquireSRWLockExclusive(l)   pthread_rwlock_wrlock(l)
+#define ReleaseSRWLockExclusive(l)   pthread_rwlock_unlock(l)
+#define AcquireSRWLockShared(l)      pthread_rwlock_rdlock(l)
+#define ReleaseSRWLockShared(l)      pthread_rwlock_unlock(l)
+#define GetCurrentThreadId()         pthread_self()
+#define InterlockedIncrement(p)      __atomic_add_fetch((p), 1, __ATOMIC_SEQ_CST)
+#define _ReadWriteBarrier()          __atomic_signal_fence(__ATOMIC_SEQ_CST)
+#define MemoryBarrier()              __atomic_thread_fence(__ATOMIC_SEQ_CST)
+#endif
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>

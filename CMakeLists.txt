@@ -56,7 +56,10 @@ foreach(_line IN LISTS _lines)
     string(REPLACE "\\" "/" _src "${_src}")
     string(REGEX REPLACE "^\\.\\./\\.\\./" "" _src "${_src}")
     # The Windows user interface, its skin engine and Windows-only devices.
-    if(_src MATCHES "^Src/(Win32|Theme)/" OR _src MATCHES "(msxgr\\.cpp|iowin32\\.c)$")
+    # Agent Control (Src/Control) is driven only from Win32 and talks over
+    # Win32 pipes; the ImGui copy in ThirdParty is the Win32 build's (with
+    # its DX11/Win32 backends): the Linux frontends bring their own.
+    if(_src MATCHES "^Src/(Win32|Theme|Control|ThirdParty)/" OR _src MATCHES "(msxgr\\.cpp|iowin32\\.c)$")
         if(_src MATCHES "^Src/Theme/")
             list(APPEND BMX_THEME_SOURCES ${BMX}/${_src})
         endif()
