@@ -178,4 +178,57 @@ static inline void comSelect(const ComChoice& c, Properties* p)
     }
 }
 
+/* ---- Network ------------------------------------------------------------------ */
+
+struct EthChoice {
+    std::string label;
+    std::string hostIf;     /* ports.Eth.hostIf */
+};
+
+static inline const char* ethForwardLabel()
+{
+    return lptText("Forwarded ports (tcp:PC-MSX, ...)", "Puertos redirigidos (tcp:PC-MSX, ...)");
+}
+
+static inline const char* ethMacLabel()
+{
+    return lptText("MAC address", "Dirección MAC");
+}
+
+static inline std::string ethCurrentLabel(const char* hostIf)
+{
+    if (hostIf[0] == 0) return langTextNone();
+    if (strcmp(hostIf, "user") == 0) {
+        return lptText("User-mode network (NAT, no setup)", "Red en modo usuario (NAT, sin configurar)");
+    }
+    if (strncmp(hostIf, "tap:", 4) == 0) return std::string("TAP: ") + (hostIf + 4);
+    return hostIf;
+}
+
+/* Reads /sys: fine for a menu that is being opened. */
+static inline std::vector<EthChoice> ethChoices(const char* current, int* selected)
+{
+    std::vector<EthChoice> list;
+    list.push_back({ langTextNone(), "" });
+    if (platformEthUserAvailable()) {
+        list.push_back({ lptText("User-mode network (NAT, no setup)", "Red en modo usuario (NAT, sin configurar)"), "user" });
+    }
+    char taps[16][64];
+    int n = platformEthListTaps(taps, 16);
+    if (n > 16) n = 16;
+    for (int i = 0; i < n; i++) list.push_back({ std::string("TAP: ") + taps[i], std::string("tap:") + taps[i] });
+
+    *selected = -1;
+    for (size_t i = 0; i < list.size(); i++) {
+        if (list[i].hostIf == current) *selected = (int)i;
+    }
+    if (*selected < 0) {
+        std::string name = current;
+        std::string label = name.compare(0, 4, "tap:") == 0 ? "TAP: " + name.substr(4) : name;
+        list.push_back({ label + lptText(" (not present)", " (no está)"), name });
+        *selected = (int)list.size() - 1;
+    }
+    return list;
+}
+
 #endif

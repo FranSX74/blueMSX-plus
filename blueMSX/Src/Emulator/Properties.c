@@ -641,6 +641,8 @@ void propInitDefaults(Properties* properties, int langType, PropKeyboardLanguage
     properties->ports.Eth.ethIndex       = -1;
     properties->ports.Eth.disabled       = 0;
     strcpy(properties->ports.Eth.macAddress, "00:00:00:00:00:00");
+    strcpy(properties->ports.Eth.hostIf, "user");
+    properties->ports.Eth.hostFwd[0]     = 0;
 
 #ifndef NO_FILE_HISTORY
     for (i = 0; i < MAX_HISTORY; i++) {
@@ -947,6 +949,9 @@ static void propLoad(Properties* properties)
     GET_STR_VALUE_3(propFile, ports, Lpt, name);
     GET_STR_VALUE_3(propFile, ports, Lpt, fileName);
     GET_STR_VALUE_3(propFile, ports, Lpt, portName);
+    GET_STR_VALUE_3(propFile, ports, Eth, macAddress);
+    GET_STR_VALUE_3(propFile, ports, Eth, hostIf);
+    GET_STR_VALUE_3(propFile, ports, Eth, hostFwd);
     GET_ENUM_VALUE_3(propFile, ports, Com, type, ComTypePair);
     GET_STR_VALUE_3(propFile, ports, Com, name);
     GET_STR_VALUE_3(propFile, ports, Com, fileName);
@@ -1389,6 +1394,9 @@ void propSave(Properties* properties)
     SET_STR_VALUE_3(propFile, ports, Lpt, name);
     SET_STR_VALUE_3(propFile, ports, Lpt, fileName);
     SET_STR_VALUE_3(propFile, ports, Lpt, portName);
+    SET_STR_VALUE_3(propFile, ports, Eth, macAddress);
+    SET_STR_VALUE_3(propFile, ports, Eth, hostIf);
+    SET_STR_VALUE_3(propFile, ports, Eth, hostFwd);
     SET_ENUM_VALUE_3(propFile, ports, Com, type, ComTypePair);
     SET_STR_VALUE_3(propFile, ports, Com, name);
     SET_STR_VALUE_3(propFile, ports, Com, fileName);

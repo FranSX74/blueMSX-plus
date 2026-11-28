@@ -132,6 +132,7 @@ add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/PlatformMidi.c
     ${BMX}/Src/Platform/PlatformPaths.c
     ${BMX}/Src/Platform/PlatformPrinter.c
+    ${BMX}/Src/Platform/PlatformEth.c
     ${BMX}/Src/Platform/PlatformUart.c
     ${BMX}/Src/Platform/PlatformRecorder.cpp
     ${BMX}/Src/Platform/PlatformShortcuts.c
@@ -180,6 +181,23 @@ if(ALSA_FOUND)
     target_link_libraries(bluemsx-platform PUBLIC PkgConfig::ALSA)
 else()
     message(STATUS "MIDI: off (ALSA not found)")
+endif()
+
+# User-mode networking for the emulated network cards with libslirp; without
+# it only TAP interfaces are offered.
+option(BLUEMSX_SLIRP "User-mode networking with libslirp" ON)
+if(BLUEMSX_SLIRP)
+    find_package(PkgConfig)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(SLIRP IMPORTED_TARGET slirp)
+    endif()
+endif()
+if(SLIRP_FOUND)
+    message(STATUS "Network: libslirp ${SLIRP_VERSION} and TAP")
+    target_compile_definitions(bluemsx-platform PRIVATE BLUEMSX_HAVE_SLIRP)
+    target_link_libraries(bluemsx-platform PUBLIC PkgConfig::SLIRP)
+else()
+    message(STATUS "Network: TAP only (libslirp not found)")
 endif()
 
 # A frontend executable: its own sources + the platform objects + the core.
