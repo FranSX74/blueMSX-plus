@@ -2293,7 +2293,9 @@ static void updateRamFont(void)
     switch (printerType) {
     case P_LPT_MSXPRN:
     case P_LPT_SVIPRN:
-        memcpy(stPrtRam.fontInfo.rom, MSXFont, sizeof(stPrtRam.fontInfo.rom));
+        /* Win32Printer.c copies the whole buffer, past the end of the 9-dot font. */
+        memset(stPrtRam.fontInfo.rom, 0, sizeof(stPrtRam.fontInfo.rom));
+        memcpy(stPrtRam.fontInfo.rom, MSXFont, sizeof(MSXFont));
         stPrtRam.fontInfo.charWidth = 9;
         stPrtRam.fontInfo.pixelDelta = 1.0;
         stPrtRam.fontInfo.useRam = FALSE;
