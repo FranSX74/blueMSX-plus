@@ -117,6 +117,9 @@ void archBitmapDestroy(ArchBitmap* bm)
 int archBitmapGetWidth(ArchBitmap* bm)  { return bm ? bm->image.width() / bm->scale : 0; }
 int archBitmapGetHeight(ArchBitmap* bm) { return bm ? bm->image.height() / bm->scale : 0; }
 
+/* Draws since paintTheme began: the page updates only the items that changed. */
+static int drawn = 0;
+
 static void drawScaled(QPainter* p, ArchBitmap* bm, int xDest, int yDest, int xSrc, int ySrc, int width, int height)
 {
     int s = bm->scale;
@@ -133,6 +136,7 @@ static void drawScaled(QPainter* p, ArchBitmap* bm, int xDest, int yDest, int xS
 void archBitmapDraw(ArchBitmap* bm, void* dc, int xDest, int yDest, int xSrc, int ySrc, int width, int height)
 {
     if (bm == NULL || dc == NULL) return;
+    drawn++;
     drawScaled(static_cast<QPainter*>(dc), bm, xDest, yDest, xSrc, ySrc, width, height);
 }
 
@@ -141,6 +145,7 @@ void archBitmapDrawMark(void* dc, int x, int y, int width, int height,
 {
     QPainter* p = static_cast<QPainter*>(dc);
     if (p == NULL || width <= 0 || height <= 0) return;
+    drawn++;
     // RoundRect's ellipse size r is a diameter: radius r / 2.
     qreal r = (width < height ? width : height) / 4.0;
     p->save();
@@ -241,6 +246,7 @@ void archTextDestroy(ArchText* text)
 void archTextDraw(ArchText* text, void* dc, int xDest, int yDest, int width, int height, char* string)
 {
     if (text == NULL || dc == NULL || string == NULL) return;
+    drawn++;
     QPainter* p = static_cast<QPainter*>(dc);
     QFont font = p->font();
     font.setPixelSize(text->height > 0 ? text->height : 12);
@@ -330,17 +336,20 @@ void ThemeView::resizeEvent(QResizeEvent*)
 
 /* Draws on the page image. A theme button may run an action that opens a
 ** modal dialog while its painter is still active; the refresh timer firing
-** inside that dialog's event loop just skips a beat. */
+** inside that dialog's event loop just skips a beat. Nothing drawn, nothing
+** to repaint: a repaint of the window costs the emulated screen beside it a
+** vertical blank. */
 void ThemeView::paintTheme(const std::function<void(QPainter*)>& fn)
 {
     if (page == NULL || painting) return;
     painting = true;
+    drawn = 0;
     {
         QPainter painter(&canvas);
         fn(&painter);
     }
     painting = false;
-    update();
+    if (drawn) update();
 }
 
 void ThemeView::refresh()
