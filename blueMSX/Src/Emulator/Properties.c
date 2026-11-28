@@ -678,6 +678,9 @@ void propInitDefaults(Properties* properties, int langType, PropKeyboardLanguage
     properties->capture.showCompletionToast      = 1;
     properties->capture.videoUsePostRender       = 1;
     properties->capture.videoResolution          = 4;
+    properties->capture.midiSimple               = 0;
+    properties->capture.midiArpeggioChords       = 1;
+    properties->capture.midiPercussion           = 0;
 }
 
 #define ROOT_ELEMENT "config"
@@ -1065,6 +1068,9 @@ static void propLoad(Properties* properties)
     GET_ENUM_VALUE_2(propFile, capture, showCompletionToast,      BoolPair);
     GET_ENUM_VALUE_2(propFile, capture, videoUsePostRender,       BoolPair);
     GET_INT_VALUE_2(propFile,  capture, videoResolution);
+    GET_ENUM_VALUE_2(propFile, capture, midiSimple,               BoolPair);
+    GET_ENUM_VALUE_2(propFile, capture, midiArpeggioChords,       BoolPair);
+    GET_ENUM_VALUE_2(propFile, capture, midiPercussion,           BoolPair);
 
     /* PNG is the only screenshot format; override stale INI values. */
     properties->settings.usePngScreenshots    = 1;
@@ -1509,6 +1515,9 @@ void propSave(Properties* properties)
     SET_ENUM_VALUE_2(propFile, capture, showCompletionToast,      YesNoPair);
     SET_ENUM_VALUE_2(propFile, capture, videoUsePostRender,       YesNoPair);
     SET_INT_VALUE_2(propFile,  capture, videoResolution);
+    SET_ENUM_VALUE_2(propFile, capture, midiSimple,               YesNoPair);
+    SET_ENUM_VALUE_2(propFile, capture, midiArpeggioChords,       YesNoPair);
+    SET_ENUM_VALUE_2(propFile, capture, midiPercussion,           YesNoPair);
 
     iniFileClose(propFile);
 

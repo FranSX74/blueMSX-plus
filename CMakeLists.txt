@@ -86,6 +86,9 @@ foreach(_line IN LISTS _lines)
     endif()
     list(APPEND BMX_CORE_SOURCES ${BMX}/${_src})
 endforeach()
+# Our own, not in the VS project: MIDI capture of the sound chips.
+list(APPEND BMX_CORE_SOURCES ${BMX}/Src/SoundChips/MidiRecorder.cpp
+    ${BMX}/Src/SoundChips/MidiConvert/MidiConvert.cc)
 list(REMOVE_DUPLICATES BMX_CORE_SOURCES)
 list(LENGTH BMX_CORE_SOURCES _n)
 message(STATUS "blueMSX+ core: ${_n} source files")

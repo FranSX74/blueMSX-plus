@@ -210,6 +210,8 @@ void actionToggleMsxAudioSwitch();
 void actionToggleFrontSwitch();
 void actionTogglePauseSwitch();
 void actionToggleWaveCapture();
+char* actionAudioCaptureFilename(const char* dialogTitle, const char* extension,
+                                 const char* fileTypeLabel);
 void actionWaveCaptureStartAs(void);
 void actionToggleMouseCapture();
 void actionVideoCaptureLoad();

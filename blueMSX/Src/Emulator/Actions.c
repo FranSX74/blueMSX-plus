@@ -703,6 +703,14 @@ static void waveCaptureStart(int alwaysPrompt) {
     mixerStartLog(state.mixer, fname);
 }
 
+/* The file for a capture next to the WAV ones (the MIDI capture of the
+** native frontends): same folder, prefix and "ask for the name" option. */
+char* actionAudioCaptureFilename(const char* dialogTitle, const char* extension,
+                                 const char* fileTypeLabel) {
+    return resolveCaptureFilename(state.properties->capture.audioPromptFilename, 0,
+                                  dialogTitle, audioDir, audioPrefix, extension, fileTypeLabel);
+}
+
 void actionToggleWaveCapture() {
     if (mixerIsLogging(state.mixer)) {
         mixerStopLog(state.mixer);

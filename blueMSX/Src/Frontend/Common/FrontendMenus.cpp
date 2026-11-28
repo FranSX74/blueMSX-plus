@@ -17,6 +17,7 @@ extern "C" {
 #include "Platform.h"
 #include "PlatformShortcuts.h"
 #include "Actions.h"
+#include "ArchMenu.h"
 #include "ArchNotifications.h"
 #include "AudioMixer.h"
 #include "Board.h"
@@ -29,6 +30,7 @@ extern "C" {
 #include "Language.h"
 #include "LaunchFile.h"
 #include "MediaDb.h"
+#include "MidiRecorder.h"
 #include "Properties.h"
 #include "VideoManager.h"
 #include "ziphelper.h"
@@ -481,6 +483,58 @@ static void sub(MenuBuilder& b, const std::string& label, const std::function<vo
     }
 }
 
+/* File > MIDI capture: the sound chips as a Standard MIDI File (MidiRecorder). */
+static void toggleMidiCapture()
+{
+    Properties* p = platformGetProperties();
+    char text[1200];
+    emulatorSuspend();      /* the chips write from the emulator thread */
+    if (midiRecIsRecording()) {
+        std::string file = midiRecFilename();
+        MidiRecResult r;
+        if (midiRecStop(&r)) {
+            snprintf(text, sizeof(text), tx("Saved %s: %d notes, %d drum hits, %.0f seconds"),
+                     baseName(file.c_str()), r.notes, r.drums, r.seconds);
+            if (r.file2[0]) {
+                size_t n = strlen(text);
+                snprintf(text + n, sizeof(text) - n, tx(" (MSX-MUSIC in %s)"), baseName(r.file2));
+            }
+            if (p->capture.showCompletionToast) archCaptureToastInfo(text);
+        }
+        else {
+            snprintf(text, sizeof(text), tx("Could not write %s"), r.error);
+            archCaptureToastInfo(text);
+        }
+    }
+    else {
+        char* file = actionAudioCaptureFilename(tx("blueMSX+ - Save MIDI Capture"), ".mid", tx("MIDI file"));
+        char error[600];
+        if (file != NULL && !midiRecStart(file, p->capture.midiSimple, p->capture.midiArpeggioChords,
+                                          p->capture.midiPercussion, error, sizeof(error))) {
+            archCaptureToastInfo(error);
+        }
+    }
+    emulatorResume();
+    archUpdateMenu(0);
+}
+
+static void midiCaptureMenu(MenuBuilder& b)
+{
+    Properties* p = platformGetProperties();
+    bool on = midiRecIsRecording() != 0;
+    b.item(on ? tx("Stop MIDI Capture") : tx("Capture MIDI"), NO_SC, true, on ? 1 : NO_CHECK,
+           []() { toggleMidiCapture(); });
+    /* Read when a capture starts. */
+    sub(b, tx("MIDI Capture Options"), [&]() {
+        b.item(tx("Simple (fewer, longer notes)"), NO_SC, true, p->capture.midiSimple != 0,
+               [p]() { p->capture.midiSimple = !p->capture.midiSimple; });
+        b.item(tx("Arpeggios as Chords"), NO_SC, true, p->capture.midiArpeggioChords != 0,
+               [p]() { p->capture.midiArpeggioChords = !p->capture.midiArpeggioChords; });
+        b.item(tx("Detect Percussion"), NO_SC, true, p->capture.midiPercussion != 0,
+               [p]() { p->capture.midiPercussion = !p->capture.midiPercussion; });
+    });
+}
+
 static void menuFile(MenuBuilder& b)
 {
     Properties* p = props();
@@ -510,6 +564,7 @@ static void menuFile(MenuBuilder& b)
     bool logSound = mixerIsLogging(platformGetMixer()) != 0;
     b.item(logSound ? langMenuFileStopAudio() : langMenuFileCaptureAudio(), SC_WAV_CAPTURE, true,
            logSound ? 1 : NO_CHECK, []() { actionToggleWaveCapture(); });
+    midiCaptureMenu(b);
     if (platformRecorderAvailable()) {
         if (archRecordVideoIsActive()) {
             b.item(langMenuFileStopRecordVideo(), SC_RECORD_VIDEO_STOP, true, 1,

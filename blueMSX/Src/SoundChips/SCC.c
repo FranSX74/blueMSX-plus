@@ -33,6 +33,7 @@
 #include "SaveState.h"
 #include "DebugDeviceManager.h"
 #include "Language.h"
+#include "MidiRecorder.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -53,6 +54,7 @@ struct SCC
     Mixer* mixer;
     Int32  handle;
     Int32  debugHandle;
+    int    midiId;          /* MidiRecorder */
     
     SccMode mode;
     UInt8 deformReg;
@@ -187,6 +189,19 @@ void sccLoadStateFrom(SCC* scc, SaveState* state)
 
     scc->deformRef   = saveStateGet(state, "deformRef", boardSystemTime());
     scc->deformTicks = saveStateGet(state, "deformTicks", 0);
+
+    {
+        UInt8 regs[0xb1];
+        for (i = 0; i < 5; i++) {
+            memcpy(regs + i * 32, scc->wave[i], 32);
+            regs[0xa0 + 2 * i] = (UInt8)(scc->period[i] & 0xff);
+            regs[0xa1 + 2 * i] = (UInt8)(scc->period[i] >> 8);
+            regs[0xaa + i]     = (UInt8)scc->nextVolume[i];
+        }
+        regs[0xaf] = scc->enable;
+        regs[0xb0] = scc->deformReg;
+        midiRecSync(scc->midiId, regs, sizeof(regs));
+    }
 }
 
 void sccSaveState(SCC* scc)
@@ -282,8 +297,10 @@ static void sccUpdateWave(SCC* scc, UInt8 channel, UInt8 address, UInt8 value)
         scc->bus = value;
 
         scc->wave[channel][pos] = value;
+        midiRecWrite(scc->midiId, channel * 32 + pos, value);
         if ((scc->mode != SCC_PLUS) && (channel == 3)) {
             scc->wave[4][pos] = scc->wave[3][pos];
+            midiRecWrite(scc->midiId, 4 * 32 + pos, value);
         }
     }
 }
@@ -291,6 +308,7 @@ static void sccUpdateWave(SCC* scc, UInt8 channel, UInt8 address, UInt8 value)
 static void sccUpdateFreqAndVol(SCC* scc, UInt8 address, UInt8 value)
 {
     address &= 0x0f;
+    midiRecWrite(scc->midiId, 0xa0 + address, value);
     /* Drop the FDC/HDD boost on writes that make any voice audible
     ** (non-zero volume or channel-enable bit). Setup writes (frequency
     ** 0x00-0x09, zero-volume mutes) stay free so loaders touching SCC
@@ -336,6 +354,7 @@ static void sccUpdateDeformation(SCC* scc, UInt8 value)
     if (value == scc->deformReg) {
         return;
     }
+    midiRecWrite(scc->midiId, 0xb0, value);
 
     mixerSync(scc->mixer);
 
@@ -397,6 +416,7 @@ void sccReset(SCC* scc) {
 
     scc->deformReg = 0;
     scc->enable      = 0;
+    midiRecReset(scc->midiId);
 }
 
 void sccSetMode(SCC* scc, SccMode newMode)
@@ -431,6 +451,7 @@ static SCC* sccCreateAs(Mixer* mixer, int stereo, const char* name)
 
     scc->mixer  = mixer;
     scc->stereo = stereo;
+    scc->midiId = midiRecRegister(MIDIREC_SCC);
 
     /* Chip power-on contents: waveforms FFh, full volume, channels off. */
     memset(scc->wave, 0xff, sizeof(scc->wave));
@@ -473,6 +494,7 @@ MixerVoices* sccAttachVoices(SCC* scc, Int32 handle, float scale)
 
 void sccDestroy(SCC* scc)
 {
+    midiRecUnregister(scc->midiId);
     debugDeviceUnregister(scc->debugHandle);
     if (!scc->stereo) {
         mixerUnregisterChannel(scc->mixer, scc->handle);

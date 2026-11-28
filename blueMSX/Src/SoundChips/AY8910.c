@@ -33,6 +33,7 @@
 #include "SaveState.h"
 #include "DebugDeviceManager.h"
 #include "Language.h"
+#include "MidiRecorder.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -54,6 +55,7 @@ struct AY8910 {
     Mixer* mixer;
     Int32  handle;
     Int32  debugHandle;
+    int    midiId;          /* MidiRecorder */
 
     AY8910ReadCb    ioPortReadCb;
     AY8910ReadCb    ioPortPollCb;
@@ -139,6 +141,7 @@ static void ay8910LoadStateImpl(AY8910* ay8910, const char* chunkTag)
     }
     
     saveStateClose(state);
+    midiRecSync(ay8910->midiId, ay8910->regs, 16);
 }
 
 static void ay8910SaveStateImpl(AY8910* ay8910, const char* chunkTag)
@@ -285,6 +288,7 @@ AY8910* ay8910Create(Mixer* mixer, Ay8910Connector connector, PsgType type, Int3
     }
 
     ay8910->mixer = mixer;
+    ay8910->midiId = midiRecRegister(MIDIREC_PSG);
     ay8910->connector = connector;
     ay8910->noiseRand = 1;
     ay8910->noiseVolume = 1;
@@ -345,6 +349,7 @@ void ay8910Reset(AY8910* ay8910)
 
 void ay8910Destroy(AY8910* ay8910)
 {
+    midiRecUnregister(ay8910->midiId);
     debugDeviceUnregister(ay8910->debugHandle);
 
     switch (ay8910->connector) {
@@ -438,6 +443,7 @@ static void updateRegister(AY8910* ay8910, UInt8 regIndex, UInt8 data)
     int port;
 
     if (regIndex < 14) {
+        midiRecWrite(ay8910->midiId, regIndex, data);
         mixerSync(ay8910->mixer);
     }
 

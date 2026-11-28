@@ -8,6 +8,7 @@
 ******************************************************************************
 */
 #include "Platform.h"
+#include "MidiRecorder.h"
 #include "PlatformInternal.h"
 #include "PlatformShortcuts.h"
 
@@ -525,6 +526,7 @@ void platformShutdown(void)
     archRecordVideoStop();      /* finish the MP4 before the mixer goes */
     emulatorStop();
     emulatorExit();
+    midiRecStop(NULL);          /* a MIDI capture still going is written */
     platformMidiShutdown();
     platformVideoInShutdown();
 
