@@ -666,6 +666,7 @@ int main(int argc, char** argv)
         return 1;
     }
     SDL_SetRenderVSync(renderer, 1);
+    toolHostSetMainWindow(window);
     screenTex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888,
                                   SDL_TEXTUREACCESS_STREAMING, TEX_WIDTH, TEX_HEIGHT);
     SDL_SetTextureScaleMode(screenTex, SDL_SCALEMODE_PIXELART);
@@ -710,6 +711,8 @@ int main(int argc, char** argv)
 
         applyWindowSettings();
         SDL_ShowWindow(window);
+        toolHostSetModalQuery([]() { return modalDepth > 0 ? 1 : 0; });
+        toolHostStart();
         testLoad();
         for (;;) {
             SDL_Event ev;

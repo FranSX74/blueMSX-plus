@@ -17,8 +17,11 @@
 #include "ImGuiHost.h"
 #include "ImGuiTheme.h"
 #include "DetailedMixer.h"
+#include "ControlDeck.h"
+#include "ToolHostInternal.h"
 
 #include "imgui.h"
+#include "imgui_internal.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
 
@@ -31,8 +34,12 @@ extern "C" {
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <vector>
 
 #define FRAME_MIN_MS 16
+
+/* A tool, or a popup of one: a menu, or a tooltip that would not fit in it. */
+enum { KIND_TOOL, KIND_MENU, KIND_TIP };
 
 struct ImGuiToolWindow {
     ImGuiToolDesc   desc;
@@ -53,13 +60,25 @@ struct ImGuiToolWindow {
     bool            closePending;
     bool            wheelTaken;
     bool            wheelTakenNext;
+    int             kind;
+    ImGuiToolWindow* parent;        /* a popup's tool */
+    int             fitW, fitH;     /* FIT_CONTENT and popups: the size the last frame asked for */
+    /* IMGUI_TOOL_TIPS_OUTSIDE: the tip this frame asked for, where, and its window */
+    bool            tipWanted;
+    char            tipText[512];
+    float           tipX, tipY;
+    ImGuiToolWindow* tip;
+    std::vector<ToolMenuItem> menu;
     ImGuiToolWindow* next;
 };
 
 static ImGuiToolWindow* windows;
 static ImGuiToolWindow* drawing;
 static Uint64           lastFrame;
+static SDL_Window*      mainWindow;        /* the frontend's, when it is SDL's */
 static char             pendingSnap[1024];     /* the test harness's "toolsnap" */
+static int            (*modalQuery)(void);
+static std::vector<std::function<void()>> deferred;
 
 static const float zoomSteps[] = { 0.5f, 0.67f, 0.75f, 0.8f, 0.9f, 1.0f, 1.1f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f };
 #define ZOOM_STEPS ((int)(sizeof(zoomSteps) / sizeof(zoomSteps[0])))
@@ -247,7 +266,7 @@ static void stepZoom(ImGuiToolWindow* w, int dir)
 static ImGuiToolWindow* findOpen(const char* id)
 {
     for (ImGuiToolWindow* w = windows; w; w = w->next) {
-        if (strcmp(w->id, id) == 0 && !w->closePending) return w;
+        if (w->kind == KIND_TOOL && strcmp(w->id, id) == 0 && !w->closePending) return w;
     }
     return NULL;
 }
@@ -262,11 +281,21 @@ static ImGuiToolWindow* findWindow(SDL_WindowID id)
 
 static void destroyWindow(ImGuiToolWindow* w)
 {
+    /* Its popups go first: SDL would take their windows with it. */
+    for (ImGuiToolWindow* c = windows; c; ) {
+        ImGuiToolWindow* next = c->next;
+        if (c->parent == w) {
+            destroyWindow(c);
+            next = windows;
+        }
+        c = next;
+    }
+    if (w->parent && w->parent->tip == w) w->parent->tip = NULL;
     ImGuiToolWindow** link = &windows;
     while (*link && *link != w) link = &(*link)->next;
     if (*link) *link = w->next;
 
-    notePlacement(w);
+    if (w->kind == KIND_TOOL) notePlacement(w);
     if (w->ctx) {
         ImGuiContext* prev = ImGui::GetCurrentContext();
         ImGui::SetCurrentContext(w->ctx);
@@ -277,8 +306,47 @@ static void destroyWindow(ImGuiToolWindow* w)
     }
     if (w->renderer) SDL_DestroyRenderer(w->renderer);
     if (w->window) SDL_DestroyWindow(w->window);
-    if (w->desc.closed) w->desc.closed(w->desc.ref);
+    if (w->kind == KIND_TOOL && w->desc.closed) w->desc.closed(w->desc.ref);
     delete w;
+}
+
+/* The size what was drawn asks for, as Windows measures it. */
+static void measureContent(ImGuiToolWindow* w)
+{
+    ImGuiWindow* host = ImGui::GetCurrentWindow();
+    ImVec2 start = host->DC.CursorStartPos;
+    float cw = ImMax(host->DC.CursorMaxPos.x, host->DC.IdealMaxPos.x) - start.x;
+    float ch = ImMax(host->DC.CursorMaxPos.y, host->DC.IdealMaxPos.y) - start.y;
+    w->fitW = (int)ceilf(cw + host->WindowPadding.x * 2);
+    w->fitH = (int)ceilf(ch + host->WindowPadding.y * 2);
+}
+
+static void fitWindow(ImGuiToolWindow* w)
+{
+    int cw, ch;
+    if (w->fitW <= 0 || w->fitH <= 0 || w->closePending) return;
+    SDL_GetWindowSize(w->window, &cw, &ch);
+    if (cw != w->fitW || ch != w->fitH) SDL_SetWindowSize(w->window, w->fitW, w->fitH);
+}
+
+static ImGuiToolWindow* openPopup(ImGuiToolWindow* parent, int kind, float x, float y);
+
+/* The tip the frame asked for, below its item, in a popup of its own. */
+static void updateTip(ImGuiToolWindow* w)
+{
+    if (!w->tipWanted) {
+        if (w->tip && !(SDL_GetWindowFlags(w->tip->window) & SDL_WINDOW_HIDDEN)) SDL_HideWindow(w->tip->window);
+        return;
+    }
+    if (w->tip == NULL) {
+        w->tip = openPopup(w, KIND_TIP, w->tipX, w->tipY);
+        if (w->tip == NULL) return;
+    }
+    else {
+        SDL_SetWindowPosition(w->tip->window, (int)w->tipX, (int)w->tipY);
+        if (SDL_GetWindowFlags(w->tip->window) & SDL_WINDOW_HIDDEN) SDL_ShowWindow(w->tip->window);
+    }
+    snprintf(w->tip->tipText, sizeof(w->tip->tipText), "%s", w->tipText);
 }
 
 static void renderFrame(ImGuiToolWindow* w)
@@ -304,12 +372,14 @@ static void renderFrame(ImGuiToolWindow* w)
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                  ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus);
     w->wheelTakenNext = false;
+    w->tipWanted = false;
     ImGuiToolWindow* prevDrawing = drawing;
     drawing = w;
     if (w->desc.draw) w->desc.draw(w, w->desc.ref);
     drawing = prevDrawing;
     w->wheelTaken = w->wheelTakenNext;
     ImGui::SetCurrentContext(w->ctx);
+    if ((w->desc.flags & IMGUI_TOOL_FIT_CONTENT) || w->kind != KIND_TOOL) measureContent(w);
     ImGui::End();
     ImGui::Render();
 
@@ -319,7 +389,7 @@ static void renderFrame(ImGuiToolWindow* w)
     SDL_SetRenderDrawColorFloat(w->renderer, bg.x, bg.y, bg.z, 1.0f);
     SDL_RenderClear(w->renderer);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), w->renderer);
-    if (pendingSnap[0]) {
+    if (pendingSnap[0] && w->kind == KIND_TOOL) {
         SDL_Surface* shot = SDL_RenderReadPixels(w->renderer, NULL);
         if (shot != NULL) {
             SDL_SaveBMP(shot, pendingSnap);
@@ -331,6 +401,88 @@ static void renderFrame(ImGuiToolWindow* w)
 
     w->inFrame = false;
     ImGui::SetCurrentContext(prev);
+    if (w->desc.flags & IMGUI_TOOL_TIPS_OUTSIDE) updateTip(w);
+    if ((w->desc.flags & IMGUI_TOOL_FIT_CONTENT) || w->kind != KIND_TOOL) fitWindow(w);
+}
+
+/* Its renderer and ImGui context, and into the list; on failure w is gone. */
+static bool attach(ImGuiToolWindow* w)
+{
+    /* Not OpenGL: QblueMSX's screen changes the current GL context behind
+    ** SDL's back, and SDL's GL renderer would draw with the wrong one. */
+    static const char* const drivers[] = { "vulkan", "gpu", "software" };
+    for (size_t i = 0; w->window != NULL && w->renderer == NULL && i < SDL_arraysize(drivers); i++) {
+        w->renderer = SDL_CreateRenderer(w->window, drivers[i]);
+    }
+    if (w->renderer == NULL) {
+        fprintf(stderr, "blueMSX+: no window for %s: %s\n", w->id, SDL_GetError());
+        if (w->window) SDL_DestroyWindow(w->window);
+        delete w;
+        return false;
+    }
+    SDL_SetRenderVSync(w->renderer, 0);     /* the frontend's own window waits for vblank */
+    w->next = windows;
+    windows = w;
+
+    ImGuiContext* prev = ImGui::GetCurrentContext();
+    IMGUI_CHECKVERSION();
+    w->ctx = ImGui::CreateContext();
+    ImGui::SetCurrentContext(w->ctx);
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = NULL;
+    io.UserData = w;
+    loadFonts(w);
+    buildBaseStyle(w);
+    if (w->kind != KIND_TOOL) {
+        /* Popups look like ImGui's own. */
+        w->baseStyle.Colors[ImGuiCol_WindowBg] = w->baseStyle.Colors[ImGuiCol_PopupBg];
+        w->baseStyle.WindowBorderSize = 1.0f;
+        w->baseStyle.WindowPadding = w->kind == KIND_TIP ? ImVec2(8, 6) : ImVec2(4, 4);
+    }
+    ImGui_ImplSDL3_InitForSDLRenderer(w->window, w->renderer);
+    ImGui_ImplSDLRenderer3_Init(w->renderer);
+    applyDpi(w, windowScale(w->window));
+    ImGui::SetCurrentContext(prev);
+    return true;
+}
+
+static void drawTip(ImGuiToolWindow* w, void*)
+{
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 32);
+    ImGui::TextUnformatted(w->tipText);
+    ImGui::PopTextWrapPos();
+}
+
+static void drawMenu(ImGuiToolWindow* w, void*)
+{
+    for (size_t i = 0; i < w->menu.size(); i++) {
+        ImGui::PushID((int)i);
+        if (ImGui::Selectable(w->menu[i].label)) {
+            void (*fn)() = w->menu[i].fn;
+            w->closePending = true;
+            if (fn) toolHostDefer(fn);
+        }
+        ImGui::PopID();
+    }
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape)) w->closePending = true;
+}
+
+static ImGuiToolWindow* openPopup(ImGuiToolWindow* parent, int kind, float x, float y)
+{
+    ImGuiToolWindow* w = new ImGuiToolWindow();
+    w->kind = kind;
+    w->parent = parent;
+    snprintf(w->id, sizeof(w->id), "%s", kind == KIND_TIP ? "tip" : "menu");
+    w->desc.id = w->id;
+    w->desc.title = w->title;
+    w->desc.flags = parent->desc.flags & IMGUI_TOOL_ALWAYS_DARK;
+    w->desc.draw = kind == KIND_TIP ? drawTip : drawMenu;
+    w->dpiScale = 1.0f;
+    w->zoom = w->appliedZoom = parent->zoom;
+    SDL_WindowFlags flags = (kind == KIND_TIP ? SDL_WINDOW_TOOLTIP : SDL_WINDOW_POPUP_MENU) | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    w->window = SDL_CreatePopupWindow(parent->window, (int)x, (int)y, 16, 16, flags);
+    if (!attach(w)) return NULL;
+    return w;
 }
 
 extern "C" ImGuiToolWindow* imguiToolOpen(const ImGuiToolDesc* desc)
@@ -379,36 +531,11 @@ extern "C" ImGuiToolWindow* imguiToolOpen(const ImGuiToolDesc* desc)
 
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN;
     if (desc->flags & IMGUI_TOOL_NO_ACTIVATE) flags |= SDL_WINDOW_NOT_FOCUSABLE;
-    /* Not OpenGL: QblueMSX's screen changes the current GL context behind
-    ** SDL's back, and SDL's GL renderer would draw with the wrong one. */
-    static const char* const drivers[] = { "vulkan", "gpu", "software" };
+    if (desc->flags & IMGUI_TOOL_FIT_CONTENT) flags &= ~SDL_WINDOW_RESIZABLE;
     w->window = SDL_CreateWindow(w->title, width, height, flags);
-    for (size_t i = 0; w->window != NULL && w->renderer == NULL && i < SDL_arraysize(drivers); i++) {
-        w->renderer = SDL_CreateRenderer(w->window, drivers[i]);
-    }
-    if (w->renderer == NULL) {
-        fprintf(stderr, "blueMSX+: no window for %s: %s\n", desc->id, SDL_GetError());
-        if (w->window) SDL_DestroyWindow(w->window);
-        delete w;
-        return NULL;
-    }
-    SDL_SetRenderVSync(w->renderer, 0);     /* the frontend's own window waits for vblank */
-    w->next = windows;
-    windows = w;
-
-    ImGuiContext* prev = ImGui::GetCurrentContext();
-    IMGUI_CHECKVERSION();
-    w->ctx = ImGui::CreateContext();
-    ImGui::SetCurrentContext(w->ctx);
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = NULL;
-    io.UserData = w;
-    loadFonts(w);
-    buildBaseStyle(w);
-    ImGui_ImplSDL3_InitForSDLRenderer(w->window, w->renderer);
-    ImGui_ImplSDLRenderer3_Init(w->renderer);
-    applyDpi(w, windowScale(w->window));
-    ImGui::SetCurrentContext(prev);
+    /* A child window: tiling window managers let it float, as a dialog. */
+    if (w->window && mainWindow) SDL_SetWindowParent(w->window, mainWindow);
+    if (!attach(w)) return NULL;
 
     SDL_ShowWindow(w->window);
     if (!(desc->flags & IMGUI_TOOL_NO_ACTIVATE)) SDL_RaiseWindow(w->window);
@@ -451,14 +578,42 @@ extern "C" float imguiToolScale(ImGuiToolWindow* w)
     return w ? w->dpiScale * w->zoom : 1.0f;
 }
 
-/* No tooltips outside the window: the caller shows ImGui's own. */
-extern "C" int imguiToolTipOutside(const char*)
+/* Below the hovered item, outside a window too small to hold it. */
+extern "C" int imguiToolTipOutside(const char* text)
 {
-    return 0;
+    ImGuiToolWindow* w = drawing;
+    if (w == NULL || w->kind != KIND_TOOL || !(w->desc.flags & IMGUI_TOOL_TIPS_OUTSIDE)) return 0;
+    w->tipWanted = true;
+    snprintf(w->tipText, sizeof(w->tipText), "%s", text);
+    w->tipX = ImGui::GetItemRectMin().x;
+    w->tipY = ImGui::GetItemRectMax().y + 4;
+    return 1;
 }
 
 extern "C" void imguiToolHideTip(void)
 {
+    for (ImGuiToolWindow* w = windows; w; w = w->next) {
+        if (w->kind == KIND_TIP && !(SDL_GetWindowFlags(w->window) & SDL_WINDOW_HIDDEN)) SDL_HideWindow(w->window);
+    }
+}
+
+void toolHostPopupMenu(float x, float y, const ToolMenuItem* items, int count)
+{
+    ImGuiToolWindow* parent = drawing;
+    if (parent == NULL) return;
+    ImGuiToolWindow* m = openPopup(parent, KIND_MENU, x, y);
+    if (m == NULL) return;
+    m->menu.assign(items, items + count);
+}
+
+void toolHostDefer(std::function<void()> fn)
+{
+    deferred.push_back(std::move(fn));
+}
+
+bool toolHostMainBlocked()
+{
+    return modalQuery != NULL && modalQuery() != 0;
 }
 
 ImGuiToolWindow* imguiHostCurrentWindow()          { return drawing; }
@@ -503,14 +658,19 @@ extern "C" int toolHostEvent(const SDL_Event* ev)
         imguiToolClose(w);
         return 1;
     }
+    /* A menu goes with a click elsewhere, which the compositor tells as it hides it. */
+    if (w->kind == KIND_MENU && (ev->type == SDL_EVENT_WINDOW_FOCUS_LOST || ev->type == SDL_EVENT_WINDOW_HIDDEN)) {
+        w->closePending = true;
+        return 1;
+    }
     if (ev->type == SDL_EVENT_WINDOW_MOVED || ev->type == SDL_EVENT_WINDOW_RESIZED) {
         notePlacement(w);
     }
-    if (ev->type == SDL_EVENT_MOUSE_WHEEL && (SDL_GetModState() & SDL_KMOD_CTRL) && !w->wheelTaken) {
+    if (w->kind == KIND_TOOL && ev->type == SDL_EVENT_MOUSE_WHEEL && (SDL_GetModState() & SDL_KMOD_CTRL) && !w->wheelTaken) {
         stepZoom(w, ev->wheel.y > 0 ? 1 : -1);
         return 1;
     }
-    if (ev->type == SDL_EVENT_KEY_DOWN && (ev->key.mod & SDL_KMOD_CTRL)) {
+    if (w->kind == KIND_TOOL && ev->type == SDL_EVENT_KEY_DOWN && (ev->key.mod & SDL_KMOD_CTRL)) {
         switch (ev->key.key) {
         case SDLK_PLUS: case SDLK_EQUALS: case SDLK_KP_PLUS: stepZoom(w, 1);  return 1;
         case SDLK_MINUS: case SDLK_KP_MINUS:                 stepZoom(w, -1); return 1;
@@ -532,12 +692,30 @@ extern "C" void toolHostFrame(void)
     Uint64 now = SDL_GetTicks();
     if (now - lastFrame < FRAME_MIN_MS) return;
     lastFrame = now;
-    for (ImGuiToolWindow* w = windows; w; ) {
-        ImGuiToolWindow* next = w->next;
-        renderFrame(w);
-        if (w->closePending) destroyWindow(w);
-        w = next;
+    /* Drawing may open popups and close windows: the list is walked again for each. */
+    std::vector<ImGuiToolWindow*> now_open;
+    for (ImGuiToolWindow* w = windows; w; w = w->next) now_open.push_back(w);
+    for (ImGuiToolWindow* w : now_open) {
+        for (ImGuiToolWindow* x = windows; x; x = x->next) {
+            if (x == w) {
+                renderFrame(w);
+                break;
+            }
+        }
     }
+    for (bool again = true; again; ) {
+        again = false;
+        for (ImGuiToolWindow* w = windows; w; w = w->next) {
+            if (w->closePending) {
+                destroyWindow(w);
+                again = true;
+                break;
+            }
+        }
+    }
+    std::vector<std::function<void()>> run;
+    run.swap(deferred);
+    for (auto& fn : run) fn();
 }
 
 extern "C" int toolHostAnyOpen(void)
@@ -545,9 +723,33 @@ extern "C" int toolHostAnyOpen(void)
     return windows != NULL;
 }
 
+extern "C" void toolHostStart(void)
+{
+    /* The deck opens again if it was open when the program quit. */
+    Properties* p = propGetGlobalProperties();
+    if (p != NULL && p->controlDeck.open) controlDeckShow();
+}
+
 extern "C" void toolHostShutdown(void)
 {
+    controlDeckAppExit();
     imguiToolCloseAll();
+}
+
+extern "C" void toolHostSetModalQuery(int (*query)(void))
+{
+    modalQuery = query;
+}
+
+extern "C" void toolHostToggleControlDeck(void)
+{
+    if (controlDeckIsOpen()) controlDeckClose();
+    else controlDeckShow();
+}
+
+extern "C" int toolHostControlDeckOpen(void)
+{
+    return controlDeckIsOpen();
 }
 
 extern "C" void toolHostShowDetailedMixer(void)
@@ -562,10 +764,12 @@ extern "C" void toolHostSnapshot(const char* path)
 
 extern "C" void toolHostTestClick(float x, float y)
 {
-    if (windows == NULL) return;
+    ImGuiToolWindow* w = windows;
+    while (w && w->kind == KIND_TIP) w = w->next;     /* a menu, else a tool */
+    if (w == NULL) return;
     SDL_Event ev;
     SDL_zero(ev);
-    SDL_WindowID id = SDL_GetWindowID(windows->window);
+    SDL_WindowID id = SDL_GetWindowID(w->window);
     ev.type = SDL_EVENT_MOUSE_MOTION;
     ev.motion.windowID = id;
     ev.motion.x = x;
@@ -583,4 +787,9 @@ extern "C" void toolHostTestClick(float x, float y)
     ev.type = SDL_EVENT_MOUSE_BUTTON_UP;
     ev.button.down = false;
     SDL_PushEvent(&ev);
+}
+
+extern "C" void toolHostSetMainWindow(SDL_Window* window)
+{
+    mainWindow = window;
 }
