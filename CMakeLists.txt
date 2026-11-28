@@ -132,6 +132,7 @@ add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/PlatformMidi.c
     ${BMX}/Src/Platform/PlatformPaths.c
     ${BMX}/Src/Platform/PlatformPrinter.c
+    ${BMX}/Src/Platform/PlatformUart.c
     ${BMX}/Src/Platform/PlatformRecorder.cpp
     ${BMX}/Src/Platform/PlatformShortcuts.c
     ${BMX}/Src/Platform/PlatformSound.c
@@ -140,6 +141,8 @@ add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/PlatformScreenShot.c
     ${BMX}/Src/Platform/PlatformSystem.c
     ${BMX}/Src/Platform/PlatformUi.c)
+# posix_openpt and friends; PlatformCompat.h is included before the file's own defines.
+set_source_files_properties(${BMX}/Src/Platform/PlatformUart.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
 target_include_directories(bluemsx-platform PUBLIC ${BMX}/Src/Platform)
 target_compile_definitions(bluemsx-platform PRIVATE BLUEMSX_INSTALL_DATADIR="${BMX_DATADIR}")
 target_compile_options(bluemsx-platform PRIVATE -Wall -Wno-unused-parameter -Wno-missing-braces)

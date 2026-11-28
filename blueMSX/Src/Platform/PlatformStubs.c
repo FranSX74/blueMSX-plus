@@ -46,11 +46,6 @@ void archEthDestroy(void) {}
 int  archEthSendPacket(UInt8* buffer, UInt32 length) { return 0; }
 int  archEthRecvPacket(UInt8** buffer, UInt32* length) { return 0; }
 
-/* Serial port */
-void archUartTransmit(UInt8 value) {}
-int  archUartCreate(void (*archUartReceiveCallback)(UInt8)) { return 1; }
-void archUartDestroy(void) {}
-
 /* Video in (digitizer) */
 int     archVideoInIsVideoConnected(void) { return 0; }
 UInt16* archVideoInBufferGet(int width, int height) { return NULL; }

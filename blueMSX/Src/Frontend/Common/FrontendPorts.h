@@ -1,10 +1,14 @@
 /*****************************************************************************
-** blueMSX+ native port - printer port choices shared by the frontends
+** blueMSX+ native port - printer and serial port choices shared by the
+** frontends
 **
 ** The printer port selector: none, SIMPL/Covox, a file, and the host printer
 ** (PlatformPrinter.c) either as PNG pages in the Printer folder or as one
 ** entry per CUPS queue. A queue saved in the properties but gone is kept in
 ** the list, marked, so opening the dialog does not lose it.
+**
+** The serial port selector: none, a file, and the host serial port
+** (PlatformUart.c) on a pseudo-terminal or on one of the devices found.
 **
 ** This program is free software; you can redistribute it and/or modify
 ** it under the terms of the GNU General Public License as published by
@@ -12,8 +16,8 @@
 ** (at your option) any later version.
 ******************************************************************************
 */
-#ifndef FRONTEND_PRINTER_H
-#define FRONTEND_PRINTER_H
+#ifndef FRONTEND_PORTS_H
+#define FRONTEND_PORTS_H
 
 extern "C" {
 #include "Language.h"
@@ -22,6 +26,7 @@ extern "C" {
 }
 
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -106,6 +111,71 @@ static inline void lptSelect(const LptChoice& c, Properties* p)
 static inline const char* lptDeviceLabel()
 {
     return lptText("Device file (raw, optional)", "Dispositivo (raw, opcional)");
+}
+
+/* ---- Serial port ----------------------------------------------------------- */
+
+struct ComChoice {
+    std::string label;
+    int         type;       /* P_COM_* */
+    std::string port;       /* ports.Com.portName for P_COM_HOST */
+};
+
+static inline const char* comPtyLabel()
+{
+    return lptText("Pseudo-terminal (pty)", "Pseudoterminal (pty)");
+}
+
+static inline std::string comCurrentLabel(int type, const char* port)
+{
+    switch (type) {
+    case P_COM_FILE: return langPropPortsComFile();
+    case P_COM_HOST: return strcmp(port, "pty") == 0 ? std::string(comPtyLabel()) : std::string(port);
+    default:         return langPropPortsNone();
+    }
+}
+
+/* Looks in /dev: call when the list is shown, not every frame. */
+static inline std::vector<std::string> comPorts()
+{
+    std::vector<std::string> out;
+    char ports[64][256];
+    int n = platformSerialListPorts(ports, 64);
+    if (n > 64) n = 64;
+    for (int i = 0; i < n; i++) out.push_back(ports[i]);
+    return out;
+}
+
+static inline std::vector<ComChoice> comChoices(const std::vector<std::string>& ports,
+                                                int type, const char* port, int* selected)
+{
+    std::vector<ComChoice> list;
+    list.push_back({ langPropPortsNone(), P_COM_NONE, "" });
+    list.push_back({ langPropPortsComFile(), P_COM_FILE, "" });
+    list.push_back({ comPtyLabel(), P_COM_HOST, "pty" });
+    for (const std::string& d : ports) list.push_back({ d, P_COM_HOST, d });
+
+    *selected = 0;
+    for (size_t i = 0; i < list.size(); i++) {
+        if (list[i].type == type && (type != P_COM_HOST || list[i].port == port)) {
+            *selected = (int)i;
+            return list;
+        }
+    }
+    if (type == P_COM_HOST) {
+        list.push_back({ std::string(port) + lptText(" (not present)", " (no está)"), P_COM_HOST, port });
+        *selected = (int)list.size() - 1;
+    }
+    return list;
+}
+
+/* The RS-232 cartridges use portName whatever the type, as on Windows. */
+static inline void comSelect(const ComChoice& c, Properties* p)
+{
+    p->ports.Com.type = c.type;
+    if (c.type == P_COM_HOST) {
+        snprintf(p->ports.Com.portName, sizeof(p->ports.Com.portName), "%s", c.port.c_str());
+    }
 }
 
 #endif

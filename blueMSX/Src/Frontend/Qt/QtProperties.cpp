@@ -14,7 +14,7 @@
 */
 #include "QtApp.h"
 #include "FrontendMidi.h"
-#include "FrontendPrinter.h"
+#include "FrontendPorts.h"
 
 extern "C" {
 #include "PlatformShortcuts.h"
@@ -511,6 +511,27 @@ static void lptCombo(Page* page, Properties* p)
     });
 }
 
+static void comCombo(Page* page, Properties* p)
+{
+    auto* box = new QComboBox;
+    auto ports = std::make_shared<std::vector<std::string>>(comPorts());
+    auto choices = std::make_shared<std::vector<ComChoice>>();
+    page->form->addRow(u8(langPropPortsCom1Text()), box);
+    QObject::connect(box, &QComboBox::activated, [choices](int i) {
+        if (i < 0 || i >= (int)choices->size()) return;
+        ComChoice c = (*choices)[i];
+        change([&](Properties* q) { comSelect(c, q); });
+    });
+    page->onSync([box, ports, choices, p]() {
+        int selected;
+        *choices = comChoices(*ports, p->ports.Com.type, p->ports.Com.portName, &selected);
+        QSignalBlocker b(box);
+        box->clear();
+        for (const ComChoice& c : *choices) box->addItem(u8(c.label.c_str()));
+        box->setCurrentIndex(selected);
+    });
+}
+
 static QWidget* pagePorts(std::vector<std::function<void()>>* syncs)
 {
     Properties* p = platformGetProperties();
@@ -539,7 +560,7 @@ static QWidget* pagePorts(std::vector<std::function<void()>>* syncs)
                [p]() { return p->ports.Lpt.type == P_LPT_HOST && p->ports.Lpt.emulation == P_LPT_RAW; });
 
     page->group(langPropPortsComGB());
-    page->combo(langPropPortsCom1Text(), &p->ports.Com.type, { u8(langPropPortsNone()), u8(langPropPortsComFile()) });
+    comCombo(page, p);
     page->text(langPropPortsFile(), p->ports.Com.fileName, sizeof(p->ports.Com.fileName),
                [p]() { return p->ports.Com.type == P_COM_FILE; });
 

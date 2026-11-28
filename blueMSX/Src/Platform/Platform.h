@@ -127,6 +127,12 @@ void platformMidiSetChannelFilter(int channel);     /* 0 all, 1..16 */
 ** `max`); 0 without CUPS. Runs lpstat: call it from the UI, not per frame. */
 int  platformPrinterListQueues(char names[][256], int max);
 
+/* ---- Serial port (PlatformUart.c) ----------------------------------------- */
+
+/* Serial devices for ports.Com.portName (sorted paths); "pty" is also valid
+** there. Returns how many exist (may exceed `max`). */
+int  platformSerialListPorts(char names[][256], int max);
+
 /* ---- Input --------------------------------------------------------------- */
 
 /* Keys are USB HID usage codes, the numbering of SDL_Scancode. */
