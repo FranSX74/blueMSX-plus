@@ -31,6 +31,10 @@ extern "C" {
 #include <QSlider>
 #include <QTableWidget>
 #include <QLabel>
+#include <QLineEdit>
+#include <QHBoxLayout>
+#include <QFormLayout>
+#include <QRegularExpressionValidator>
 #include <QListWidget>
 #include <QProgressBar>
 #include <QPushButton>
@@ -475,6 +479,63 @@ static void openRenderProgress()
     dlg->show();
 }
 
+/* ---- Load memory ------------------------------------------------------------ */
+
+static void openLoadMemory()
+{
+    static QString lastFile, lastAddress = "C000";
+    auto* dlg = new QDialog(mainWindow());
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->setWindowTitle(u8(langMenuToolsLoadMemory()));
+    auto* form = new QFormLayout(dlg);
+
+    auto* file = new QLineEdit(lastFile);
+    file->setMinimumWidth(320);
+    auto* browse = new QPushButton("...");
+    auto* fileRow = new QHBoxLayout;
+    fileRow->addWidget(file, 1);
+    fileRow->addWidget(browse);
+    form->addRow(u8(langConfEditMemFile()), fileRow);
+
+    auto* address = new QLineEdit(lastAddress);
+    address->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,4}"), address));
+    address->setMaxLength(4);
+    address->setMaximumWidth(80);
+    form->addRow(u8(langConfEditMemAddress()), address);
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    buttons->button(QDialogButtonBox::Ok)->setText(u8(langDlgOK()));
+    buttons->button(QDialogButtonBox::Cancel)->setText(u8(langDlgCancel()));
+    form->addRow(buttons);
+
+    QObject::connect(browse, &QPushButton::clicked, dlg, [file]() {
+        FrontendFileRequest req = {};
+        char out[1024];
+        req.kind = FRONTEND_FILE_SAVE_GENERIC;
+        req.title = langMenuToolsLoadMemory();
+        if (chooseFile(&req, out, sizeof(out))) file->setText(QString::fromUtf8(out));
+    });
+    QObject::connect(buttons, &QDialogButtonBox::accepted, dlg, [dlg, file, address]() {
+        bool ok = false;
+        int addr = address->text().toInt(&ok, 16);
+        if (file->text().isEmpty() || !ok) return;
+        lastFile = file->text();
+        lastAddress = address->text().toUpper();
+        char err[600];
+        int n = platformLoadMemory(lastFile.toUtf8().constData(), addr, err, sizeof(err));
+        if (n < 0) {
+            showMessage(FRONTEND_MESSAGE_ERROR, QString::fromUtf8(err));
+            return;
+        }
+        auto hex4 = [](int v) { return QString("%1").arg(v, 4, 16, QChar('0')).toUpper(); };
+        showMessage(FRONTEND_MESSAGE_INFO, QString("%1: %2 bytes, %3-%4").arg(u8(langMenuToolsLoadMemory()))
+                    .arg(n).arg(hex4(addr)).arg(hex4(n ? addr + n - 1 : addr)));
+        dlg->close();
+    });
+    QObject::connect(buttons, &QDialogButtonBox::rejected, dlg, &QDialog::close);
+    dlg->show();
+}
+
 void openDialog(FrontendDialog dialog, int arg)
 {
     switch (dialog) {
@@ -490,6 +551,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_RENDER_VIDEO: openRenderProgress(); break;
     case FRONTEND_DIALOG_DEBUGGER:     openDebugger(); break;
     case FRONTEND_DIALOG_AGENT_ACTIVITY: openAgentActivity(); break;
+    case FRONTEND_DIALOG_LOAD_MEMORY:  openLoadMemory(); break;
     default:
         if (mainWindow()) mainWindow()->screen()->showNotice("Not available yet in QblueMSX");
         break;

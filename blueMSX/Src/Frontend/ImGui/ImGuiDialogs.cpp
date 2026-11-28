@@ -240,6 +240,64 @@ static void drawLanguage()
     ImGui::End();
 }
 
+/* ---- Load memory ------------------------------------------------------------ */
+
+static bool loadMemoryOpen;
+static char loadMemoryFile[1024];
+static char loadMemoryAddress[5] = "C000";
+
+static void doLoadMemory()
+{
+    unsigned addr = 0;
+    char err[600];
+    if (loadMemoryFile[0] == 0 || sscanf(loadMemoryAddress, "%x", &addr) != 1) return;
+    int n = platformLoadMemory(loadMemoryFile, (int)addr, err, sizeof(err));
+    if (n < 0) {
+        showMessage(FRONTEND_MESSAGE_ERROR, err);
+        return;
+    }
+    char text[200];
+    snprintf(text, sizeof(text), "%s: %d bytes, %04X-%04X", langMenuToolsLoadMemory(), n,
+             addr, n ? addr + n - 1 : addr);
+    showMessage(FRONTEND_MESSAGE_INFO, text);
+    loadMemoryOpen = false;
+}
+
+static void drawLoadMemory()
+{
+    if (!loadMemoryOpen) return;
+    float em = ImGui::GetFontSize();
+    ImGui::SetNextWindowSize(ImVec2(em * 30, 0), ImGuiCond_Appearing);
+    if (ImGui::Begin(langMenuToolsLoadMemory(), &loadMemoryOpen,
+                     ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::TextUnformatted(langConfEditMemFile());
+        ImGui::SetNextItemWidth(em * 24);
+        ImGui::InputText("##ldmemfile", loadMemoryFile, sizeof(loadMemoryFile));
+        ImGui::SameLine();
+        if (ImGui::Button("...##ldmem")) {
+            defer([]() {
+                FrontendFileRequest req = {};
+                char out[1024];
+                req.kind = FRONTEND_FILE_SAVE_GENERIC;
+                req.title = langMenuToolsLoadMemory();
+                if (chooseFile(&req, out, sizeof(out))) {
+                    snprintf(loadMemoryFile, sizeof(loadMemoryFile), "%s", out);
+                }
+            });
+        }
+        ImGui::TextUnformatted(langConfEditMemAddress());
+        ImGui::SetNextItemWidth(em * 5);
+        bool enter = ImGui::InputText("##ldmemaddr", loadMemoryAddress, sizeof(loadMemoryAddress),
+                                      ImGuiInputTextFlags_CharsHexadecimal | ImGuiInputTextFlags_CharsUppercase |
+                                      ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::Separator();
+        if (ImGui::Button(langDlgOK()) || enter) doLoadMemory();
+        ImGui::SameLine();
+        if (ImGui::Button(langDlgCancel())) loadMemoryOpen = false;
+    }
+    ImGui::End();
+}
+
 /* ---- Cassette position ------------------------------------------------------ */
 
 static void closeTape()
@@ -381,6 +439,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_RENDER_VIDEO: renderOpen = true; break;
     case FRONTEND_DIALOG_DEBUGGER:     openDebugger(); break;
     case FRONTEND_DIALOG_AGENT_ACTIVITY: openAgentActivity(); break;
+    case FRONTEND_DIALOG_LOAD_MEMORY:  loadMemoryOpen = true; break;
     default:
         showMessage(FRONTEND_MESSAGE_INFO, "Not available in this version yet.");
         break;
@@ -426,6 +485,7 @@ void drawDialogs()
     drawShortcutEditor();
     drawAbout();
     drawLanguage();
+    drawLoadMemory();
     drawTape();
     drawMixer();
 }

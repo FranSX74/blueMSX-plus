@@ -176,6 +176,12 @@ void platformControlUiRun(int ready);
 int  platformAgentControlLevel(void);          /* CTRL_GATE_OFF, _READONLY, _FULL */
 void platformSetAgentControl(int level);
 void platformShowAgentActivity(void);
+void platformShowLoadMemory(void);
+
+/* Tools > Load Memory: writes a file's bytes into the memory the Z80 sees
+** now, from address on, as Win32's dialog does (the emulation is suspended
+** meanwhile). Returns the bytes written, or -1 with the reason in err. */
+int  platformLoadMemory(const char* path, int address, char* err, int errLen);
 
 /* [UI] The window is about to close: what the MSX wrote to a directory disk
 ** is offered to the host first. 0 when the person chose to stay. */

@@ -86,6 +86,7 @@ void archShowKeyboardEditor(void)   { showDialog(FRONTEND_DIALOG_KEYBOARD, 0); }
 void archShowMixer(void)            { showDialog(FRONTEND_DIALOG_MIXER, 0); }
 void archShowDebugger(void)         { showDialog(FRONTEND_DIALOG_DEBUGGER, 0); }
 void platformShowAgentActivity(void) { showDialog(FRONTEND_DIALOG_AGENT_ACTIVITY, 0); }
+void platformShowLoadMemory(void)    { showDialog(FRONTEND_DIALOG_LOAD_MEMORY, 0); }
 void archShowTrainer(void)          { showDialog(FRONTEND_DIALOG_TRAINER, 0); }
 void archShowMachineEditor(void)    { showDialog(FRONTEND_DIALOG_MACHINE_EDITOR, 0); }
 
