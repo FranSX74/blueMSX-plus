@@ -35,6 +35,7 @@ extern "C" {
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <string>
 #include <vector>
 
 #define FRAME_MIN_MS 16
@@ -157,16 +158,136 @@ static ImFont* addFont(const char* const* paths, bool cjk)
     return font;
 }
 
-/* Body first, the context's default. No icon font: the tools draw their
-** own glyphs without one. */
+/* ---- icons ---- */
+
+/* The tools ask for Segoe Fluent Icons code points. Without Microsoft's font
+** (SegoeIcons.ttf or segmdl2.ttf copied from Windows), Symbols Nerd Font
+** or any font patched by Nerd Fonts stands in, each glyph drawn from its nearest Codicon or Font Awesome one. */
+static const struct { ImWchar segoe, nerd; } nerdIcons[] = {
+    { 0xE768, 0xF04B },     /* Play            fa-play */
+    { 0xE769, 0xF04C },     /* Pause           fa-pause */
+    { 0xE71A, 0xF04D },     /* Stop            fa-stop */
+    { 0xE892, 0xF048 },     /* Previous        fa-step_backward */
+    { 0xE893, 0xF051 },     /* Next            fa-step_forward */
+    { 0xE7E8, 0xF011 },     /* PowerButton     fa-power_off */
+    { 0xEB9E, 0xF04A },     /* Rewind          fa-backward */
+    { 0xEB9D, 0xF04E },     /* FastForward     fa-forward */
+    { 0xE7F4, 0xEA7A },     /* TVMonitor       cod-vm */
+    { 0xF0E2, 0xF009 },     /* GridView        fa-th_large */
+    { 0xE950, 0xEC19 },     /* Processing      cod-chip */
+    { 0xE841, 0xEBA0 },     /* PinFill         cod-pinned */
+    { 0xE890, 0xEA70 },     /* View            cod-eye */
+    { 0xE70F, 0xEA73 },     /* Edit            cod-edit */
+    { 0xE945, 0xF0E7 },     /* LightningBolt   fa-bolt */
+    { 0xE70D, 0xEAB4 },     /* ChevronDown     cod-chevron_down */
+    { 0xE70E, 0xEAB7 },     /* ChevronUp       cod-chevron_up */
+    { 0xE738, 0xEB3B },     /* Remove          cod-remove */
+    { 0xE710, 0xEA60 },     /* Add             cod-add */
+    { 0xE9A6, 0xEB4D },     /* FitPage         cod-screen_normal */
+    { 0xE739, 0xEA72 },     /* Checkbox        cod-primitive_square */
+    { 0xE8FD, 0xEB17 },     /* BulletedList    cod-list_unordered */
+    { 0xE740, 0xEB4C },     /* FullScreen      cod-screen_full */
+    { 0xE80A, 0xF00A },     /* 3x3 grid        fa-th */
+    { 0xECA5, 0xEBEB },     /* Tiles           cod-layout */
+    { 0xE8EC, 0xEA66 },     /* Tag             cod-tag */
+    { 0xE91B, 0xEAEA },     /* Photo           cod-file_media */
+    { 0xE8AC, 0xEA90 },     /* Rename          cod-symbol_numeric */
+    { 0xE7BA, 0xEA6C },     /* Warning         cod-warning */
+    { 0xE73E, 0xEAB2 },     /* CheckMark       cod-check */
+};
+
+/* A TrueType or OpenType file fontconfig matches to pattern, or "". Nerd Fonts'
+** "Propo" faces draw the symbols at their size, the "Mono" ones in one cell. */
+static std::string fontconfigFile(const char* pattern)
+{
+    char cmd[160];
+    char line[1024];
+    std::string file;
+    int best = -1;
+    snprintf(cmd, sizeof(cmd), "fc-list --format='%%{file}\\n' '%s' 2>/dev/null", pattern);
+    FILE* f = popen(cmd, "r");
+    if (f == NULL) return file;
+    while (fgets(line, sizeof(line), f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        size_t n = strlen(line);
+        if (n <= 4 || (strcmp(line + n - 4, ".ttf") != 0 && strcmp(line + n - 4, ".otf") != 0)) continue;
+        int score = strstr(line, "NerdFontPropo") ? 2 : strstr(line, "NerdFontMono") ? 0 : 1;
+        if (strstr(line, "Regular")) score += 3;
+        if (score > best) {
+            best = score;
+            file = line;
+        }
+    }
+    pclose(f);
+    return file;
+}
+
+/* ImGui sizes a font by its ascent plus descent (hhea), the tools by its em:
+** the ratio of the two, from the font's own tables, as Windows does. */
+static float emRatio(const char* path)
+{
+    size_t size = 0;
+    unsigned char* d = (unsigned char*)SDL_LoadFile(path, &size);
+    auto u16 = [&](size_t o) { return (unsigned)((d[o] << 8) | d[o + 1]); };
+    auto u32 = [&](size_t o) { return (u16(o) << 16) | u16(o + 2); };
+    unsigned upem = 0;
+    int asc = 0, desc = 0;
+    if (d != NULL && size >= 12) {
+        unsigned n = u16(4);
+        for (unsigned i = 0; i < n && 12 + 16 * (i + 1) <= size; i++) {
+            size_t rec = 12 + 16 * i;
+            size_t off = u32(rec + 8);
+            if (memcmp(d + rec, "head", 4) == 0 && off + 20 <= size) upem = u16(off + 18);
+            if (memcmp(d + rec, "hhea", 4) == 0 && off + 8 <= size) {
+                asc  = (short)u16(off + 4);
+                desc = (short)u16(off + 6);
+            }
+        }
+    }
+    SDL_free(d);
+    return upem && asc > desc ? (float)(asc - desc) / upem : 1.0f;
+}
+
+static const char* iconFile(bool* nerd)
+{
+    static std::string file;
+    static bool looked = false, isNerd = false;
+    if (!looked) {
+        looked = true;
+        file = fontconfigFile(":family=Segoe Fluent Icons");
+        if (file.empty()) file = fontconfigFile(":family=Segoe MDL2 Assets");
+        if (file.empty()) {
+            /* Any patched Nerd Font has the symbols at the same code points. */
+            file = fontconfigFile(":family=Symbols Nerd Font");
+            if (file.empty()) file = fontconfigFile(":charset=ea60 ea7a eba0 f04b f011");
+            isNerd = !file.empty();
+        }
+    }
+    *nerd = isNerd;
+    return file.empty() ? NULL : file.c_str();
+}
+
+static ImFont* addIconFont(float* em)
+{
+    bool nerd;
+    const char* f = iconFile(&nerd);
+    ImFont* font = f != NULL ? ImGui::GetIO().Fonts->AddFontFromFileTTF(f) : NULL;
+    *em = font != NULL ? emRatio(f) : 1.0f;
+    if (font != NULL && nerd) {
+        for (const auto& i : nerdIcons) font->AddRemapCodepoint(i.segoe, i.nerd);
+    }
+    return font;
+}
+
+/* Body first, the context's default. */
 static void loadFonts(ImGuiToolWindow* w)
 {
     bool cjk = needsCjk();
+    for (int i = 0; i < UI_FONT_COUNT; i++) w->fontEm[i] = 1.0f;
     w->fonts[UI_FONT_BODY]   = addFont(bodyFonts, cjk);
     w->fonts[UI_FONT_STRONG] = addFont(strongFonts, cjk);
     w->fonts[UI_FONT_MONO]   = addFont(monoFonts, false);
-    w->fonts[UI_FONT_ICON]   = NULL;
-    for (int i = 0; i < UI_FONT_COUNT; i++) w->fontEm[i] = 1.0f;
+    w->fonts[UI_FONT_ICON]   = addIconFont(&w->fontEm[UI_FONT_ICON]);
 }
 
 /* ---- style, scale and zoom ------------------------------------------------ */
