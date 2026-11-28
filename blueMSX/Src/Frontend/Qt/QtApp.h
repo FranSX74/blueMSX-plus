@@ -85,6 +85,7 @@ private:
 
     QImage frame;
     bool   frameDirty = true;
+    bool   presentOwed = false;     /* uploaded, not yet swapped: vblank sync waits */
     QOpenGLShaderProgram* program = nullptr;
     unsigned texture = 0;
     QOpenGLFramebufferObject* recordTarget = nullptr;

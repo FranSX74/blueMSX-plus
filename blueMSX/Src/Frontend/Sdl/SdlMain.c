@@ -183,6 +183,7 @@ static int hookChooseFile(const FrontendFileRequest* req, char* out, int outSize
             if (ev.type == userEvent && ev.user.code == EV_DISPLAY) {
                 presentFrame();
                 platformDisplayDone();
+                platformDisplayPresented();
             }
             else if (ev.type == SDL_EVENT_QUIT) {
                 quitRequested = 1;
@@ -244,6 +245,7 @@ static void handleEvent(const SDL_Event* ev)
             case EV_DISPLAY:
                 presentFrame();
                 platformDisplayDone();
+                platformDisplayPresented();
                 break;
             case EV_WINDOW:
                 applyWindowSettings();

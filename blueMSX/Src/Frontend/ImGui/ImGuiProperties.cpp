@@ -161,6 +161,11 @@ static void pageVideo(Properties* p)
     const char* skip[] = { langEnumVideoFrameskip0(), langEnumVideoFrameskip1(), langEnumVideoFrameskip2(),
                            langEnumVideoFrameskip3(), langEnumVideoFrameskip4(), langEnumVideoFrameskip5() };
     combo(langPropPerfFrameSkipText(), &p->video.frameSkip, skip, 6);
+    const char* sync[] = { langEnumEmuSync1ms(), langEnumEmuSyncVblank() };
+    int vblank = p->emulation.syncMethod == P_EMU_SYNCTOVBLANK;
+    if (combo(langPropPerfSyncModeText(), &vblank, sync, 2)) {
+        p->emulation.syncMethod = vblank ? P_EMU_SYNCTOVBLANK : P_EMU_SYNCFRAMES;
+    }
 
     heading(langPropMonEffectsGB());
     check(langPropMonHorizStretch(), &p->video.horizontalStretch);

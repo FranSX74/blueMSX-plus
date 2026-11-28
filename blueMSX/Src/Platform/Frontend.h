@@ -113,7 +113,8 @@ typedef enum {
 
 typedef struct FrontendHooks {
     /* [any] A new emulated frame is ready: render it with platformRenderFrame
-    ** on the UI thread, then call platformDisplayDone(). */
+    ** on the UI thread, then call platformDisplayDone(), and once it has
+    ** been presented with vsync, platformDisplayPresented(). */
     void (*displayUpdate)(void);
 
     /* [any] Window size, zoom or fullscreen settings changed. */
