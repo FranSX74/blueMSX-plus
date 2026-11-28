@@ -345,6 +345,15 @@ static void pagePorts(Properties* p)
         ImGui::InputText("##comfile", p->ports.Com.fileName, sizeof(p->ports.Com.fileName));
     }
 
+    heading(langMenuEthInterface());
+    ImGui::TextUnformatted(ethCurrentLabel(p->ports.Eth.hostIf).c_str());
+    if (strcmp(p->ports.Eth.hostIf, "user") == 0) {
+        ImGui::InputTextWithHint(ethForwardLabel(), "tcp:2323-23", p->ports.Eth.hostFwd,
+                                 sizeof(p->ports.Eth.hostFwd), ImGuiInputTextFlags_EnterReturnsTrue);
+    }
+    ImGui::InputText(ethMacLabel(), p->ports.Eth.macAddress, sizeof(p->ports.Eth.macAddress),
+                     ImGuiInputTextFlags_EnterReturnsTrue);
+
     heading(langPropSndMidiOutGB());
     midiCombo("##midiout", &p->sound.MidiOut.type, p->sound.MidiOut.name, p->sound.MidiOut.desc, true, true);
     if (p->sound.MidiOut.type == P_MIDI_FILE) {

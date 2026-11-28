@@ -564,6 +564,11 @@ static QWidget* pagePorts(std::vector<std::function<void()>>* syncs)
     page->text(langPropPortsFile(), p->ports.Com.fileName, sizeof(p->ports.Com.fileName),
                [p]() { return p->ports.Com.type == P_COM_FILE; });
 
+    page->group(langMenuEthInterface());
+    page->text(ethForwardLabel(), p->ports.Eth.hostFwd, sizeof(p->ports.Eth.hostFwd),
+               [p]() { return strcmp(p->ports.Eth.hostIf, "user") == 0; });
+    page->text(ethMacLabel(), p->ports.Eth.macAddress, sizeof(p->ports.Eth.macAddress));
+
     page->group(langPropSndMidiOutGB());
     midiCombo(page, &p->sound.MidiOut.type, p->sound.MidiOut.name, p->sound.MidiOut.desc, true, true);
     page->text(langPropPortsFile(), p->sound.MidiOut.fileName, sizeof(p->sound.MidiOut.fileName),

@@ -34,6 +34,7 @@ extern "C" {
 #include "ControlClient.h"
 }
 }
+#include "FrontendPorts.h"
 
 #include <algorithm>
 #include <cstring>
@@ -588,9 +589,26 @@ static void menuVideoConnect(MenuBuilder& b)
     });
 }
 
+/* As the Windows menu, but the host side can change while running. */
+static void menuEthInterface(MenuBuilder& b)
+{
+    int selected;
+    std::vector<EthChoice> list = ethChoices(props()->ports.Eth.hostIf, &selected);
+    for (int i = 0; i < (int)list.size(); i++) {
+        std::string hostIf = list[i].hostIf;
+        b.item(list[i].label, NO_SC, true, i == selected, [hostIf]() {
+            Properties* q = props();
+            Properties old = *q;
+            snprintf(q->ports.Eth.hostIf, sizeof(q->ports.Eth.hostIf), "%s", hostIf.c_str());
+            platformApplyProperties(&old);
+        });
+    }
+}
+
 static void menuOptions(MenuBuilder& b)
 {
     sub(b, langMenuVideoSource(), [&]() { menuVideoConnect(b); });
+    sub(b, langMenuEthInterface(), [&]() { menuEthInterface(b); });
     sub(b, langPropControls(), [&]() {
         sub(b, "Port 1", [&]() { menuJoyPort(b, 0); });
         sub(b, "Port 2", [&]() { menuJoyPort(b, 1); });

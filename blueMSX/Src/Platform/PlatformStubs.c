@@ -39,13 +39,6 @@ int   archCdromGetSenseKeyCode(ArchCdrom* cdrom) { return SENSE_INVALID_COMMAND_
 void* archCdromBufferMalloc(size_t size) { return calloc(1, size); }
 void  archCdromBufferFree(void* ptr) { free(ptr); }
 
-/* Ethernet */
-void archEthGetMacAddress(UInt8* macAddress) {}
-void archEthCreate(void) {}
-void archEthDestroy(void) {}
-int  archEthSendPacket(UInt8* buffer, UInt32 length) { return 0; }
-int  archEthRecvPacket(UInt8** buffer, UInt32* length) { return 0; }
-
 /* Video in (digitizer) */
 int     archVideoInIsVideoConnected(void) { return 0; }
 UInt16* archVideoInBufferGet(int width, int height) { return NULL; }

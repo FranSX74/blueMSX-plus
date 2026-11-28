@@ -133,6 +133,16 @@ int  platformPrinterListQueues(char names[][256], int max);
 ** there. Returns how many exist (may exceed `max`). */
 int  platformSerialListPorts(char names[][256], int max);
 
+/* ---- Network (PlatformEth.c) ---------------------------------------------- */
+
+/* 1 when ports.Eth.hostIf "user" (libslirp) is built in. */
+int  platformEthUserAvailable(void);
+/* TAP interfaces that exist now, for "tap:NAME". Returns how many (may
+** exceed `max`). */
+int  platformEthListTaps(char names[][64], int max);
+/* Reopens the host side after the network properties changed. */
+void platformEthRestart(void);
+
 /* ---- Input --------------------------------------------------------------- */
 
 /* Keys are USB HID usage codes, the numbering of SDL_Scancode. */
