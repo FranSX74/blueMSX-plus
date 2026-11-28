@@ -442,6 +442,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_LOAD_MEMORY:  loadMemoryOpen = true; break;
     case FRONTEND_DIALOG_TRAINER:      openTrainer(); break;
     case FRONTEND_DIALOG_TRACE_LOGGER: openTraceLog(); break;
+    case FRONTEND_DIALOG_KEYBOARD:     openKeyEditor(); break;
     default:
         showMessage(FRONTEND_MESSAGE_INFO, "Not available in this version yet.");
         break;
@@ -484,6 +485,7 @@ void drawDialogs()
     drawAgentActivity();
     drawTrainer();
     drawTraceLog();
+    drawKeyEditor();
     drawRenderProgress();
     drawProperties();
     drawShortcutEditor();

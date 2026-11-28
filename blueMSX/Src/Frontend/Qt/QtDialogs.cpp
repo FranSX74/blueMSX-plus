@@ -554,6 +554,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_LOAD_MEMORY:  openLoadMemory(); break;
     case FRONTEND_DIALOG_TRAINER:      openTrainer(); break;
     case FRONTEND_DIALOG_TRACE_LOGGER: openTraceLog(); break;
+    case FRONTEND_DIALOG_KEYBOARD:     openKeyEditor(); break;
     default:
         if (mainWindow()) mainWindow()->screen()->showNotice("Not available yet in QblueMSX");
         break;

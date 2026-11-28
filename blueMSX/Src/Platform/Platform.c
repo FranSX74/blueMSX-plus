@@ -164,6 +164,10 @@ static void setupDirectories(void)
     boardSetDirectory(userDir(dir, "SRAM"));
     tapeSetDirectory(userDir(dir, "Casinfo"), "");
     shortcutsSetDirectory(userDir(dir, "Shortcut Profiles"));
+    {
+        char keymaps[PLATFORM_PATH_MAX];     /* shortcuts keep dir itself */
+        platformKeymapSetDirectory(userDir(keymaps, "Keyboard Config"));
+    }
     if (p->dataDir[0]) {
         char src[PLATFORM_PATH_MAX];
         seedTemplates(platformPathJoin(src, sizeof(src), p->dataDir, "Shortcut Profiles"), dir);

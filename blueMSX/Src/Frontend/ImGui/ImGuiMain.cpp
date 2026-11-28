@@ -386,6 +386,7 @@ static void handleKey(const SDL_KeyboardEvent& key)
     ImGuiIO& io = ImGui::GetIO();
     if (key.repeat) return;
     if (key.down && shortcutEditorWantsKey(key.scancode, platformShortcutMods())) return;
+    if (key.down && keyEditorWantsKey(key.scancode)) return;
     if (debuggerWantsKeys()) {
         /* The debugger's own keys; only let go of what the MSX may hold. */
         if (!key.down) platformShortcutKey(key.scancode, 0);

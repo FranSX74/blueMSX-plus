@@ -17,6 +17,12 @@ const FrontendHooks* platformHooks(void);
 void platformInputShutdown(void);
 
 void platformInputInit(void);
+void platformKeymapSetDirectory(const char* dir);
+void platformKeymapInit(void);
+int  platformKeymapLoad(const char* name);
+void platformKeymapLock(void);
+void platformKeymapUnlock(void);
+void platformKeymapResolve(const volatile unsigned char* down, unsigned char* held);
 void platformFrontendMouseCapture(int capture);
 void platformFrontendMessage(FrontendMessageKind kind, const char* text);
 void platformMidiShutdown(void);
