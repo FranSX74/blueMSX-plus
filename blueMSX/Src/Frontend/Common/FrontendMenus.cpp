@@ -605,9 +605,24 @@ static void menuEthInterface(MenuBuilder& b)
     }
 }
 
+/* As the Windows menu, with a test pattern for trying the digitizer without a camera. */
+static void menuVideoIn(MenuBuilder& b)
+{
+    int count = platformVideoInCount();
+    int current = platformVideoInActive();
+    for (int i = 0; i < count; i++) {
+        const char* name = platformVideoInName(i);
+        std::string label = name ? name
+                          : i == 0 ? std::string(langTextNone())
+                          : lptText("Test pattern (colour bars)", "Carta de ajuste (barras de color)");
+        b.item(label, NO_SC, true, i == current, [i]() { platformVideoInSelect(i); });
+    }
+}
+
 static void menuOptions(MenuBuilder& b)
 {
     sub(b, langMenuVideoSource(), [&]() { menuVideoConnect(b); });
+    sub(b, langMenuVideoInSource(), [&]() { menuVideoIn(b); });
     sub(b, langMenuEthInterface(), [&]() { menuEthInterface(b); });
     sub(b, langPropControls(), [&]() {
         sub(b, "Port 1", [&]() { menuJoyPort(b, 0); });
