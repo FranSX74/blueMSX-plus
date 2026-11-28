@@ -21,6 +21,8 @@
 #include <ctype.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <dirent.h>
+#include <strings.h>
 
 #define MAX_DIRS        16
 #define MAX_PATH_LEN    1024
@@ -83,6 +85,48 @@ static int fileExists(const char* path)
 {
     struct stat st;
     return stat(path, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG;
+}
+
+/* `relPath` below `dir`, each part matched ignoring case: the machine files
+** were written for Windows, where Shared Roms/MSX2AR.rom finds MSX2AR.ROM. */
+static int findNoCase(const char* dir, const char* relPath, char* out, int outSize)
+{
+    char path[MAX_PATH_LEN];
+    const char* part = relPath;
+
+    snprintf(path, sizeof(path), "%s", dir);
+    while (*part) {
+        char  name[256];
+        size_t len = strcspn(part, "/\\");
+        DIR*  d;
+        struct dirent* e;
+        int   found = 0;
+
+        if (len == 0 || len >= sizeof(name)) {
+            if (len == 0) { part++; continue; }
+            return 0;
+        }
+        memcpy(name, part, len);
+        name[len] = 0;
+        part += len;
+        while (*part == '/' || *part == '\\') part++;
+
+        d = opendir(path);
+        if (d == NULL) return 0;
+        while ((e = readdir(d)) != NULL) {
+            if (strcasecmp(e->d_name, name) == 0) {
+                size_t used = strlen(path);
+                snprintf(path + used, sizeof(path) - used, "/%s", e->d_name);
+                found = 1;
+                break;
+            }
+        }
+        closedir(d);
+        if (!found) return 0;
+    }
+    if (!fileExists(path)) return 0;
+    snprintf(out, outSize, "%s", path);
+    return 1;
 }
 
 static void addDir(char** list, int* count, const char* dir)
@@ -392,6 +436,10 @@ int sysRomResolve(const char* primaryDir, const char* relPath, char* out, int ou
     for (i = 0; i < machineDirCount; i++) {
         snprintf(out, outSize, "%s/%s", machineDirs[i], relPath);
         if (fileExists(out)) return resolved(relPath, out, 1);
+    }
+    if (findNoCase(primaryDir, relPath, out, outSize)) return resolved(relPath, out, 1);
+    for (i = 0; i < machineDirCount; i++) {
+        if (findNoCase(machineDirs[i], relPath, out, outSize)) return resolved(relPath, out, 1);
     }
 
     lockAcquire();
