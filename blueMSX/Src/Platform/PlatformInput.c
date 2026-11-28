@@ -20,6 +20,7 @@
 #include "ArchInput.h"
 #include "InputEvent.h"
 #include "MsxTypes.h"
+#include "Language.h"
 
 #include <SDL3/SDL_scancode.h>
 #include <SDL3/SDL_mutex.h>
@@ -29,192 +30,16 @@
 #include <stdio.h>
 #include <string.h>
 
-#define KBD_TABLE_LEN 512
-#define KBD_TABLE_NUM 3
+#define KBD_TABLE_LEN PLATFORM_KEY_CODES
 
-/* Pseudo keys for joystick directions and buttons, above the scancodes in use. */
-#define SDL_SCANCODE_JOY1_BUTTON1  (480 + 1)
-#define SDL_SCANCODE_JOY1_BUTTON2  (480 + 2)
-#define SDL_SCANCODE_JOY1_UP       (480 + 3)
-#define SDL_SCANCODE_JOY1_DOWN     (480 + 4)
-#define SDL_SCANCODE_JOY1_LEFT     (480 + 5)
-#define SDL_SCANCODE_JOY1_RIGHT    (480 + 6)
-#define SDL_SCANCODE_JOY2_BUTTON1  (480 + 7)
-#define SDL_SCANCODE_JOY2_BUTTON2  (480 + 8)
-#define SDL_SCANCODE_JOY2_UP       (480 + 9)
-#define SDL_SCANCODE_JOY2_DOWN     (480 + 10)
-#define SDL_SCANCODE_JOY2_LEFT     (480 + 11)
-#define SDL_SCANCODE_JOY2_RIGHT    (480 + 12)
-
-static int kbdTable[KBD_TABLE_NUM][KBD_TABLE_LEN];
-static int keyStatus[KBD_TABLE_NUM][KBD_TABLE_LEN];
 static volatile unsigned char keyDown[KBD_TABLE_LEN];   /* written by the UI thread */
+/* Taken by the editor when pressed: ignored until let go. */
+static volatile unsigned char swallowed[KBD_TABLE_LEN];
+static unsigned char ecHeld[EC_KEYCOUNT];
 static volatile int hasFocus = 1;
 static int kbdModifiers;
 
 static void padInit(void);
-
-// initKbdTable initializes the keyboard table with default keys
-static void initKbdTable(void)
-{
-    memset (kbdTable, 0, sizeof(kbdTable));
-
-    kbdTable[0][SDL_SCANCODE_0          ] = EC_0;
-    kbdTable[0][SDL_SCANCODE_1          ] = EC_1;
-    kbdTable[0][SDL_SCANCODE_2          ] = EC_2;
-    kbdTable[0][SDL_SCANCODE_3          ] = EC_3;
-    kbdTable[0][SDL_SCANCODE_4          ] = EC_4;
-    kbdTable[0][SDL_SCANCODE_5          ] = EC_5;
-    kbdTable[0][SDL_SCANCODE_6          ] = EC_6;
-    kbdTable[0][SDL_SCANCODE_7          ] = EC_7;
-    kbdTable[0][SDL_SCANCODE_8          ] = EC_8;
-    kbdTable[0][SDL_SCANCODE_9          ] = EC_9;
-    
-    kbdTable[0][SDL_SCANCODE_MINUS      ] = EC_NEG;
-    kbdTable[0][SDL_SCANCODE_EQUALS     ] = EC_CIRCFLX;
-    kbdTable[0][SDL_SCANCODE_BACKSLASH  ] = EC_BKSLASH;
-    kbdTable[0][SDL_SCANCODE_LEFTBRACKET   ] = EC_AT;
-    kbdTable[0][SDL_SCANCODE_RIGHTBRACKET  ] = EC_LBRACK;
-    kbdTable[0][SDL_SCANCODE_SEMICOLON  ] = EC_SEMICOL;
-    kbdTable[0][SDL_SCANCODE_APOSTROPHE ] = EC_COLON;
-    kbdTable[0][SDL_SCANCODE_NONUSHASH  ] = EC_RBRACK;
-    kbdTable[0][SDL_SCANCODE_COMMA      ] = EC_COMMA;
-    kbdTable[0][SDL_SCANCODE_PERIOD     ] = EC_PERIOD;
-    kbdTable[0][SDL_SCANCODE_SLASH      ] = EC_DIV;
-    kbdTable[0][SDL_SCANCODE_RCTRL      ] = EC_UNDSCRE;
-
-    kbdTable[0][SDL_SCANCODE_A          ] = EC_A;
-    kbdTable[0][SDL_SCANCODE_B          ] = EC_B;
-    kbdTable[0][SDL_SCANCODE_C          ] = EC_C;
-    kbdTable[0][SDL_SCANCODE_D          ] = EC_D;
-    kbdTable[0][SDL_SCANCODE_E          ] = EC_E;
-    kbdTable[0][SDL_SCANCODE_F          ] = EC_F;
-    kbdTable[0][SDL_SCANCODE_G          ] = EC_G;
-    kbdTable[0][SDL_SCANCODE_H          ] = EC_H;
-    kbdTable[0][SDL_SCANCODE_I          ] = EC_I;
-    kbdTable[0][SDL_SCANCODE_J          ] = EC_J;
-    kbdTable[0][SDL_SCANCODE_K          ] = EC_K;
-    kbdTable[0][SDL_SCANCODE_L          ] = EC_L;
-    kbdTable[0][SDL_SCANCODE_M          ] = EC_M;
-    kbdTable[0][SDL_SCANCODE_N          ] = EC_N;
-    kbdTable[0][SDL_SCANCODE_O          ] = EC_O;
-    kbdTable[0][SDL_SCANCODE_P          ] = EC_P;
-    kbdTable[0][SDL_SCANCODE_Q          ] = EC_Q;
-    kbdTable[0][SDL_SCANCODE_R          ] = EC_R;
-    kbdTable[0][SDL_SCANCODE_S          ] = EC_S;
-    kbdTable[0][SDL_SCANCODE_T          ] = EC_T;
-    kbdTable[0][SDL_SCANCODE_U          ] = EC_U;
-    kbdTable[0][SDL_SCANCODE_V          ] = EC_V;
-    kbdTable[0][SDL_SCANCODE_W          ] = EC_W;
-    kbdTable[0][SDL_SCANCODE_X          ] = EC_X;
-    kbdTable[0][SDL_SCANCODE_Y          ] = EC_Y;
-    kbdTable[0][SDL_SCANCODE_Z          ] = EC_Z;
-
-    kbdTable[0][SDL_SCANCODE_F1         ] = EC_F1;
-    kbdTable[0][SDL_SCANCODE_F2         ] = EC_F2;
-    kbdTable[0][SDL_SCANCODE_F3         ] = EC_F3;
-    kbdTable[0][SDL_SCANCODE_F4         ] = EC_F4;
-    kbdTable[0][SDL_SCANCODE_F5         ] = EC_F5;
-    kbdTable[0][SDL_SCANCODE_ESCAPE     ] = EC_ESC;
-    kbdTable[0][SDL_SCANCODE_TAB        ] = EC_TAB;
-    kbdTable[0][SDL_SCANCODE_PAGEUP     ] = EC_STOP;
-    kbdTable[0][SDL_SCANCODE_BACKSPACE  ] = EC_BKSPACE;
-    kbdTable[0][SDL_SCANCODE_END        ] = EC_SELECT;
-    kbdTable[0][SDL_SCANCODE_RETURN     ] = EC_RETURN;
-    kbdTable[0][SDL_SCANCODE_SPACE      ] = EC_SPACE;
-    kbdTable[0][SDL_SCANCODE_HOME       ] = EC_CLS;
-    kbdTable[0][SDL_SCANCODE_INSERT     ] = EC_INS;
-    kbdTable[0][SDL_SCANCODE_DELETE     ] = EC_DEL;
-    kbdTable[0][SDL_SCANCODE_LEFT       ] = EC_LEFT;
-    kbdTable[0][SDL_SCANCODE_UP         ] = EC_UP;
-    kbdTable[0][SDL_SCANCODE_RIGHT      ] = EC_RIGHT;
-    kbdTable[0][SDL_SCANCODE_DOWN       ] = EC_DOWN;
-
-    kbdTable[0][SDL_SCANCODE_KP_MULTIPLY   ] = EC_NUMMUL;
-    kbdTable[0][SDL_SCANCODE_KP_PLUS       ] = EC_NUMADD;
-    kbdTable[0][SDL_SCANCODE_KP_DIVIDE     ] = EC_NUMDIV;
-    kbdTable[0][SDL_SCANCODE_KP_MINUS      ] = EC_NUMSUB;
-    kbdTable[0][SDL_SCANCODE_KP_PERIOD     ] = EC_NUMPER;
-    kbdTable[0][SDL_SCANCODE_PAGEDOWN      ] = EC_NUMCOM;
-    kbdTable[0][SDL_SCANCODE_KP_0    ] = EC_NUM0;
-    kbdTable[0][SDL_SCANCODE_KP_1    ] = EC_NUM1;
-    kbdTable[0][SDL_SCANCODE_KP_2    ] = EC_NUM2;
-    kbdTable[0][SDL_SCANCODE_KP_3    ] = EC_NUM3;
-    kbdTable[0][SDL_SCANCODE_KP_4    ] = EC_NUM4;
-    kbdTable[0][SDL_SCANCODE_KP_5    ] = EC_NUM5;
-    kbdTable[0][SDL_SCANCODE_KP_6    ] = EC_NUM6;
-    kbdTable[0][SDL_SCANCODE_KP_7    ] = EC_NUM7;
-    kbdTable[0][SDL_SCANCODE_KP_8    ] = EC_NUM8;
-    kbdTable[0][SDL_SCANCODE_KP_9    ] = EC_NUM9;
-
-    kbdTable[0][SDL_SCANCODE_LGUI     ] = EC_TORIKE;
-    kbdTable[0][SDL_SCANCODE_RGUI     ] = EC_JIKKOU;
-    kbdTable[0][SDL_SCANCODE_LSHIFT     ] = EC_LSHIFT;
-    kbdTable[0][SDL_SCANCODE_RSHIFT     ] = EC_RSHIFT;
-    kbdTable[0][SDL_SCANCODE_LCTRL      ] = EC_CTRL;
-    kbdTable[0][SDL_SCANCODE_LALT       ] = EC_GRAPH;
-    kbdTable[0][SDL_SCANCODE_RALT       ] = EC_CODE;
-    kbdTable[0][SDL_SCANCODE_CAPSLOCK   ] = EC_CAPS;
-    kbdTable[0][SDL_SCANCODE_KP_ENTER   ] = EC_PAUSE;
-    kbdTable[0][SDL_SCANCODE_SYSREQ     ] = EC_PRINT;
-
-
-    kbdTable[1][SDL_SCANCODE_JOY1_BUTTON1] = EC_JOY1_BUTTON1;
-    kbdTable[1][SDL_SCANCODE_JOY1_BUTTON2] = EC_JOY1_BUTTON2;
-    kbdTable[1][SDL_SCANCODE_JOY1_UP     ] = EC_JOY1_UP;
-    kbdTable[1][SDL_SCANCODE_JOY1_DOWN   ] = EC_JOY1_DOWN;
-    kbdTable[1][SDL_SCANCODE_JOY1_LEFT   ] = EC_JOY1_LEFT;
-    kbdTable[1][SDL_SCANCODE_JOY1_RIGHT  ] = EC_JOY1_RIGHT;
-    kbdTable[1][SDL_SCANCODE_0           ] = EC_COLECO1_0;
-    kbdTable[1][SDL_SCANCODE_1           ] = EC_COLECO1_1;
-    kbdTable[1][SDL_SCANCODE_2           ] = EC_COLECO1_2;
-    kbdTable[1][SDL_SCANCODE_3           ] = EC_COLECO1_3;
-    kbdTable[1][SDL_SCANCODE_4           ] = EC_COLECO1_4;
-    kbdTable[1][SDL_SCANCODE_5           ] = EC_COLECO1_5;
-    kbdTable[1][SDL_SCANCODE_6           ] = EC_COLECO1_6;
-    kbdTable[1][SDL_SCANCODE_7           ] = EC_COLECO1_7;
-    kbdTable[1][SDL_SCANCODE_8           ] = EC_COLECO1_8;
-    kbdTable[1][SDL_SCANCODE_9           ] = EC_COLECO1_9;
-    kbdTable[1][SDL_SCANCODE_MINUS       ] = EC_COLECO1_STAR;
-    kbdTable[1][SDL_SCANCODE_EQUALS      ] = EC_COLECO1_HASH;
-    
-
-    kbdTable[2][SDL_SCANCODE_JOY2_BUTTON1] = EC_JOY2_BUTTON1;
-    kbdTable[2][SDL_SCANCODE_JOY2_BUTTON2] = EC_JOY2_BUTTON2;
-    kbdTable[2][SDL_SCANCODE_JOY2_UP     ] = EC_JOY2_UP;
-    kbdTable[2][SDL_SCANCODE_JOY2_DOWN   ] = EC_JOY2_DOWN;
-    kbdTable[2][SDL_SCANCODE_JOY2_LEFT   ] = EC_JOY2_LEFT;
-    kbdTable[2][SDL_SCANCODE_JOY2_RIGHT  ] = EC_JOY2_RIGHT;
-    kbdTable[2][SDL_SCANCODE_KP_0     ] = EC_COLECO2_0;
-    kbdTable[2][SDL_SCANCODE_KP_1     ] = EC_COLECO2_1;
-    kbdTable[2][SDL_SCANCODE_KP_2     ] = EC_COLECO2_2;
-    kbdTable[2][SDL_SCANCODE_KP_3     ] = EC_COLECO2_3;
-    kbdTable[2][SDL_SCANCODE_KP_4     ] = EC_COLECO2_4;
-    kbdTable[2][SDL_SCANCODE_KP_5     ] = EC_COLECO2_5;
-    kbdTable[2][SDL_SCANCODE_KP_6     ] = EC_COLECO2_6;
-    kbdTable[2][SDL_SCANCODE_KP_7     ] = EC_COLECO2_7;
-    kbdTable[2][SDL_SCANCODE_KP_8     ] = EC_COLECO2_8;
-    kbdTable[2][SDL_SCANCODE_KP_9     ] = EC_COLECO2_9;
-    kbdTable[2][SDL_SCANCODE_KP_MULTIPLY    ] = EC_COLECO2_STAR;
-    kbdTable[2][SDL_SCANCODE_KP_DIVIDE      ] = EC_COLECO2_HASH;
-
-//    keyboardSaveConfig(DefaultConfigName);
-}
-
-static void applyKey(int code, int pressed)
-{
-    int n;
-    for (n = 0; n < KBD_TABLE_NUM; n++) {
-        int keyCode = kbdTable[n][code];
-        if (keyStatus[n][code] == pressed || keyCode == 0) {
-            keyStatus[n][code] = pressed;
-            continue;
-        }
-        keyStatus[n][code] = pressed;
-        if (pressed) inputEventSet(keyCode);
-        else         inputEventUnset(keyCode);
-    }
-}
 
 static int modifiersFrom(const volatile unsigned char* down)
 {
@@ -227,8 +52,9 @@ static int modifiersFrom(const volatile unsigned char* down)
 void platformInputInit(void)
 {
     memset((void*)keyDown, 0, sizeof(keyDown));
-    memset(keyStatus, 0, sizeof(keyStatus));
-    initKbdTable();
+    memset((void*)swallowed, 0, sizeof(swallowed));
+    memset(ecHeld, 0, sizeof(ecHeld));
+    platformKeymapInit();
     inputEventReset();
     kbdModifiers = 0;
     padInit();
@@ -236,7 +62,18 @@ void platformInputInit(void)
 
 void platformKeyEvent(int scancode, int pressed)
 {
-    if (scancode <= 0 || scancode >= KBD_TABLE_LEN) {
+    if (scancode <= 0 || scancode >= PLATFORM_PAD_BASE) {
+        return;
+    }
+    if (!pressed && swallowed[scancode]) {
+        swallowed[scancode] = 0;
+        keyDown[scancode] = 0;
+        platformShortcutKey(scancode, 0);
+        return;
+    }
+    /* The editor binds the key instead. */
+    if (pressed && !keyDown[scancode] && platformKeymapCapture(scancode)) {
+        swallowed[scancode] = 1;
         return;
     }
     /* A shortcut key does not reach the MSX. Modifiers always do, and are
@@ -259,25 +96,52 @@ void platformKeyboardFocus(int focused)
 /* Emulation thread. */
 void archPollInput(void)
 {
+    static unsigned char down[KBD_TABLE_LEN];
+    unsigned char held[EC_KEYCOUNT];
     int i;
 
     kbdModifiers = modifiersFrom(keyDown);
     for (i = 0; i < KBD_TABLE_LEN; i++) {
-        applyKey(i, hasFocus ? keyDown[i] : 0);
+        down[i] = hasFocus && keyDown[i] && !swallowed[i];
+    }
+    platformKeymapLock();
+    platformKeymapResolve(down, held);
+    platformKeymapUnlock();
+    /* Only what changed, so keys pressed from elsewhere (the theme) stay. */
+    for (i = 1; i < EC_KEYCOUNT; i++) {
+        if (held[i] == ecHeld[i]) continue;
+        ecHeld[i] = held[i];
+        if (held[i]) inputEventSet(i);
+        else         inputEventUnset(i);
     }
 }
 
 int archPollEvent(void) { return 0; }
 
-/* Keyboard editor hooks (no editor yet). */
-void  archKeyboardSetSelectedKey(int keyCode) {}
-char* archGetSelectedKey(void) { return ""; }
-char* archGetMappedKey(void) { return ""; }
-int   archKeyboardIsKeyConfigured(int msxKeyCode) { return 0; }
-int   archKeyboardIsKeySelected(int msxKeyCode) { return 0; }
-char* archKeyconfigSelectedKeyTitle(void) { return ""; }
-char* archKeyconfigMappedToTitle(void) { return ""; }
-char* archKeyconfigMappingSchemeTitle(void) { return ""; }
+/* The Input Editor theme's hooks. */
+void  archKeyboardSetSelectedKey(int keyCode) { platformKeymapSelect(keyCode); }
+char* archGetSelectedKey(void)
+{
+    const char* name = platformKeymapSelected() ? inputEventCodeToString(platformKeymapSelected()) : NULL;
+    return (char*)(name ? name : "");
+}
+char* archGetMappedKey(void)
+{
+    static char buf[256];
+    if (platformKeymapSelected() == 0) return "";
+    if (platformKeymapDescribe(platformKeymapSelected(), buf, sizeof(buf)) == 0) return langKeyboardMappedHint();
+    return buf;
+}
+int   archKeyboardIsKeyConfigured(int msxKeyCode) { return platformKeymapIsBound(msxKeyCode) > 0; }
+int   archKeyboardIsKeySelected(int msxKeyCode) { return msxKeyCode != 0 && platformKeymapSelected() == msxKeyCode; }
+char* archKeyconfigSelectedKeyTitle(void) { return langKeyconfigSelectedKey(); }
+char* archKeyconfigMappedToTitle(void) { return langKeyconfigMappedTo(); }
+char* archKeyconfigMappingSchemeTitle(void) { return langKeyconfigMappingScheme(); }
+
+int platformKeymapPressed(int ec)
+{
+    return ec > 0 && ec < EC_KEYCOUNT && inputEventGetState(ec);
+}
 
 /* ---- Gamepads ---------------------------------------------------------------
 ** The first two gamepads drive MSX joysticks 1 and 2: d-pad or left stick for
@@ -295,29 +159,36 @@ static struct {
 
 static void padRefresh(int n)
 {
+    /* XInput's order: A B X Y LB RB Back Start LS RS LT RT, then the directions. */
+    static const SDL_GamepadButton buttons[10] = {
+        SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_WEST,
+        SDL_GAMEPAD_BUTTON_NORTH, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,
+        SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_GAMEPAD_BUTTON_BACK, SDL_GAMEPAD_BUTTON_START,
+        SDL_GAMEPAD_BUTTON_LEFT_STICK, SDL_GAMEPAD_BUTTON_RIGHT_STICK
+    };
     SDL_Gamepad* g = pads[n].pad;
-    int base = n == 0 ? SDL_SCANCODE_JOY1_BUTTON1 : SDL_SCANCODE_JOY2_BUTTON1;
+    unsigned char now[PLATFORM_PAD_CONTROLS];
     int ax = 0, ay = 0;
-    int up, down, left, right, b1, b2;
+    int i;
 
+    memset(now, 0, sizeof(now));
     if (g != NULL) {
         ax = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTX);
         ay = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFTY);
+        for (i = 0; i < 10; i++) now[i] = SDL_GetGamepadButton(g, buttons[i]) ? 1 : 0;
+        now[10] = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)  > STICK_DEADZONE;
+        now[11] = SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > STICK_DEADZONE;
+        now[12] = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP)    || ay < -STICK_DEADZONE;
+        now[13] = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN)  || ay >  STICK_DEADZONE;
+        now[14] = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT)  || ax < -STICK_DEADZONE;
+        now[15] = SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || ax >  STICK_DEADZONE;
     }
-    up    = g && (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_UP)    || ay < -STICK_DEADZONE);
-    down  = g && (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_DOWN)  || ay >  STICK_DEADZONE);
-    left  = g && (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_LEFT)  || ax < -STICK_DEADZONE);
-    right = g && (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || ax >  STICK_DEADZONE);
-    b1    = g && (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_SOUTH) || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_WEST));
-    b2    = g && (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_EAST)  || SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_NORTH));
-
-    /* base is BUTTON1; BUTTON2, UP, DOWN, LEFT, RIGHT follow. */
-    keyDown[base + 0] = b1;
-    keyDown[base + 1] = b2;
-    keyDown[base + 2] = up;
-    keyDown[base + 3] = down;
-    keyDown[base + 4] = left;
-    keyDown[base + 5] = right;
+    for (i = 0; i < PLATFORM_PAD_CONTROLS; i++) {
+        int code = PLATFORM_PAD_CODE(n, i);
+        if (now[i] && !keyDown[code] && platformKeymapCapture(code)) swallowed[code] = 1;
+        if (!now[i]) swallowed[code] = 0;
+        keyDown[code] = now[i];
+    }
 }
 
 static int padIndex(SDL_JoystickID id)

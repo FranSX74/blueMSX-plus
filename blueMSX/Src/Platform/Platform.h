@@ -163,6 +163,39 @@ void platformKeyboardFocus(int focused);
 union SDL_Event;
 void platformHandleSdlEvent(const union SDL_Event* event);
 
+/* ---- Controls and keyboard mapping (PlatformKeymap.c) -------------------
+** Host controls are numbered as keys: SDL scancodes, then 16 controls for
+** each of the two pads (XInput's twelve buttons, then up, down, left, right). */
+#define PLATFORM_KEY_CODES        512
+#define PLATFORM_PADS             2
+#define PLATFORM_PAD_CONTROLS     16
+#define PLATFORM_PAD_BASE         448
+#define PLATFORM_PAD_CODE(pad, control) (PLATFORM_PAD_BASE + (pad) * PLATFORM_PAD_CONTROLS + (control))
+#define PLATFORM_KEYMAP_NAME_LEN  64
+
+/* The table an MSX key (EC_*) is in: 0 keyboard, 1 and 2 the joystick ports. */
+int  platformKeymapTableForEc(int ec);
+/* While an MSX key is selected, the next host key or pad control pressed is
+** bound to it, or taken off when it already was, instead of reaching the MSX. */
+void platformKeymapEditing(int on);            /* the editor is open */
+void platformKeymapSelect(int ec);
+int  platformKeymapSelected(void);
+int  platformKeymapCapture(int code);           /* 1 when the editor took it */
+void platformKeymapClear(int ec);
+void platformKeymapResetTable(int table);       /* the defaults, for one tab */
+int  platformKeymapIsBound(int ec);
+int  platformKeymapDescribe(int ec, char* out, int len);   /* "A, Pad 1 B"; the count */
+const char* platformKeymapHostName(int code, char* buf, int len);
+/* Whether the MSX key is held now. */
+int  platformKeymapPressed(int ec);
+/* Profiles: "Keyboard Config/<name>.config", the Windows build's format. */
+int  platformKeymapModified(void);
+void platformKeymapRevert(void);
+const char* platformKeymapCurrent(void);
+int  platformKeymapProfiles(char (*names)[PLATFORM_KEYMAP_NAME_LEN], int max);
+int  platformKeymapSave(const char* name);
+void platformKeymapUse(const char* name);       /* loads it and keeps it in the settings */
+
 /* Relative motion in host pixels, and the absolute position normalised to
 ** 0..1 over the emulated screen (for light guns and the like). */
 void platformMouseMotion(int dx, int dy, float x, float y);

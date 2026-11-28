@@ -179,6 +179,7 @@ void openDebugger();
 void openTrainer();     /* QtTrainer.cpp */
 void startTraceLog();   /* QtTraceLog.cpp */
 void openTraceLog();
+void openKeyEditor();     /* QtKeyEditor.cpp */
 /* Agent Control (QtAgent.cpp). */
 void openAgentActivity();
 void agentActivityChanged();

@@ -88,6 +88,11 @@ void stopTraceLog();
 void openTraceLog();
 void drawTraceLog();
 
+/* ImGuiKeyEditor.cpp */
+void openKeyEditor();
+void drawKeyEditor();
+bool keyEditorWantsKey(int scancode);
+
 /* From any thread: have the window draw a frame soon. */
 void wakeUp();
 

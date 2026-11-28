@@ -640,6 +640,7 @@ static void menuOptions(MenuBuilder& b)
 
 static void menuTools(MenuBuilder& b)
 {
+    item(b, langMenuToolsCtrlEditor(), SC_TOOL_KEYBOARD_EDITOR, []() { actionToolsShowKeyboardEditor(); });
     item(b, langMenuToolsShortcuts(), SC_TOOL_SHORTCUT_EDITOR, []() { actionToolsShowShorcutEditor(); });
     item(b, langMenuToolsMixer(), SC_TOOL_MIXER, []() { actionToolsShowMixer(); });
     item(b, langMenuToolsLoadMemory(), NO_SC, []() { platformShowLoadMemory(); });
