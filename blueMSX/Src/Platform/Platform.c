@@ -260,6 +260,7 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
     ykIoSetMidiInType(properties->sound.YkIn.type, properties->sound.YkIn.fileName);
     platformMidiSetMt32ToGm(properties->sound.MidiOut.mt32ToGm);
     platformMidiSetChannelFilter(properties->sound.YkIn.channel);
+    platformVideoInInit();
 
     emulatorRestartSound();
 
@@ -511,6 +512,7 @@ void platformShutdown(void)
     emulatorStop();
     emulatorExit();
     platformMidiShutdown();
+    platformVideoInShutdown();
 
     /* Wake a frame wait that may still be pending. */
     if (displayAckEvent != NULL) archEventSet(displayAckEvent);

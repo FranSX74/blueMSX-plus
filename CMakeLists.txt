@@ -134,6 +134,7 @@ add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/PlatformPrinter.c
     ${BMX}/Src/Platform/PlatformEth.c
     ${BMX}/Src/Platform/PlatformUart.c
+    ${BMX}/Src/Platform/PlatformVideoIn.c
     ${BMX}/Src/Platform/PlatformRecorder.cpp
     ${BMX}/Src/Platform/PlatformShortcuts.c
     ${BMX}/Src/Platform/PlatformSound.c

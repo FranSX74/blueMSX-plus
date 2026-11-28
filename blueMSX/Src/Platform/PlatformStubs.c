@@ -18,7 +18,6 @@
 #include "ArchNotifications.h"
 #include "ArchPrinter.h"
 #include "ArchUart.h"
-#include "ArchVideoIn.h"
 #include "ScsiDefs.h"
 
 #include <stdlib.h>
@@ -38,10 +37,6 @@ UInt8 archCdromGetStatusCode(ArchCdrom* cdrom) { return SCSIST_CHECK_CONDITION; 
 int   archCdromGetSenseKeyCode(ArchCdrom* cdrom) { return SENSE_INVALID_COMMAND_CODE; }
 void* archCdromBufferMalloc(size_t size) { return calloc(1, size); }
 void  archCdromBufferFree(void* ptr) { free(ptr); }
-
-/* Video in (digitizer) */
-int     archVideoInIsVideoConnected(void) { return 0; }
-UInt16* archVideoInBufferGet(int width, int height) { return NULL; }
 
 /* Screenshots and recording */
 

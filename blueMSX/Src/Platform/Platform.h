@@ -140,6 +140,15 @@ int  platformEthUserAvailable(void);
 /* TAP interfaces that exist now, for "tap:NAME". Returns how many (may
 ** exceed `max`). */
 int  platformEthListTaps(char names[][64], int max);
+
+/* Video input (PlatformVideoIn.c), GUI thread. Index 0 is none, 1 the test
+** pattern, then the capture devices; the name is NULL for the first two. */
+void        platformVideoInInit(void);
+void        platformVideoInShutdown(void);
+int         platformVideoInCount(void);
+const char* platformVideoInName(int index);
+int         platformVideoInActive(void);
+void        platformVideoInSelect(int index);
 /* Reopens the host side after the network properties changed. */
 void platformEthRestart(void);
 
