@@ -34,6 +34,7 @@
 #include "MidiIO.h"
 #include "PrinterIO.h"
 #include "Properties.h"
+#include "SlotManager.h"
 #include "SysRomLocator.h"
 #include "UartIO.h"
 #include "VideoRender.h"
@@ -633,4 +634,39 @@ void archUpdateWindow(void)
 void archVideoOutputChange(void)
 {
     if (hooks.windowUpdate) hooks.windowUpdate();
+}
+
+/* ---- Tools > Load Memory ---------------------------------------------------- */
+
+int platformLoadMemory(const char* path, int address, char* err, int errLen)
+{
+    FILE* f;
+    int   written = 0;
+    int   ch;
+    int   suspended = 0;
+
+    if (emulatorGetState() == EMU_STOPPED) {
+        snprintf(err, errLen, "%s", "The machine is not running.");
+        return -1;
+    }
+    if (address < 0 || address > 0xffff) {
+        snprintf(err, errLen, "%s", "The address must be between 0000 and FFFF.");
+        return -1;
+    }
+    f = fopen(path, "rb");
+    if (f == NULL) {
+        snprintf(err, errLen, "Could not open %s.", path);
+        return -1;
+    }
+    if (emulatorGetState() == EMU_RUNNING) {
+        emulatorSuspend();
+        suspended = 1;
+    }
+    while (address + written <= 0xffff && (ch = fgetc(f)) != EOF) {
+        slotWrite(NULL, (UInt16)(address + written), (UInt8)ch);
+        written++;
+    }
+    if (suspended) emulatorResume();
+    fclose(f);
+    return written;
 }
