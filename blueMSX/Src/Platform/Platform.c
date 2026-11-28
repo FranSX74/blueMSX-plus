@@ -386,9 +386,18 @@ void platformApplyProperties(const Properties* old)
     videoUpdateAll(video, p);
     mediaDbSetDefaultRomType(p->cartridge.defaultType);
 
+    /* The host printer is written from the emulator thread: pause while it
+    ** is torn down and made again. */
     if (p->ports.Lpt.type != old->ports.Lpt.type ||
-        strcmp(p->ports.Lpt.fileName, old->ports.Lpt.fileName) != 0) {
+        strcmp(p->ports.Lpt.fileName, old->ports.Lpt.fileName) != 0 ||
+        (p->ports.Lpt.type == P_LPT_HOST &&
+         (p->ports.Lpt.emulation != old->ports.Lpt.emulation ||
+          strcmp(p->ports.Lpt.name, old->ports.Lpt.name) != 0 ||
+          strcmp(p->ports.Lpt.portName, old->ports.Lpt.portName) != 0))) {
+        int running = emulatorGetState() == EMU_RUNNING;
+        if (running) emulatorSuspend();
         printerIoSetType(p->ports.Lpt.type, p->ports.Lpt.fileName);
+        if (running) emulatorResume();
     }
     if (p->ports.Com.type != old->ports.Com.type ||
         strcmp(p->ports.Com.fileName, old->ports.Com.fileName) != 0) {

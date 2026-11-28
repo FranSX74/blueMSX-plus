@@ -51,13 +51,6 @@ void archUartTransmit(UInt8 value) {}
 int  archUartCreate(void (*archUartReceiveCallback)(UInt8)) { return 1; }
 void archUartDestroy(void) {}
 
-/* Printer */
-void archPrinterWrite(UInt8 value) {}
-int  archPrinterCreate(void) { return 1; }
-void archPrinterDestroy(void) {}
-void archForceFormFeed(void) {}
-void archPrinterSetMsxFont(void* romData, UInt32 size) {}
-
 /* Video in (digitizer) */
 int     archVideoInIsVideoConnected(void) { return 0; }
 UInt16* archVideoInBufferGet(int width, int height) { return NULL; }
