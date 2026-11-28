@@ -12,6 +12,7 @@
 ******************************************************************************
 */
 #include "ToolHost.h"
+#include "FrontendText.h"
 #include "QtApp.h"
 #include "FrontendMenus.h"
 
@@ -124,7 +125,7 @@ void fillMenu(QMenu* menu, FrontendMenu which)
         for (ThemeCollection* tc : themeList()) names.push_back(tc->name);
         names.push_back("Qt");
         for (const std::string& name : names) {
-            QAction* a = themes->addAction(menuText(name == "Qt" ? "Qt (no skin)" : name));
+            QAction* a = themes->addAction(menuText(name == "Qt" ? tx("Qt (no skin)") : name));
             bool current = p != NULL && (name == p->settings.themeName ||
                            (p->settings.themeName[0] == 0 && name == names[0]));
             a->setCheckable(true);

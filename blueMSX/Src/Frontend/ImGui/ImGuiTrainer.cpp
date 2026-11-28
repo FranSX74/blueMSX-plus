@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "ImGuiApp.h"
+#include "FrontendText.h"
 #include "TrainerCore.h"
 
 #include "imgui.h"
@@ -287,7 +288,7 @@ void fileAction(bool save)
         req.save = save ? 1 : 0;
         req.allowCreate = save ? 1 : 0;
         req.title = save ? t.saveCheat : t.loadCheat;
-        req.filters = "blueMSX cheats|*.mcf";
+        req.filters = tx("blueMSX cheats|*.mcf");
         req.defaultName = save ? "cheats.mcf" : NULL;
         if (!chooseFile(&req, out, sizeof(out))) return;
         std::string path = out;

@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "ImGuiApp.h"
+#include "FrontendText.h"
 #include "TraceLog.h"
 
 #include "imgui.h"
@@ -37,7 +38,7 @@ void chooseLogFile()
         req.save = 1;
         req.allowCreate = 1;
         req.title = tracelog::labels().openLogFile;
-        req.filters = "Text|*.txt";
+        req.filters = tx("Text|*.txt");
         req.defaultName = "trace.txt";
         if (chooseFile(&req, out, sizeof(out)) && !tracelog::logTo(out)) {
             showMessage(FRONTEND_MESSAGE_ERROR, out);

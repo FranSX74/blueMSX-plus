@@ -21,6 +21,8 @@
 #ifndef DEBUGGER_CORE_H
 #define DEBUGGER_CORE_H
 
+#include "FrontendText.h"
+
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -55,9 +57,6 @@ private:
 /* One Z80/R800 instruction at `pc` of a 64 KB image; returns its length.
 ** The text is padded like the Windows debugger's (mnemonic column). */
 int disassemble(const Symbols& symbols, const uint8_t* memory, uint16_t pc, std::string& text);
-
-/* English or Spanish, after the emulator's language. */
-const char* text(const char* english, const char* spanish);
 
 struct Breakpoint {
     enum Type { CODE, MEMORY, VRAM, IO };

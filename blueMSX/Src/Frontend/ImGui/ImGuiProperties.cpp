@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "ImGuiApp.h"
+#include "FrontendText.h"
 #include "FrontendMidi.h"
 #include "FrontendPorts.h"
 
@@ -119,7 +120,7 @@ static void pageEmulation(Properties* p)
     if (emulatorGetState() != EMU_STOPPED) {
         ImGui::SameLine();
         if (ImGui::SmallButton(langMenuRunHardReset())) defer([]() { actionEmuResetHard(); });
-        hint("The machine changes on the next hard reset.");
+        hint(tx("The machine changes on the next hard reset."));
     }
 
     heading(langPropEmuSpeedGB());
@@ -194,7 +195,7 @@ static void pageVideo(Properties* p)
         ImGui::SliderInt(s.label, s.value, 0, 200);
         if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) *s.value = 100;
     }
-    ImGui::TextDisabled("Right click a slider to reset it.");
+    ImGui::TextDisabled(tx("Right click a slider to reset it."));
 }
 
 static void pageSound(Properties* p)
@@ -208,10 +209,10 @@ static void pageSound(Properties* p)
     int idx = 0;
     while (idx < 8 && p->sound.bufSize > bufSizes[idx]) idx++;
     if (ImGui::Combo(langPropPerfAudioBufSzText(), &idx, bufLabels, 9)) p->sound.bufSize = bufSizes[idx];
-    check("Stereo", &p->sound.stereo);
+    check(tx("Stereo"), &p->sound.stereo);
     check("##master", &p->sound.masterEnable);
     ImGui::SameLine();
-    ImGui::SliderInt("Master", &p->sound.masterVolume, 0, 100);
+    ImGui::SliderInt(tx("Master"), &p->sound.masterVolume, 0, 100);
     if (ImGui::Button(langMenuToolsMixer())) defer([]() { actionToolsShowMixer(); });
 
     heading(langPropSndChipEmuGB());
@@ -224,8 +225,8 @@ static void pageSound(Properties* p)
 
     heading(langPropSoundChipsActive());
     /* Same labels as the Win32 dialog, indexed by PROP_YM2413_BACKEND_*. */
-    static const char* const ym[] = { "openMSX", "original blueMSX", "emu2413", "Nuked OPLL" };
-    static const char* const y8950[] = { "original blueMSX", "emu8950", "openMSX" };
+    const char* const ym[] = { "openMSX", tx("original blueMSX"), "emu2413", "Nuked OPLL" };
+    const char* const y8950[] = { tx("original blueMSX"), "emu8950", "openMSX" };
     int ya = p->sound.chip.ym2413BackendActive, yb = p->sound.chip.y8950BackendActive;
     ImGui::Text("MSX-MUSIC: %s", ya >= 0 && ya < 4 ? ym[ya] : "?");
     ImGui::SameLine();
@@ -247,7 +248,7 @@ static void pageSound(Properties* p)
     }
     ImGui::EndDisabled();
     if (!filterUsed) {
-        ImGui::SetItemTooltip("Not used with the %s MSX-MUSIC backend.", ym[ya]);
+        ImGui::SetItemTooltip(tx("Not used with the %s MSX-MUSIC backend."), ym[ya]);
     }
 }
 
@@ -258,8 +259,7 @@ static void midiCombo(const char* id, int* type, char* name, char* desc, bool ou
     std::string preview = langPropPortsNone();
     if (*type == P_MIDI_FILE) preview = langPropPortsFile();
     else if (*type == P_MIDI_HOST) {
-        preview = strcmp(name, "virtual") == 0 ? midiText("blueMSX port (connect it yourself)",
-                                                          "Puerto de blueMSX (conectar a mano)")
+        preview = strcmp(name, "virtual") == 0 ? tx("blueMSX port (connect it yourself)")
                                                : (desc[0] ? desc : name);
     }
     std::string label = std::string(langTextDevice()) + id;
@@ -336,7 +336,7 @@ static void pagePorts(Properties* p)
         }
     }
     if (p->ports.Lpt.type == P_LPT_HOST) {
-        const char* emu[] = { "Raw", "MSX printer", "SVI printer", "Epson FX-80" };
+        const char* emu[] = { tx("Raw"), tx("MSX printer"), tx("SVI printer"), "Epson FX-80" };
         combo(langPropPortsEmulateMsxPrn(), &p->ports.Lpt.emulation, emu, 4);
         if (p->ports.Lpt.emulation == P_LPT_RAW) {
             ImGui::InputTextWithHint(lptDeviceLabel(), "/dev/usb/lp0", p->ports.Lpt.portName,

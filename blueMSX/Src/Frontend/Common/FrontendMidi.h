@@ -16,6 +16,7 @@
 #define FRONTEND_MIDI_H
 
 extern "C" {
+#include "FrontendText.h"
 #include "Language.h"
 #include "Platform.h"
 #include "Properties.h"
@@ -32,11 +33,6 @@ struct MidiChoice {
     std::string id;
 };
 
-static inline const char* midiText(const char* english, const char* spanish)
-{
-    return langGetLanguage() == EMU_LANG_SPANISH ? spanish : english;
-}
-
 /* `selected` gets the entry matching the current properties. */
 static inline std::vector<MidiChoice> midiChoices(bool output, bool withFile, int type,
                                                   const char* id, int* selected)
@@ -45,8 +41,7 @@ static inline std::vector<MidiChoice> midiChoices(bool output, bool withFile, in
     list.push_back({ langPropPortsNone(), P_MIDI_NONE, "" });
     if (withFile) list.push_back({ langPropPortsFile(), P_MIDI_FILE, "" });
     if (platformMidiAvailable()) {
-        list.push_back({ midiText("blueMSX port (connect it yourself)",
-                                  "Puerto de blueMSX (conectar a mano)"), P_MIDI_HOST, "virtual" });
+        list.push_back({ tx("blueMSX port (connect it yourself)"), P_MIDI_HOST, "virtual" });
         std::vector<PlatformMidiPort> ports(64);
         int n = platformMidiListPorts(output ? 1 : 0, ports.data(), (int)ports.size());
         if (n > (int)ports.size()) n = (int)ports.size();
@@ -61,7 +56,7 @@ static inline std::vector<MidiChoice> midiChoices(bool output, bool withFile, in
         }
     }
     if (type == P_MIDI_HOST && id[0] != 0) {
-        list.push_back({ std::string(id) + midiText(" (not present)", " (no está)"), P_MIDI_HOST, id });
+        list.push_back({ std::string(id) + tx(" (not present)"), P_MIDI_HOST, id });
         *selected = (int)list.size() - 1;
     }
     else if (type == P_MIDI_FILE && !withFile) {

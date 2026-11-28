@@ -214,6 +214,7 @@ endfunction()
 
 # Toolkit-neutral pieces the full frontends share (menu contents).
 set(BMX_FRONTEND_COMMON ${BMX}/Src/Frontend/Common/FrontendMenus.cpp
+    ${BMX}/Src/Frontend/Common/FrontendText.cpp
     ${BMX}/Src/Frontend/Common/DebuggerCore.cpp
     ${BMX}/Src/Frontend/Common/TrainerCore.cpp
     ${BMX}/Src/Frontend/Common/TrainerText.cpp

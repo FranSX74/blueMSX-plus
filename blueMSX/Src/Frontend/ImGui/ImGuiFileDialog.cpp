@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "ImGuiApp.h"
+#include "FrontendText.h"
 
 extern "C" {
 #include "PlatformPaths.h"
@@ -275,10 +276,10 @@ int chooseFile(const FrontendFileRequest* req, char* out, int outSize)
         struct Place { const char* label; std::string path; };
         std::vector<Place> places;
         if (home) {
-            places.push_back({ "Home", home });
+            places.push_back({ tx("Home"), home });
             for (const char* sub : { "Desktop", "Documents", "Downloads" }) {
                 std::string p = std::string(home) + "/" + sub;
-                if (platformIsDir(p.c_str())) places.push_back({ sub, p });
+                if (platformIsDir(p.c_str())) places.push_back({ tx(sub), p });
             }
         }
         places.push_back({ "blueMSX+", platformPaths()->configDir });
@@ -335,10 +336,10 @@ int chooseFile(const FrontendFileRequest* req, char* out, int outSize)
             }
             ImGui::EndCombo();
         }
-        if (ImGui::Checkbox("Show hidden files", &showHidden)) refresh = true;
+        if (ImGui::Checkbox(tx("Show hidden files"), &showHidden)) refresh = true;
         ImGui::SameLine();
         /* The desktop dialog runs a loop of its own: leave this one first. */
-        if (ImGui::Button("System dialog...")) r = 3;
+        if (ImGui::Button(tx("System dialog..."))) r = 3;
         float bw = ImGui::GetFontSize() * 6;
         ImGui::SameLine(ImGui::GetWindowWidth() - bw * 2 - ImGui::GetStyle().ItemSpacing.x * 2 -
                         ImGui::GetStyle().WindowPadding.x);
@@ -348,7 +349,7 @@ int chooseFile(const FrontendFileRequest* req, char* out, int outSize)
 
         /* Overwrite confirmation */
         if (ImGui::BeginPopupModal("##overwrite", NULL, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::Text("%s already exists. Replace it?", nameBuf);
+            ImGui::Text(tx("%s already exists. Replace it?"), nameBuf);
             if (ImGui::Button(langDlgOK(), ImVec2(bw, 0))) {
                 confirmOverwrite = true;
                 ImGui::CloseCurrentPopup();
