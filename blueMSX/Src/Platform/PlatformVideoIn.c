@@ -43,8 +43,10 @@
 #include <time.h>
 #include <unistd.h>
 
-#if defined(__linux__) || defined(__FreeBSD__)
-#include <linux/videodev2.h>    /* FreeBSD: from the v4l_compat package, for webcamd */
+/* FreeBSD has it from the v4l_compat package, for webcamd; without it, only
+** the test pattern. */
+#if (defined(__linux__) || defined(__FreeBSD__)) && __has_include(<linux/videodev2.h>)
+#include <linux/videodev2.h>
 #define HAVE_V4L2 1
 #endif
 
