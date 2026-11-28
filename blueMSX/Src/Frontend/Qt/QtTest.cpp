@@ -31,6 +31,7 @@
 ** (at your option) any later version.
 ******************************************************************************
 */
+#include "ToolHost.h"
 #include "QtApp.h"
 
 #include <QAction>
@@ -234,6 +235,12 @@ static void run(const Step& st)
             }
         }
         if (!found) fprintf(stderr, "test: no tab %s\n", st.arg.toUtf8().constData());
+    }
+    else if (st.cmd == "toolclick") {
+        toolHostTestClick(st.arg.section(' ', 0, 0).toFloat(), st.arg.section(' ', 1, 1).toFloat());
+    }
+    else if (st.cmd == "toolsnap") {
+        toolHostSnapshot(st.arg.toUtf8().constData());
     }
     else if (st.cmd == "snap") {
         QWidget* w = activeWindow();

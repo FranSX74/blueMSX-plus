@@ -7,6 +7,7 @@
 ** (at your option) any later version.
 ******************************************************************************
 */
+#include "ToolHost.h"
 #include "QtApp.h"
 #include "FrontendMenus.h"
 
@@ -556,6 +557,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_TRACE_LOGGER: openTraceLog(); break;
     case FRONTEND_DIALOG_KEYBOARD:     openKeyEditor(); break;
     case FRONTEND_DIALOG_MACHINE_EDITOR: openMachineEditor(); break;
+    case FRONTEND_DIALOG_DETAILED_MIXER: toolHostShowDetailedMixer(); break;
     default:
         if (mainWindow()) mainWindow()->screen()->showNotice("Not available yet in QblueMSX");
         break;

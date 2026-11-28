@@ -11,6 +11,7 @@
 ** (at your option) any later version.
 ******************************************************************************
 */
+#include "ToolHost.h"
 #include "QtApp.h"
 #include "FrontendMenus.h"
 
@@ -535,6 +536,7 @@ int main(int argc, char** argv)
     if (!QStandardPaths::locate(QStandardPaths::ApplicationsLocation, "org.bluemsx.qbluemsx.desktop").isEmpty()) {
         QApplication::setDesktopFileName("org.bluemsx.qbluemsx");
     }
+    SDL_SetAppMetadata("QblueMSX", NULL, "org.bluemsx.qbluemsx");   /* the tool windows too */
 
     FrontendHooks hooks = {};
     hooks.displayUpdate  = hookDisplayUpdate;
@@ -582,11 +584,13 @@ int main(int argc, char** argv)
     QObject::connect(&sdlPump, &QTimer::timeout, []() {
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
+            if (toolHostEvent(&ev)) continue;
             platformHandleSdlEvent(&ev);
             if (ev.type == SDL_EVENT_QUIT && theWindow) theWindow->close();
         }
         /* Agent Control: changes the debugger held off are done, a stopped server joined. */
         platformControlIdle();
+        toolHostFrame();
     });
     sdlPump.start(8);
 
@@ -594,6 +598,7 @@ int main(int argc, char** argv)
     rc = app.exec();
 
     theWindow = NULL;
+    toolHostShutdown();
     platformShutdown();
     return rc;
 }

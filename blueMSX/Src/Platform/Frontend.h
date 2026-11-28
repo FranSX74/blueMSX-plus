@@ -52,7 +52,8 @@ typedef enum {
     FRONTEND_DIALOG_RENDER_VIDEO,    /* progress of a replay to video */
     FRONTEND_DIALOG_AGENT_ACTIVITY,  /* Tools > Agent Control > Agent Activity */
     FRONTEND_DIALOG_LOAD_MEMORY,     /* Tools > Load Memory */
-    FRONTEND_DIALOG_TRACE_LOGGER     /* Tools > Trace Logger */
+    FRONTEND_DIALOG_TRACE_LOGGER,    /* Tools > Trace Logger */
+    FRONTEND_DIALOG_DETAILED_MIXER   /* Tools > Mixer (detailed) */
 } FrontendDialog;
 
 typedef enum {

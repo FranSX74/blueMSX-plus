@@ -32,14 +32,20 @@
 **
 ******************************************************************************
 */
+#ifdef _WIN32
 #include <windows.h>
+#endif
 #include <math.h>
 #include "ImGuiTheme.h"
 #include "imgui_internal.h"
 #include "ImGuiHost.h"
+#ifdef _WIN32
 extern "C" {
 #include "../Win32Common.h"
 }
+#else
+#include <SDL3/SDL.h>
+#endif
 
 #ifndef BLUEMSX_IMGUI_CONFIG
 #error "Build ImGui files with IMGUI_USER_CONFIG set to imconfig_bluemsx.h"
@@ -71,13 +77,22 @@ static ImU32 over(ImU32 c, ImU32 under, float a)
     return IM_COL32(r, g, b, 255);
 }
 
+#ifdef _WIN32
 bool imguiThemeIsDark()
 {
     return win32CommonIsDarkMode() != FALSE;
 }
+#else
+/* The desktop's choice, as SDL reads it; dark when it does not say. */
+bool imguiThemeIsDark()
+{
+    return SDL_GetSystemTheme() != SDL_SYSTEM_THEME_LIGHT;
+}
+#endif
 
 /* AccentPalette holds 8 RGBA entries, lightest first: Windows fills with the
 ** second (Light2) on dark and the fifth (Dark1) on light. */
+#ifdef _WIN32
 ImU32 imguiThemeReadAccent(bool dark)
 {
     BYTE  pal[32];
@@ -94,6 +109,13 @@ ImU32 imguiThemeReadAccent(bool dark)
     }
     return accent;
 }
+#else
+/* Windows 11's default accent. */
+ImU32 imguiThemeReadAccent(bool dark)
+{
+    return dark ? rgb(0x4cc2ff) : rgb(0x0067c0);
+}
+#endif
 
 void imguiThemeBuildTokens(UiTokens* t, bool dark, ImU32 accent)
 {
