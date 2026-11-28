@@ -121,6 +121,7 @@
 #include "romMapperNettouYakyuu.h"
 #include "romMapperNet.h"
 #include "romMapperJoyrexPsg.h"
+#include "romMapperUnapiNet.h"
 #include "romMapperMakoto.h"
 #include "romMapperArc.h"
 #include "romMapperDooly.h"
@@ -193,7 +194,7 @@ int cartridgeInsert(int cartNo, RomType romType, const char* cart, const char* c
     }
 
     /* I/O-port devices plugged as a cartridge do not occupy the slot. */
-    if (romType == ROM_JOYREXPSG || romType == ROM_MOONSOUND) {
+    if (romType == ROM_JOYREXPSG || romType == ROM_MOONSOUND || romType == ROM_UNAPINET) {
         mixerSetCreateSlot(boardGetMixer(), -1, -1);
     }
     else {
@@ -261,6 +262,10 @@ int cartridgeInsert(int cartNo, RomType romType, const char* cart, const char* c
 
     case ROM_JOYREXPSG:
         success &= romMapperJoyrexPsgCreate(slot, sslot);
+        break;
+
+    case ROM_UNAPINET:
+        success &= romMapperUnapiNetCreate(slot, sslot);
         break;
 
     case ROM_GFX9000:

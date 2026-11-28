@@ -206,6 +206,11 @@ On Linux an absolute path also starts with `/`: an argument is read as an option
 - `BLUEMSX_DEBUG_ROMS=1` prints where every system ROM was taken from.
 - `BLUEMSX_TEST="2 move 20 8; 2.2 click; 3 snap shot.bmp; 4 quit"` (ImGui frontend) plays a timed script of mouse moves (window points), clicks, `key NAME`, `text STR`, snapshots and quit, for automated UI checks.
 
+#### Only in this port
+
+- **MIDI capture** (File > Capture MIDI): what the PSG, the SCC and the MSX-MUSIC play is written as a Standard MIDI File, one track per voice, next to the WAV captures. File > MIDI Capture Options: simple notes (fewer, longer), arpeggios as chords, drums from fast falling tones. The conversion is the one of openMSX's `midi_record`.
+- **UnapiNet** (File > Cartridge Slot > Insert Special > UnapiNet): openMSX's MSX-UNAPI TCP/IP bridge, which gives MSX programs the PC's own network (TCP, UDP, DNS) on I/O ports 28h-29h, with nothing to set up on the PC. On the MSX side, under Nextor or MSX-DOS 2 with a memory mapper, run `RAMHELPR.COM I` and then `UNAPINET.COM`, the protocol v2 driver from [antxiko/openMSXnet](https://github.com/antxiko/openMSXnet) (`msx/unapinet.asm`, assembled with Nestor80); UNAPI TCP/IP programs (hget, telnet, sntp...) then work. Connections do not survive a savestate.
+
 
 ## Ideas for future releases
 

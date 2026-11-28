@@ -177,3 +177,4 @@
 { "Saved %s: %d notes, %d drum hits, %.0f seconds", "%s opgeslagen: %d noten, %d slagen, %.0f seconden" },
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC in %s)" },
 { "Could not write %s", "Kon %s niet schrijven" },
+{ "UnapiNet (host network)", "UnapiNet (netwerk van de host)" },

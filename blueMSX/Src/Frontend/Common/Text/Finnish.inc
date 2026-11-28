@@ -177,3 +177,4 @@
 { "Saved %s: %d notes, %d drum hits, %.0f seconds", "Tallennettu %s: %d nuottia, %d lyöntiä, %.0f sekuntia" },
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC tiedostossa %s)" },
 { "Could not write %s", "Tiedostoa %s ei voitu kirjoittaa" },
+{ "UnapiNet (host network)", "UnapiNet (isäntäkoneen verkko)" },

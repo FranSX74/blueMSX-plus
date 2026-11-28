@@ -135,6 +135,7 @@ void verifyFileHistory(char* history, RomType* historyType) {
             strcmp(fname, CARTNAME_SCC)         &&
             strcmp(fname, CARTNAME_SCCPLUS)     &&
             strcmp(fname, CARTNAME_JOYREXPSG)   &&
+            strcmp(fname, CARTNAME_UNAPINET)    &&
             strcmp(fname, CARTNAME_GFX9000)     &&
             strcmp(fname, CARTNAME_VIDEO9000)   &&
             strcmp(fname, CARTNAME_V9968CART)   &&
@@ -420,6 +421,7 @@ int createSaveFileBaseName(char* fileBase,Properties* properties, int useExtende
                 strcmp(properties->media.carts[i].fileName, CARTNAME_SCC)          &&
                 strcmp(properties->media.carts[i].fileName, CARTNAME_SCCPLUS)      &&
                 strcmp(properties->media.carts[i].fileName, CARTNAME_JOYREXPSG)    &&
+                strcmp(properties->media.carts[i].fileName, CARTNAME_UNAPINET)     &&
                 strcmp(properties->media.carts[i].fileName, CARTNAME_GFX9000)      &&
                 strcmp(properties->media.carts[i].fileName, CARTNAME_VIDEO9000)    &&
                 strcmp(properties->media.carts[i].fileName, CARTNAME_V9968CART)    &&

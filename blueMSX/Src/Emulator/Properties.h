@@ -70,6 +70,7 @@
 #define CARTNAME_GOUDASCSI   "Gouda SCSI"
 #define CARTNAME_NMS1210     "NMS1210"
 #define CARTNAME_JOYREXPSG   "Joyrex PSG"
+#define CARTNAME_UNAPINET    "UnapiNet TCP/IP"
 #define CARTNAME_MAKOTO      "Makoto"
 #define CARTNAME_MOONSOUND   "MoonSound"
 #define CARTNAME_MSXAUDIO    "MSX-AUDIO"
