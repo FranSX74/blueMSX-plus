@@ -608,6 +608,11 @@ typedef struct {
 
     int  videoUsePostRender;
     int  videoResolution;
+
+    /* MIDI capture (native frontends): the sound chips as a .mid file */
+    int  midiSimple;        /* fewer, longer notes, easier to edit */
+    int  midiArpeggioChords;
+    int  midiPercussion;    /* fast falling tones as drum hits */
 } CaptureProperties;
 
 /* A tool window's place: the frame's top-left in screen px, the client in px at

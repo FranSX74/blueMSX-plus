@@ -40,6 +40,7 @@ extern "C" {
 #include "Language.h"
 #include "AnalogFilter.h"
 #include "Properties.h"
+#include "MidiRecorder.h"
 }
 
 
@@ -85,6 +86,7 @@ struct YM_2413 {
     Int32  handle;
 
     OpenYM2413Base* ym2413;
+    int    midiId;          /* MidiRecorder */
     UInt8  address;
     UInt8  registers[256];
     Int32  buffer[AUDIO_MONO_BUFFER_SIZE];
@@ -126,6 +128,7 @@ void ym2413LoadState(YM_2413* ref)
     saveStateGetBuffer(state, "regs", ym2413->registers, 256);
 
     saveStateClose(state);
+    midiRecSync(ym2413->midiId, ym2413->registers, 0x40);
 
     ym2413->ym2413->loadState();
 }
@@ -137,6 +140,7 @@ void ym2413Reset(YM_2413* ref)
     memset(ym2413->registers, 0, sizeof(ym2413->registers));
     ym2413->ym2413->reset(boardSystemTime());
     analogFilterReset(&ym2413->analog);
+    midiRecReset(ym2413->midiId);
 }
 
 void ym2413WriteAddress(YM_2413* ym2413, UInt8 address)
@@ -154,6 +158,7 @@ void ym2413WriteData(YM_2413* ym2413, UInt8 data)
         ym2413->registers[ym2413->address - 9] = data;
     }
     ym2413->ym2413->writeReg(ym2413->address, data, systemTime);
+    midiRecWrite(ym2413->midiId, ym2413->address, data);
 }
 
 static Int32* ym2413Sync(void* ref, UInt32 count) 
@@ -227,6 +232,7 @@ YM_2413* ym2413Create(Mixer* mixer)
     ym2413 = new YM_2413;
 
     ym2413->mixer = mixer;
+    ym2413->midiId = midiRecRegister(MIDIREC_OPLL);
 
     ym2413->handle = mixerRegisterChannel(mixer, MIXER_CHANNEL_MSXMUSIC, 0, ym2413Sync, ym2413SetSampleRate, ym2413);
     /* Only the backend that is heard feeds the voices; it also sets scale. */
@@ -246,6 +252,7 @@ YM_2413* ym2413Create(Mixer* mixer)
 void ym2413Destroy(YM_2413* ym2413) 
 {
     if (g_ym2413Instance == ym2413) g_ym2413Instance = NULL;
+    midiRecUnregister(ym2413->midiId);
     mixerUnregisterChannel(ym2413->mixer, ym2413->handle);
     delete ym2413;
 }
