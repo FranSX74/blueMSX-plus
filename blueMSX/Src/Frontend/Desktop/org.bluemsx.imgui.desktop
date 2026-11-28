@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=blueMSX-ImGui
+GenericName=MSX emulator
+Comment=blueMSX+ MSX, ColecoVision and SVI emulator (Dear ImGui)
+Exec=bluemsx-imgui %f
+Icon=bluemsx
+Terminal=false
+Categories=Game;Emulator;
+StartupWMClass=org.bluemsx.imgui
