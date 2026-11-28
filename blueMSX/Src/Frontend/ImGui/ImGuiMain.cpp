@@ -11,6 +11,7 @@
 ** (at your option) any later version.
 ******************************************************************************
 */
+#include "ToolHost.h"
 #include "ImGuiApp.h"
 
 extern "C" {
@@ -466,6 +467,7 @@ int runModal(const std::function<int()>& draw)
     while (result == -2) {
         SDL_Event ev;
         while (SDL_PollEvent(&ev)) {
+            if (toolHostEvent(&ev)) continue;
             ImGui_ImplSDL3_ProcessEvent(&ev);
             handleCommonEvent(ev);
         }
@@ -478,6 +480,7 @@ int runModal(const std::function<int()>& draw)
         drawNotifications();
         result = draw();
         renderAndPresent();
+        toolHostFrame();
     }
     modalDepth--;
     /* The frame after a modal must not see the click that closed it. */
@@ -586,6 +589,12 @@ static void testRun()
         else if (st.cmd == "dialog") {
             openDialog((FrontendDialog)atoi(st.a.c_str()), atoi(st.b.c_str()));
         }
+        else if (st.cmd == "toolclick") {
+            toolHostTestClick((float)atof(st.a.c_str()), (float)atof(st.b.c_str()));
+        }
+        else if (st.cmd == "toolsnap") {
+            toolHostSnapshot(st.a.c_str());
+        }
         else if (st.cmd == "snap") {
             pendingSnap = st.a;
         }
@@ -628,6 +637,7 @@ static void frame()
     }
 
     renderAndPresent();
+    toolHostFrame();
     runDeferred();
 }
 
@@ -707,7 +717,7 @@ int main(int argc, char** argv)
                 SDL_WaitEventTimeout(NULL, 50);
             }
             while (SDL_PollEvent(&ev)) {
-                handleEvent(ev);
+                if (!toolHostEvent(&ev)) handleEvent(ev);
             }
             runDeferred();
             /* Agent Control: changes the debugger held off are done, a stopped server joined. */
@@ -736,6 +746,7 @@ int main(int argc, char** argv)
         }
     }
 
+    toolHostShutdown();
     closeDebugger();
     stopTraceLog();
     platformShutdown();

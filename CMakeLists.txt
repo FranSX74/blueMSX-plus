@@ -253,7 +253,7 @@ if(BLUEMSX_FRONTEND_SDL)
     bluemsx_frontend(bluemsx-sdl ${BMX}/Src/Frontend/Sdl/SdlMain.c)
 endif()
 
-if(BLUEMSX_FRONTEND_IMGUI)
+if(BLUEMSX_FRONTEND_IMGUI OR BLUEMSX_FRONTEND_QT)
     # Dear ImGui (MIT) as upstream ships it in Src/ThirdParty/imgui, v1.93.0-docking,
     # built with the same settings as the Windows build (imconfig_bluemsx.h), plus
     # the SDL3 and SDL_Renderer3 backends of the same tag next to the Win32 ones.
@@ -267,6 +267,21 @@ if(BLUEMSX_FRONTEND_IMGUI)
         "IMGUI_USER_CONFIG=\"${BMX}/Src/Win32/ImGui/imconfig_bluemsx.h\"")
     target_link_libraries(imgui PUBLIC SDL3::SDL3)
 
+
+    # Hesoten's ImGui tools (Detailed Mixer...), as Windows has them, in SDL
+    # windows of their own (Frontend/Common/ImGuiTools/ToolHost.cpp).
+    set(BMX_WIMGUI ${BMX}/Src/Win32/ImGui)
+    add_library(bluemsx-tools STATIC
+        ${BMX}/Src/Frontend/Common/ImGuiTools/ToolHost.cpp
+        ${BMX_WIMGUI}/ToolText.cpp ${BMX_WIMGUI}/ImGuiTheme.cpp
+        ${BMX_WIMGUI}/DetailedMixer/DetailedMixer.cpp)
+    target_include_directories(bluemsx-tools PUBLIC ${BMX}/Src/Frontend/Common/ImGuiTools
+        PRIVATE ${BMX_WIMGUI} ${BMX_WIMGUI}/DetailedMixer ${BMX}/Src/Platform)
+    target_link_libraries(bluemsx-tools PUBLIC imgui PRIVATE bluemsx-core)
+    target_compile_options(bluemsx-tools PRIVATE -Wall -Wno-unused-parameter -Wno-deprecated-enum-float-conversion)
+endif()
+
+if(BLUEMSX_FRONTEND_IMGUI)
     set(BMX_IMGUI ${BMX}/Src/Frontend/ImGui)
     bluemsx_frontend(bluemsx-imgui ${BMX_FRONTEND_COMMON}
         ${BMX_IMGUI}/ImGuiMain.cpp ${BMX_IMGUI}/ImGuiMenus.cpp ${BMX_IMGUI}/ImGuiDialogs.cpp
@@ -275,7 +290,7 @@ if(BLUEMSX_FRONTEND_IMGUI)
         ${BMX_IMGUI}/ImGuiTrainer.cpp ${BMX_IMGUI}/ImGuiTraceLog.cpp
         ${BMX_IMGUI}/ImGuiKeyEditor.cpp
         ${BMX_IMGUI}/ImGuiMachineEditor.cpp)
-    target_link_libraries(bluemsx-imgui PRIVATE imgui)
+    target_link_libraries(bluemsx-imgui PRIVATE imgui bluemsx-tools)
 endif()
 
 if(BLUEMSX_FRONTEND_QT)
@@ -290,7 +305,7 @@ if(BLUEMSX_FRONTEND_QT)
     set_target_properties(qbluemsx PROPERTIES AUTOMOC ON)
     # The core has a field named "slots": keep Qt keywords as Q_SLOTS, Q_EMIT...
     target_compile_definitions(qbluemsx PRIVATE QT_NO_KEYWORDS)
-    target_link_libraries(qbluemsx PRIVATE bluemsx-theme Qt6::Widgets Qt6::OpenGLWidgets)
+    target_link_libraries(qbluemsx PRIVATE bluemsx-theme bluemsx-tools Qt6::Widgets Qt6::OpenGLWidgets)
 endif()
 
 # ---- Data -------------------------------------------------------------------
