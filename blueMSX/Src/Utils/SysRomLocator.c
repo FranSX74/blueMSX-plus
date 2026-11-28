@@ -372,6 +372,74 @@ void sysRomRescan(void)
 
 /* ---- Resolution ----------------------------------------------------------- */
 
+/* A part of a bigger dump (<sha1>@<offset>+<size> in the table), written once
+** beside the cache file and found there from then on. A part that is the whole
+** file is the file itself. */
+static int extractPart(const IndexEntry* e, long offset, long size, char* out, int outSize)
+{
+    char dir[MAX_PATH_LEN];
+    char* slash;
+    FILE* f;
+    UInt8* data;
+    int ok = 0;
+
+    if (offset < 0 || size <= 0 || offset + size > e->size) return 0;
+    if (offset == 0 && size == e->size) {
+        snprintf(out, outSize, "%s", e->path);
+        return 1;
+    }
+    if (cacheFile[0] == 0) return 0;
+    snprintf(dir, sizeof(dir), "%s", cacheFile);
+    slash = strrchr(dir, '/');
+    if (slash == NULL) return 0;
+    snprintf(slash, sizeof(dir) - (slash - dir), "/sysromparts");
+    mkdir(dir, 0755);
+    snprintf(out, outSize, "%s/%s-%ld-%ld.rom", dir, e->sha1, offset, size);
+    if (fileExists(out)) return 1;
+
+    if ((f = fopen(e->path, "rb")) == NULL) return 0;
+    data = (UInt8*)malloc(size);
+    if (data != NULL && fseek(f, offset, SEEK_SET) == 0 && fread(data, 1, size, f) == (size_t)size) {
+        FILE* w = fopen(out, "wb");
+        ok = w != NULL && fwrite(data, 1, size, w) == (size_t)size;
+        if (w != NULL && fclose(w) != 0) ok = 0;
+        if (!ok) remove(out);
+    }
+    free(data);
+    fclose(f);
+    return ok;
+}
+
+/* The first value of the table line a hashed file of the index satisfies. */
+static int matchHashes(const char* hashes, char* out, int outSize)
+{
+    const char* p = hashes;
+    while (*p) {
+        char value[96];
+        size_t n = strcspn(p, "\t");
+        long offset = -1, size = -1;
+        char* at;
+        int i;
+        snprintf(value, sizeof(value), "%.*s", (int)(n < sizeof(value) ? n : sizeof(value) - 1), p);
+        p += n;
+        while (*p == '\t') p++;
+        if ((at = strchr(value, '@')) != NULL) {
+            if (sscanf(at + 1, "%ld+%ld", &offset, &size) != 2) continue;
+            *at = 0;
+        }
+        for (i = 0; i < fileIndexCount; i++) {
+            const IndexEntry* e = &fileIndex[i];
+            if (strcmp(e->sha1, value) != 0) continue;
+            if (at == NULL) {
+                snprintf(out, outSize, "%s", e->path);
+                return 1;
+            }
+            if (extractPart(e, offset, size, out, outSize)) return 1;
+        }
+    }
+    return 0;
+}
+
 static int findInSearchDirs(const char* relPath, char* out, int outSize)
 {
     const char* hashes;
@@ -384,20 +452,10 @@ static int findInSearchDirs(const char* relPath, char* out, int outSize)
 
     hashes = hashesFor(relPath);
     if (hashes != NULL) {
-        for (i = 0; i < fileIndexCount; i++) {
-            if (fileIndex[i].sha1[0] && strstr(hashes, fileIndex[i].sha1)) {
-                snprintf(out, outSize, "%s", fileIndex[i].path);
-                return 1;
-            }
-        }
+        if (matchHashes(hashes, out, outSize)) return 1;
         if (!fileIndexHashed) {
             hashAll();
-            for (i = 0; i < fileIndexCount; i++) {
-                if (fileIndex[i].sha1[0] && strstr(hashes, fileIndex[i].sha1)) {
-                    snprintf(out, outSize, "%s", fileIndex[i].path);
-                    return 1;
-                }
-            }
+            if (matchHashes(hashes, out, outSize)) return 1;
         }
     }
 

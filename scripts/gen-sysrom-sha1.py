@@ -11,6 +11,9 @@ Usage: gen-sysrom-sha1.py <openMSX share/machines dir> [output file]
 
 Output: one line per ROM, tab separated:
     <path below Machines/>	<sha1>[	<sha1> ...]
+A value <sha1>@<offset>+<size> (decimal) names a part of a bigger dump: an
+openMSX <window> into an EPROM image, or the blocks a turboR takes from its
+Panasonic firmware ROM.
 Only SHA1 values are taken from openMSX (no ROM data), so the table is
 plain metadata.
 """
@@ -59,13 +62,33 @@ def parse_int(text):
     return int(text, 16) if text.lower().startswith("0x") else int(text)
 
 
+def rom_values(rom, firmware):
+    """The table values of one <rom>: its SHA1s, as parts when it is a window or blocks."""
+    sha1s = [s.text.strip().lower() for s in rom.findall("sha1") if s.text]
+    window = rom.find("window")
+    first, last = rom.find("firstblock"), rom.find("lastblock")
+    if window is not None:
+        part = "@%d+%d" % (parse_int(window.get("base")), parse_int(window.get("size")))
+    elif first is not None and last is not None:
+        fb, lb = parse_int(first.text), parse_int(last.text)
+        part = "@%d+%d" % (fb * 0x2000, (lb - fb + 1) * 0x2000)
+        if not sha1s:
+            sha1s = firmware
+    else:
+        part = ""
+    return [h + part for h in sha1s]
+
+
 def openmsx_roms(path):
-    """Yield (ps, ss, base, size, tag_or_id, [sha1...]) for every ROM in an openMSX machine."""
+    """Yield (ps, ss, base, size, tag_or_id, [value...]) for every ROM in an openMSX machine."""
     try:
         root = ET.parse(path).getroot()
     except ET.ParseError:
         return []
     out = []
+    # A turboR's ROMs are blocks of its one Panasonic firmware image.
+    firmware = [s.text.strip().lower() for p in root.iter("PanasonicRom")
+                for s in p.iter("sha1") if s.text]
 
     def walk(elem, ps, ss):
         for child in elem:
@@ -75,9 +98,11 @@ def openmsx_roms(path):
                 nps, nss = child.get("slot"), "0"
             elif tag == "secondary":
                 nss = child.get("slot")
-            rom = child.find("rom")
-            if rom is not None and tag not in ("primary", "secondary"):
-                sha1s = [s.text.strip().lower() for s in rom.findall("sha1") if s.text]
+            roms = child.findall("rom")
+            if roms and tag not in ("primary", "secondary", "PanasonicRom"):
+                values = [v for r in roms for v in rom_values(r, firmware)]
+                # Whole files first: a part is the last resort.
+                sha1s = [v for v in values if "@" not in v] + [v for v in values if "@" in v]
                 mem = child.find("mem")
                 base = parse_int(mem.get("base")) if mem is not None else None
                 size = parse_int(mem.get("size")) if mem is not None else None
@@ -104,9 +129,10 @@ def blue_slots(config):
             if not in_slots:
                 continue
             m = SLOT_LINE.match(s)
-            if m and m.group(6).lower().startswith("machines/"):
+            rel = m.group(6).replace("\\", "/") if m else ""
+            if rel.lower().startswith("machines/"):
                 ps, ss, page, pages = (int(m.group(i)) for i in range(1, 5))
-                entries.append((ps, ss, page, pages, m.group(6)[len("machines/"):].replace("\\", "/")))
+                entries.append((ps, ss, page, pages, rel[len("machines/"):]))
     return entries
 
 
@@ -115,9 +141,11 @@ def pick(entry, roms):
     fname = os.path.basename(rel).lower()
     if pages == 0:
         # Not memory mapped (kanji font, etc.): match by keyword
-        for key in ("kanji", "font", "jisyo", "sram"):
+        for key, rkey in (("kanji", "kanji"), ("kfn", "kanji"), ("font", "font"), ("jisyo", "jisyo"),
+                          ("sram", "sram")):
             if key in fname:
-                cands = [r for r in roms if key in r[4]]
+                # A device outside the slots (the kanji font) before a ROM in one.
+                cands = sorted((r for r in roms if rkey in r[4]), key=lambda r: r[0] is not None)
                 if cands:
                     return cands[0]
         return None
