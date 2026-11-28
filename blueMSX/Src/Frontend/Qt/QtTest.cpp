@@ -18,6 +18,8 @@
 **                  (F10, Ctrl+B... as QKeySequence spells it) or titled SEQ
 **   focus NAME     give the keyboard focus to the widget named NAME
 **   tab TEXT       show the tab titled TEXT (tab widgets, tabbed docks)
+**   button TEXT    click the visible button or radio button titled TEXT
+**   edit N TEXT    set the text of the Nth visible line edit (from 0)
 **   snap FILE      save the active window (dialog, popup or main) as an image
 **   snapgl FILE    save what the emulated screen widget shows
 **   render CAP MP4 render a replay to video (Create video clip, no file dialogs)
@@ -42,6 +44,8 @@
 #include <QMouseEvent>
 #include <QTabBar>
 #include <QTimer>
+#include <QLineEdit>
+#include <QAbstractButton>
 
 #include <SDL3/SDL.h>
 #include <cstdio>
@@ -190,6 +194,29 @@ static void run(const Step& st)
             }
         }
         if (!found) fprintf(stderr, "test: no action for %s\n", st.arg.toUtf8().constData());
+    }
+    else if (st.cmd == "button") {
+        /* A visible button or radio button of the active window, by its text. */
+        bool found = false;
+        for (QAbstractButton* b : activeWindow()->findChildren<QAbstractButton*>()) {
+            if (b->isVisible() && b->text().remove('&').trimmed() == st.arg) {
+                if (b->isEnabled()) QTimer::singleShot(0, b, &QAbstractButton::click);   /* may open a modal dialog */
+                else fprintf(stderr, "test: %s is disabled\n", st.arg.toUtf8().constData());
+                found = true;
+                break;
+            }
+        }
+        if (!found) fprintf(stderr, "test: no button %s\n", st.arg.toUtf8().constData());
+    }
+    else if (st.cmd == "edit") {
+        /* "edit N TEXT": the Nth visible line edit of the active window. */
+        int n = st.arg.section(' ', 0, 0).toInt();
+        int seen = 0;
+        for (QLineEdit* e : activeWindow()->findChildren<QLineEdit*>()) {
+            if (!e->isVisible() || seen++ != n) continue;
+            e->setText(st.arg.section(' ', 1));
+            break;
+        }
     }
     else if (st.cmd == "focus") {
         QWidget* w = activeWindow()->findChild<QWidget*>(st.arg);
