@@ -120,6 +120,13 @@ int  platformMidiListPorts(int output, PlatformMidiPort* ports, int max);
 void platformMidiSetMt32ToGm(int enable);
 void platformMidiSetChannelFilter(int channel);     /* 0 all, 1..16 */
 
+/* ---- Printer (PlatformPrinter.c) ------------------------------------------ */
+
+/* CUPS queues for ports.Lpt.name (type P_LPT_HOST); an empty name saves the
+** pages as PNG in the Printer folder. Returns how many exist (may exceed
+** `max`); 0 without CUPS. Runs lpstat: call it from the UI, not per frame. */
+int  platformPrinterListQueues(char names[][256], int max);
+
 /* ---- Input --------------------------------------------------------------- */
 
 /* Keys are USB HID usage codes, the numbering of SDL_Scancode. */

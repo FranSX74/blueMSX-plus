@@ -12,6 +12,7 @@
 */
 #include "ImGuiApp.h"
 #include "FrontendMidi.h"
+#include "FrontendPrinter.h"
 
 extern "C" {
 #include "PlatformShortcuts.h"
@@ -270,11 +271,28 @@ static void midiCombo(const char* id, int* type, char* name, char* desc, bool ou
     ImGui::EndCombo();
 }
 
+/* The printer port selector (FrontendPrinter.h). CUPS is asked for its
+** queues when the list opens, not every frame. */
+static void lptCombo(Properties* p)
+{
+    static std::vector<std::string> queues;
+    std::string preview = lptCurrentLabel(p->ports.Lpt.type, p->ports.Lpt.name);
+    if (!ImGui::BeginCombo(langPropPortsLptText(), preview.c_str())) return;
+    if (ImGui::IsWindowAppearing()) queues = lptQueues();
+    int selected;
+    std::vector<LptChoice> list = lptChoices(queues, p->ports.Lpt.type, p->ports.Lpt.name, &selected);
+    for (int i = 0; i < (int)list.size(); i++) {
+        ImGui::PushID(i);
+        if (ImGui::Selectable(list[i].label.c_str(), i == selected)) lptSelect(list[i], p);
+        ImGui::PopID();
+    }
+    ImGui::EndCombo();
+}
+
 static void pagePorts(Properties* p)
 {
     heading(langPropPortsLptGB());
-    const char* lpt[] = { langPropPortsNone(), langPropPortsSimplCovox(), langPropPortsFile() };
-    combo(langPropPortsLptText(), &p->ports.Lpt.type, lpt, 3);
+    lptCombo(p);
     if (p->ports.Lpt.type == P_LPT_FILE) {
         ImGui::InputText("##lptfile", p->ports.Lpt.fileName, sizeof(p->ports.Lpt.fileName),
                          ImGuiInputTextFlags_EnterReturnsTrue);
@@ -296,8 +314,14 @@ static void pagePorts(Properties* p)
             });
         }
     }
-    const char* emu[] = { "Raw", "MSX printer", "SVI printer", "Epson FX-80" };
-    combo(langPropPortsEmulateMsxPrn(), &p->ports.Lpt.emulation, emu, 4);
+    if (p->ports.Lpt.type == P_LPT_HOST) {
+        const char* emu[] = { "Raw", "MSX printer", "SVI printer", "Epson FX-80" };
+        combo(langPropPortsEmulateMsxPrn(), &p->ports.Lpt.emulation, emu, 4);
+        if (p->ports.Lpt.emulation == P_LPT_RAW) {
+            ImGui::InputTextWithHint(lptDeviceLabel(), "/dev/usb/lp0", p->ports.Lpt.portName,
+                                     sizeof(p->ports.Lpt.portName));
+        }
+    }
 
     heading(langPropPortsComGB());
     const char* com[] = { langPropPortsNone(), langPropPortsComFile() };

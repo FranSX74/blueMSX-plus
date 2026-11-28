@@ -14,6 +14,7 @@
 */
 #include "QtApp.h"
 #include "FrontendMidi.h"
+#include "FrontendPrinter.h"
 
 extern "C" {
 #include "PlatformShortcuts.h"
@@ -488,14 +489,35 @@ static void midiCombo(Page* page, int* type, char* name, char* desc, bool output
     });
 }
 
+/* CUPS is asked for its queues when the page is made, not on every sync. */
+static void lptCombo(Page* page, Properties* p)
+{
+    auto* box = new QComboBox;
+    auto queues = std::make_shared<std::vector<std::string>>(lptQueues());
+    auto choices = std::make_shared<std::vector<LptChoice>>();
+    page->form->addRow(u8(langPropPortsLptText()), box);
+    QObject::connect(box, &QComboBox::activated, [choices](int i) {
+        if (i < 0 || i >= (int)choices->size()) return;
+        LptChoice c = (*choices)[i];
+        change([&](Properties* q) { lptSelect(c, q); });
+    });
+    page->onSync([box, queues, choices, p]() {
+        int selected;
+        *choices = lptChoices(*queues, p->ports.Lpt.type, p->ports.Lpt.name, &selected);
+        QSignalBlocker b(box);
+        box->clear();
+        for (const LptChoice& c : *choices) box->addItem(u8(c.label.c_str()));
+        box->setCurrentIndex(selected);
+    });
+}
+
 static QWidget* pagePorts(std::vector<std::function<void()>>* syncs)
 {
     Properties* p = platformGetProperties();
     auto* page = new Page(syncs);
 
     page->group(langPropPortsLptGB());
-    page->combo(langPropPortsLptText(), &p->ports.Lpt.type,
-                { u8(langPropPortsNone()), u8(langPropPortsSimplCovox()), u8(langPropPortsFile()) });
+    lptCombo(page, p);
     page->text(langPropPortsFile(), p->ports.Lpt.fileName, sizeof(p->ports.Lpt.fileName),
                [p]() { return p->ports.Lpt.type == P_LPT_FILE; });
     QPushButton* browse = page->button("...", []() {
@@ -511,7 +533,10 @@ static QWidget* pagePorts(std::vector<std::function<void()>>* syncs)
     });
     page->onSync([browse, p]() { browse->setVisible(p->ports.Lpt.type == P_LPT_FILE); });
     page->combo(langPropPortsEmulateMsxPrn(), &p->ports.Lpt.emulation,
-                { "Raw", "MSX printer", "SVI printer", "Epson FX-80" });
+                { "Raw", "MSX printer", "SVI printer", "Epson FX-80" },
+                [p]() { return p->ports.Lpt.type == P_LPT_HOST; });
+    page->text(lptDeviceLabel(), p->ports.Lpt.portName, sizeof(p->ports.Lpt.portName),
+               [p]() { return p->ports.Lpt.type == P_LPT_HOST && p->ports.Lpt.emulation == P_LPT_RAW; });
 
     page->group(langPropPortsComGB());
     page->combo(langPropPortsCom1Text(), &p->ports.Com.type, { u8(langPropPortsNone()), u8(langPropPortsComFile()) });
