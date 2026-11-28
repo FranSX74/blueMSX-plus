@@ -223,7 +223,10 @@ enum  {
     ** this repository gave it, since their cartridge history and save
     ** states already store 207. */
     ROM_Y8960       = 207,           /* Y8960 cartridge */
-    ROM_MAXROMID    = 207
+    /* Only in the Linux/FreeBSD fork: a number far from the ones upstream
+    ** hands out next. */
+    ROM_UNAPINET    = 240,           /* UnapiNet TCP/IP bridge (openMSX) */
+    ROM_MAXROMID    = 240
 };
 
 typedef struct MediaType MediaType;

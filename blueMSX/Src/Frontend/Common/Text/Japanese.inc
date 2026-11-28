@@ -177,3 +177,4 @@
 { "Saved %s: %d notes, %d drum hits, %.0f seconds", "%s を保存しました: 音符 %d、打楽器 %d、%.0f 秒" },
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC は %s)" },
 { "Could not write %s", "%s を書き込めませんでした" },
+{ "UnapiNet (host network)", "UnapiNet (ホストのネットワーク)" },

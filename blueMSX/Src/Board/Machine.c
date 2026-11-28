@@ -150,6 +150,7 @@
 #include "romMapperNettouYakyuu.h"
 #include "romMapperNet.h"
 #include "romMapperJoyrexPsg.h"
+#include "romMapperUnapiNet.h"
 #include "romMapperMakoto.h"
 #include "romMapperOpcodePsg.h"
 #include "romMapperArc.h"
@@ -1280,6 +1281,7 @@ int machineInitialize(Machine* machine, UInt8** mainRam, UInt32* mainRamSize, UI
         switch (machine->slotInfo[i].romType) {
         case ROM_MSXAUDIODEV:
         case ROM_JOYREXPSG:
+        case ROM_UNAPINET:
         case ROM_OPCODEPSG:
         case ROM_TURBORPCM:
         case ROM_MOONSOUND:
@@ -1427,6 +1429,11 @@ int machineInitialize(Machine* machine, UInt8** mainRam, UInt32* mainRamSize, UI
 
         if (machine->slotInfo[i].romType == ROM_JOYREXPSG) {
             success &= romMapperJoyrexPsgCreate(-1, 0);
+            continue;
+        }
+
+        if (machine->slotInfo[i].romType == ROM_UNAPINET) {
+            success &= romMapperUnapiNetCreate(-1, 0);
             continue;
         }
 

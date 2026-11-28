@@ -177,3 +177,4 @@
 { "Saved %s: %d notes, %d drum hits, %.0f seconds", "已保存 %s: %d 个音符, %d 个打击乐, %.0f 秒" },
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC 在 %s)" },
 { "Could not write %s", "无法写入 %s" },
+{ "UnapiNet (host network)", "UnapiNet (主机网络)" },

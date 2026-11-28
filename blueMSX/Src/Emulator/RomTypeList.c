@@ -204,6 +204,7 @@ static const RomTypeCart cartList[] = {
 
     { ROM_FMPAC,                 CARTNAME_FMPAC,              ROMCAT_SOUND,      0 },
     { ROM_JOYREXPSG,             CARTNAME_JOYREXPSG,          ROMCAT_SOUND,      0 },
+    { ROM_UNAPINET,              CARTNAME_UNAPINET,           ROMCAT_NETWORK,    0 },
     { ROM_MAKOTO,                CARTNAME_MAKOTO,             ROMCAT_SOUND,      0 },
     { ROM_MOONSOUND,             CARTNAME_MOONSOUND,          ROMCAT_SOUND,      0 },
     { ROM_MSXAUDIO,              CARTNAME_MSXAUDIO,           ROMCAT_SOUND,      0 },

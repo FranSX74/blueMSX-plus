@@ -89,6 +89,13 @@ endforeach()
 # Our own, not in the VS project: MIDI capture of the sound chips.
 list(APPEND BMX_CORE_SOURCES ${BMX}/Src/SoundChips/MidiRecorder.cpp
     ${BMX}/Src/SoundChips/MidiConvert/MidiConvert.cc)
+# And UnapiNet, openMSX's MSX-UNAPI TCP/IP bridge, as a special cartridge. Its
+# openMSX sources are kept unchanged: compat/ stands in for the openMSX
+# headers they include, for them alone, and they are C++23 (<expected>).
+set(BMX_UNAPINET ${BMX}/Src/IoDevice/UnapiNet)
+list(APPEND BMX_CORE_SOURCES ${BMX_UNAPINET}/UnapiNet.cc ${BMX_UNAPINET}/romMapperUnapiNet.cpp)
+set_source_files_properties(${BMX_UNAPINET}/UnapiNet.cc ${BMX_UNAPINET}/romMapperUnapiNet.cpp
+    PROPERTIES INCLUDE_DIRECTORIES ${BMX_UNAPINET}/compat COMPILE_OPTIONS -std=c++23)
 list(REMOVE_DUPLICATES BMX_CORE_SOURCES)
 list(LENGTH BMX_CORE_SOURCES _n)
 message(STATUS "blueMSX+ core: ${_n} source files")
@@ -97,7 +104,7 @@ set(BMX_CORE_INCLUDES)
 foreach(_d Arch Bios Board BuildInfo Common Control Debugger Emulator Input IoDevice Language
            Media Memory Resources SoundChips SoundChips/Emu2413 SoundChips/Emu8950
            SoundChips/NukedOPLL SoundChips/OpenMsxY8950Latest Theme TinyXML Unzip Utils
-           VideoChips VideoRender Z80)
+           VideoChips VideoRender Z80 IoDevice/UnapiNet)
     list(APPEND BMX_CORE_INCLUDES ${BMX}/Src/${_d})
 endforeach()
 

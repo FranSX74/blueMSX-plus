@@ -153,6 +153,7 @@ static void menuCartSpecial(MenuBuilder& b, int slot)
     };
     const SpecialCart hbi55[] = { { langMenuCartHBI55(), CARTNAME_SONYHBI55, ROM_SONYHBI55 } };
     const SpecialCart nms1210[] = { { "Philips NMS1210 Serial Interface", CARTNAME_NMS1210, ROM_NMS1210 } };
+    const SpecialCart unapiNet[] = { { tx("UnapiNet (host network)"), CARTNAME_UNAPINET, ROM_UNAPINET } };
     const SpecialCart gouda[] = { { langMenuCartGoudaSCSI(), CARTNAME_GOUDASCSI, ROM_GOUDASCSI } };
 
     specialItems(b, slot, sound, N(sound));
@@ -172,6 +173,7 @@ static void menuCartSpecial(MenuBuilder& b, int slot)
     specialItems(b, slot, hbi55, N(hbi55));
     b.separator();
     specialItems(b, slot, nms1210, N(nms1210));
+    specialItems(b, slot, unapiNet, N(unapiNet));
     b.separator();
     specialSub(b, langMenuCartExternalRam(), slot, extRam, N(extRam));
     b.separator();

@@ -809,6 +809,7 @@ extern "C" const char* romTypeToString(RomType romType)
     case ROM_MSXPRN:      return langRomTypeMsxPrinter();
     case ROM_TURBORPCM:   return langRomTypeTurborPcm();
     case ROM_JOYREXPSG:   return "Joyrex PSG";
+    case ROM_UNAPINET:    return "UnapiNet TCP/IP";
     case ROM_MAKOTO:      return "Makoto";
     case ROM_OPCODEPSG:   return "Opcode PSG";
     case ROM_GAMEREADER:  return langRomTypeGameReader();
@@ -998,6 +999,7 @@ extern "C" const char* romTypeToShortString(RomType romType)
     case ROM_MSXPRN:      return "MSXPRN";
     case ROM_TURBORPCM:   return "TURBOR PCM";
     case ROM_JOYREXPSG:   return "JOYREX PSG";
+    case ROM_UNAPINET:    return "UNAPINET";
     case ROM_MAKOTO:      return "MAKOTO";
     case ROM_OPCODEPSG:   return "OPCODE PSG";
     case ROM_OPCODEBIOS:  return "OPCODE BIOS";

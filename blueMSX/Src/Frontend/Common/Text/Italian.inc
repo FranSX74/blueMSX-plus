@@ -177,3 +177,4 @@
 { "Saved %s: %d notes, %d drum hits, %.0f seconds", "Salvato %s: %d note, %d colpi di percussione, %.0f secondi" },
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC in %s)" },
 { "Could not write %s", "Impossibile scrivere %s" },
+{ "UnapiNet (host network)", "UnapiNet (rete dell'host)" },
