@@ -644,6 +644,7 @@ static void menuTools(MenuBuilder& b)
     item(b, langMenuToolsMixer(), SC_TOOL_MIXER, []() { actionToolsShowMixer(); });
     item(b, langMenuToolsLoadMemory(), NO_SC, []() { platformShowLoadMemory(); });
     item(b, langMenuToolsTrainer(), SC_TOOL_TRAINER, []() { actionToolsShowTrainer(); });
+    item(b, langMenuToolsTraceLogger(), NO_SC, []() { platformShowTraceLogger(); });
     if (b.beginMenu(langMenuToolsAgentControl())) {
         int level = platformAgentControlLevel();
         b.item(langMenuAgentOff(), -1, true, level == CTRL_GATE_OFF,

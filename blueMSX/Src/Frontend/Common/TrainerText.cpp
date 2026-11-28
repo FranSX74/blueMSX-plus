@@ -12,6 +12,11 @@
 ** (at your option) any later version.
 ******************************************************************************
 */
+#include <stdlib.h>
+
+/* In a namespace of its own: the Trace Logger's texts have a class Language too. */
+namespace trainerlang {
+
 #define TOOL_INTERFACE_H
 typedef enum {
     LID_ENGLISH = 0, LID_SWEDISH = 1, LID_JAPANESE = 2, LID_PORTUGUESE = 3, LID_FRENCH = 4,
@@ -21,6 +26,11 @@ typedef enum {
 } LanguageId;
 
 #include "../../../Sdk/Plugins/Trainer/Language.cpp"
+
+}
+
+using trainerlang::Language;
+using trainerlang::LanguageId;
 
 #include "TrainerCore.h"
 

@@ -82,6 +82,12 @@ bool debuggerWantsKeys();
 void openTrainer();
 void drawTrainer();
 
+/* ---- ImGuiTraceLog.cpp ---- */
+void startTraceLog();
+void stopTraceLog();
+void openTraceLog();
+void drawTraceLog();
+
 /* From any thread: have the window draw a frame soon. */
 void wakeUp();
 
