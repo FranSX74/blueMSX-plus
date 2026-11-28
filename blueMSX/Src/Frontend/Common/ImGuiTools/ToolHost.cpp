@@ -18,6 +18,7 @@
 #include "ImGuiTheme.h"
 #include "DetailedMixer.h"
 #include "ControlDeck.h"
+#include "VdpViewer.h"
 #include "ToolHostInternal.h"
 
 #include "imgui.h"
@@ -757,6 +758,11 @@ extern "C" void toolHostShowDetailedMixer(void)
     detailedMixerShow();
 }
 
+extern "C" void toolHostShowVdpViewer(void)
+{
+    vdpViewerShow();
+}
+
 extern "C" void toolHostSnapshot(const char* path)
 {
     snprintf(pendingSnap, sizeof(pendingSnap), "%s", path);
@@ -792,4 +798,9 @@ extern "C" void toolHostTestClick(float x, float y)
 extern "C" void toolHostSetMainWindow(SDL_Window* window)
 {
     mainWindow = window;
+}
+
+SDL_Renderer* toolHostRenderer(ImGuiToolWindow* w)
+{
+    return w ? w->renderer : NULL;
 }

@@ -60,8 +60,14 @@ private:
     ImGuiDynamicTexture(const ImGuiDynamicTexture&) = delete;
     ImGuiDynamicTexture& operator=(const ImGuiDynamicTexture&) = delete;
 
+#ifdef _WIN32
     ID3D11Texture2D*          tex = nullptr;
     ID3D11ShaderResourceView* srv = nullptr;
+#else
+    /* Frontend/Common/ImGuiTools: a texture of the renderer of the window that drew it. */
+    struct SDL_Texture*       tex = nullptr;
+    struct SDL_Renderer*      owner = nullptr;
+#endif
     int                       w = 0;
     int                       h = 0;
     unsigned                  generation = 0;

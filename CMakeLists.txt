@@ -271,15 +271,19 @@ if(BLUEMSX_FRONTEND_IMGUI OR BLUEMSX_FRONTEND_QT)
     # Hesoten's ImGui tools (Detailed Mixer...), as Windows has them, in SDL
     # windows of their own (Frontend/Common/ImGuiTools/ToolHost.cpp).
     set(BMX_WIMGUI ${BMX}/Src/Win32/ImGui)
+    file(GLOB _vdpviewer_sources ${BMX}/Src/Win32/ImGui/VdpViewer/*.cpp)
     add_library(bluemsx-tools STATIC
         ${BMX}/Src/Frontend/Common/ImGuiTools/ToolHost.cpp
         ${BMX_WIMGUI}/ToolText.cpp ${BMX_WIMGUI}/ImGuiTheme.cpp
         ${BMX}/Src/Frontend/Common/ImGuiTools/DeckPlatform.cpp
         ${BMX_WIMGUI}/ImGuiWidgets.cpp
         ${BMX_WIMGUI}/DetailedMixer/DetailedMixer.cpp
-        ${BMX_WIMGUI}/ControlDeck/ControlDeck.cpp)
+        ${BMX_WIMGUI}/ControlDeck/ControlDeck.cpp
+        ${BMX}/Src/Frontend/Common/ImGuiTools/ImGuiTextureSdl.cpp
+        ${BMX_WIMGUI}/LiveFeed.cpp
+        ${_vdpviewer_sources})
     target_include_directories(bluemsx-tools PUBLIC ${BMX}/Src/Frontend/Common/ImGuiTools
-        PRIVATE ${BMX_WIMGUI} ${BMX_WIMGUI}/DetailedMixer ${BMX_WIMGUI}/ControlDeck ${BMX}/Src/Platform)
+        PRIVATE ${BMX}/Src/Frontend/Common/ImGuiTools/compat ${BMX_WIMGUI} ${BMX_WIMGUI}/DetailedMixer ${BMX_WIMGUI}/ControlDeck ${BMX_WIMGUI}/VdpViewer ${BMX}/Src/Platform)
     target_link_libraries(bluemsx-tools PUBLIC imgui PRIVATE bluemsx-core)
     target_compile_options(bluemsx-tools PRIVATE -Wall -Wno-unused-parameter -Wno-deprecated-enum-float-conversion)
 endif()

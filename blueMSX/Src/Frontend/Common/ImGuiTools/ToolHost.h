@@ -43,6 +43,7 @@ void toolHostSetModalQuery(int (*query)(void));
 
 /* The tools, as the Windows menu opens them. */
 void toolHostShowDetailedMixer(void);
+void toolHostShowVdpViewer(void);
 void toolHostToggleControlDeck(void);
 int  toolHostControlDeckOpen(void);
 
