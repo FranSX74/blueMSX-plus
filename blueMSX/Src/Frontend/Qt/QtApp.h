@@ -176,6 +176,7 @@ int  askQuestion(FrontendMessageKind kind, const char* title, const char* text,
                  const char* const* buttons, int count, int defaultIndex, int cancelIndex);
 void openDialog(FrontendDialog dialog, int arg);
 void openDebugger();
+void openTrainer();     /* QtTrainer.cpp */
 /* Agent Control (QtAgent.cpp). */
 void openAgentActivity();
 void agentActivityChanged();

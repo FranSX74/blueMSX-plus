@@ -606,6 +606,7 @@ void platformDisplayDone(void)
 
 int archUpdateEmuDisplay(int synchronous)
 {
+    platformTrainerFrame();
     /* A replay rendering to video takes the frames itself. */
     if (platformReplayRendering()) {
         return 1;
