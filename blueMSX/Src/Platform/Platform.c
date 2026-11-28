@@ -400,8 +400,12 @@ void platformApplyProperties(const Properties* old)
         if (running) emulatorResume();
     }
     if (p->ports.Com.type != old->ports.Com.type ||
-        strcmp(p->ports.Com.fileName, old->ports.Com.fileName) != 0) {
+        strcmp(p->ports.Com.fileName, old->ports.Com.fileName) != 0 ||
+        (p->ports.Com.type == P_COM_HOST && strcmp(p->ports.Com.portName, old->ports.Com.portName) != 0)) {
+        int running = emulatorGetState() == EMU_RUNNING;
+        if (running) emulatorSuspend();
         uartIoSetType(p->ports.Com.type, p->ports.Com.fileName);
+        if (running) emulatorResume();
     }
     /* Reopening a MIDI device under the emulator thread would free the
     ** handle it is transmitting through: pause around the change. */

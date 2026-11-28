@@ -123,7 +123,7 @@ static void writeIo(RomMapperSvi328Rs232* rs232, UInt16 ioPort, UInt8 value)
     i8250Write(rs232->i8250, ioPort - rs232->baseAddress, value);
 }  
 
-static int romMapperSvi328Rs232TransmitCallback(UInt8 value)
+static int romMapperSvi328Rs232TransmitCallback(void* ref, UInt8 value)
 {
     if (rs232->serialLink) {
         archUartTransmit(value);
@@ -162,7 +162,7 @@ int romMapperSvi328Rs232Create(Svi328UartConnector connector)
     rs232->debugHandle = debugDeviceRegister(DBGTYPE_BIOS, langDbgDevRs232(), &dbgCallbacks, rs232);
 
     rs232->i8250 = NULL;
-    rs232->i8250 = i8250Create(3072000, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, rs232);
+    rs232->i8250 = i8250Create(3072000, romMapperSvi328Rs232TransmitCallback, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, rs232);
 
     rs232->serialLink = archUartCreate(romMapperSvi328Rs232ReceiveCallback);
 

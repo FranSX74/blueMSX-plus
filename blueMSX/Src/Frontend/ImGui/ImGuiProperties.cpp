@@ -12,7 +12,7 @@
 */
 #include "ImGuiApp.h"
 #include "FrontendMidi.h"
-#include "FrontendPrinter.h"
+#include "FrontendPorts.h"
 
 extern "C" {
 #include "PlatformShortcuts.h"
@@ -271,7 +271,7 @@ static void midiCombo(const char* id, int* type, char* name, char* desc, bool ou
     ImGui::EndCombo();
 }
 
-/* The printer port selector (FrontendPrinter.h). CUPS is asked for its
+/* The printer port selector (FrontendPorts.h). CUPS is asked for its
 ** queues when the list opens, not every frame. */
 static void lptCombo(Properties* p)
 {
@@ -284,6 +284,22 @@ static void lptCombo(Properties* p)
     for (int i = 0; i < (int)list.size(); i++) {
         ImGui::PushID(i);
         if (ImGui::Selectable(list[i].label.c_str(), i == selected)) lptSelect(list[i], p);
+        ImGui::PopID();
+    }
+    ImGui::EndCombo();
+}
+
+static void comCombo(Properties* p)
+{
+    static std::vector<std::string> ports;
+    std::string preview = comCurrentLabel(p->ports.Com.type, p->ports.Com.portName);
+    if (!ImGui::BeginCombo(langPropPortsCom1Text(), preview.c_str())) return;
+    if (ImGui::IsWindowAppearing()) ports = comPorts();
+    int selected;
+    std::vector<ComChoice> list = comChoices(ports, p->ports.Com.type, p->ports.Com.portName, &selected);
+    for (int i = 0; i < (int)list.size(); i++) {
+        ImGui::PushID(i);
+        if (ImGui::Selectable(list[i].label.c_str(), i == selected)) comSelect(list[i], p);
         ImGui::PopID();
     }
     ImGui::EndCombo();
@@ -324,8 +340,7 @@ static void pagePorts(Properties* p)
     }
 
     heading(langPropPortsComGB());
-    const char* com[] = { langPropPortsNone(), langPropPortsComFile() };
-    combo(langPropPortsCom1Text(), &p->ports.Com.type, com, 2);
+    comCombo(p);
     if (p->ports.Com.type == P_COM_FILE) {
         ImGui::InputText("##comfile", p->ports.Com.fileName, sizeof(p->ports.Com.fileName));
     }
