@@ -30,10 +30,14 @@
 #include "ControlDeck.h"
 #include "ToolText.h"
 extern "C" {
+#ifdef _WIN32
 #include "../../Win32Common.h"
 #include "../../Win32Menu.h"
 #include "../../Win32ShortcutsConfig.h"
 #include "Utf8Conv.h"
+#else
+#include "DeckPlatform.h"
+#endif
 #include "ArchMenu.h"
 #include "Actions.h"
 #include "Emulator.h"

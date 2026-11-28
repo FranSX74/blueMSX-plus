@@ -53,7 +53,8 @@ typedef enum {
     FRONTEND_DIALOG_AGENT_ACTIVITY,  /* Tools > Agent Control > Agent Activity */
     FRONTEND_DIALOG_LOAD_MEMORY,     /* Tools > Load Memory */
     FRONTEND_DIALOG_TRACE_LOGGER,    /* Tools > Trace Logger */
-    FRONTEND_DIALOG_DETAILED_MIXER   /* Tools > Mixer (detailed) */
+    FRONTEND_DIALOG_DETAILED_MIXER,  /* Tools > Mixer (detailed) */
+    FRONTEND_DIALOG_CONTROL_DECK     /* Tools > Control Deck (opens or closes it) */
 } FrontendDialog;
 
 typedef enum {

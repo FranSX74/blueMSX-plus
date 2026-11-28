@@ -646,6 +646,7 @@ static void menuTools(MenuBuilder& b)
     item(b, langMenuToolsShortcuts(), SC_TOOL_SHORTCUT_EDITOR, []() { actionToolsShowShorcutEditor(); });
     item(b, langMenuToolsMixer(), SC_TOOL_MIXER, []() { actionToolsShowMixer(); });
     item(b, langMenuToolsMixerDetailed(), NO_SC, []() { toolHostShowDetailedMixer(); });
+    b.item(langMenuToolsControlDeck(), NO_SC, true, toolHostControlDeckOpen() ? 1 : 0, []() { toolHostToggleControlDeck(); });
     item(b, langMenuToolsLoadMemory(), NO_SC, []() { platformShowLoadMemory(); });
     item(b, langMenuToolsTrainer(), SC_TOOL_TRAINER, []() { actionToolsShowTrainer(); });
     item(b, langMenuToolsTraceLogger(), NO_SC, []() { platformShowTraceLogger(); });

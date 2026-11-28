@@ -27,6 +27,8 @@ int  toolHostEvent(const SDL_Event* ev);
 /* Draws the open tool windows, at most at 60 frames a second. */
 void toolHostFrame(void);
 int  toolHostAnyOpen(void);
+/* The frontend's own SDL window, parent of the tool windows. */
+void toolHostSetMainWindow(SDL_Window* window);
 /* At exit: the windows close and their places are kept in the properties. */
 void toolHostShutdown(void);
 /* The next frame of the newest tool window, saved as BMP (test harness). */
@@ -34,8 +36,15 @@ void toolHostSnapshot(const char* path);
 /* A left click at logical x, y of the newest tool window (test harness). */
 void toolHostTestClick(float x, float y);
 
+/* After the frontend's window shows: what was open at the last exit opens again. */
+void toolHostStart(void);
+/* Asks whether a modal dialog of the frontend is open. */
+void toolHostSetModalQuery(int (*query)(void));
+
 /* The tools, as the Windows menu opens them. */
 void toolHostShowDetailedMixer(void);
+void toolHostToggleControlDeck(void);
+int  toolHostControlDeckOpen(void);
 
 #ifdef __cplusplus
 }

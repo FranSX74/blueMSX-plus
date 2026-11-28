@@ -274,9 +274,12 @@ if(BLUEMSX_FRONTEND_IMGUI OR BLUEMSX_FRONTEND_QT)
     add_library(bluemsx-tools STATIC
         ${BMX}/Src/Frontend/Common/ImGuiTools/ToolHost.cpp
         ${BMX_WIMGUI}/ToolText.cpp ${BMX_WIMGUI}/ImGuiTheme.cpp
-        ${BMX_WIMGUI}/DetailedMixer/DetailedMixer.cpp)
+        ${BMX}/Src/Frontend/Common/ImGuiTools/DeckPlatform.cpp
+        ${BMX_WIMGUI}/ImGuiWidgets.cpp
+        ${BMX_WIMGUI}/DetailedMixer/DetailedMixer.cpp
+        ${BMX_WIMGUI}/ControlDeck/ControlDeck.cpp)
     target_include_directories(bluemsx-tools PUBLIC ${BMX}/Src/Frontend/Common/ImGuiTools
-        PRIVATE ${BMX_WIMGUI} ${BMX_WIMGUI}/DetailedMixer ${BMX}/Src/Platform)
+        PRIVATE ${BMX_WIMGUI} ${BMX_WIMGUI}/DetailedMixer ${BMX_WIMGUI}/ControlDeck ${BMX}/Src/Platform)
     target_link_libraries(bluemsx-tools PUBLIC imgui PRIVATE bluemsx-core)
     target_compile_options(bluemsx-tools PRIVATE -Wall -Wno-unused-parameter -Wno-deprecated-enum-float-conversion)
 endif()

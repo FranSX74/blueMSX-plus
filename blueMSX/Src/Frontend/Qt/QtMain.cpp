@@ -593,6 +593,8 @@ int main(int argc, char** argv)
         toolHostFrame();
     });
     sdlPump.start(8);
+    toolHostSetModalQuery([]() { return QApplication::activeModalWidget() != nullptr ? 1 : 0; });
+    toolHostStart();
 
     testStart();
     rc = app.exec();
