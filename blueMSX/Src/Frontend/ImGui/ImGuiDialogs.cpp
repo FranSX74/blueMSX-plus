@@ -8,6 +8,7 @@
 ******************************************************************************
 */
 #include "ToolHost.h"
+#include "FrontendText.h"
 #include "ImGuiApp.h"
 
 extern "C" {
@@ -189,7 +190,7 @@ static void drawAbout()
     if (ImGui::Begin(langDlgAboutTitle(), &aboutOpen, ImGuiWindowFlags_AlwaysAutoResize |
                                                      ImGuiWindowFlags_NoCollapse)) {
         ImGui::Text("blueMSX+ %s", BLUE_MSX_VERSION);
-        ImGui::TextDisabled("Dear ImGui frontend for Linux, ImGui %s, SDL %d.%d.%d", IMGUI_VERSION,
+        ImGui::TextDisabled(tx("Dear ImGui frontend for Linux, ImGui %s, SDL %d.%d.%d"), IMGUI_VERSION,
                             SDL_VERSIONNUM_MAJOR(SDL_GetVersion()), SDL_VERSIONNUM_MINOR(SDL_GetVersion()),
                             SDL_VERSIONNUM_MICRO(SDL_GetVersion()));
         ImGui::Separator();
@@ -197,10 +198,10 @@ static void drawAbout()
         ImGui::TextUnformatted(langDlgAboutForkNote());
         ImGui::Spacing();
         ImGui::TextUnformatted(langDlgAboutOrigDevel());
-        ImGui::TextUnformatted("Daniel Vik, Benoit Delvaux, Ricardo Bittencourt, Tomas Karlsson and others.");
+        ImGui::TextUnformatted(tx("Daniel Vik, Benoit Delvaux, Ricardo Bittencourt, Tomas Karlsson and others."));
         ImGui::Spacing();
         ImGui::TextUnformatted(langDlgAboutLisence());
-        ImGui::TextUnformatted("GNU General Public License, version 2 or later.");
+        ImGui::TextUnformatted(tx("GNU General Public License, version 2 or later."));
         ImGui::PopTextWrapPos();
         ImGui::Spacing();
         if (ImGui::Button("https://github.com/Hesoten/blueMSX-plus")) {
@@ -232,7 +233,7 @@ static void drawLanguage()
                 platformSaveProperties();
                 if (t == EMU_LANG_JAPANESE || t == EMU_LANG_KOREAN ||
                     t == EMU_LANG_CHINESESIMP || t == EMU_LANG_CHINESETRAD) {
-                    showMessage(FRONTEND_MESSAGE_INFO, "Restart blueMSX+ to load the CJK font.");
+                    showMessage(FRONTEND_MESSAGE_INFO, tx("Restart blueMSX+ to load the CJK font."));
                 }
             }
         }
@@ -258,7 +259,7 @@ static void doLoadMemory()
         return;
     }
     char text[200];
-    snprintf(text, sizeof(text), "%s: %d bytes, %04X-%04X", langMenuToolsLoadMemory(), n,
+    snprintf(text, sizeof(text), tx("%s: %d bytes, %04X-%04X"), langMenuToolsLoadMemory(), n,
              addr, n ? addr + n - 1 : addr);
     showMessage(FRONTEND_MESSAGE_INFO, text);
     loadMemoryOpen = false;
@@ -313,7 +314,7 @@ static void closeTape()
 static void drawTape()
 {
     if (!tapeOpen) return;
-    static const char* const types[] = { "ASCII", "Binary", "Basic", "Custom" };
+    const char* const types[] = { "ASCII", tx("Binary"), tx("Basic"), tx("Custom") };
     bool open = true;
     ImGui::SetNextWindowSize(ImVec2(ImGui::GetFontSize() * 26, ImGui::GetFontSize() * 22), ImGuiCond_Appearing);
     if (ImGui::Begin(langDlgTapeTitle(), &open, ImGuiWindowFlags_NoCollapse)) {
@@ -359,9 +360,9 @@ static void drawTape()
 static void drawMixer()
 {
     if (!mixerOpen) return;
-    static const char* const names[MIXER_CHANNEL_TYPE_COUNT] = {
-        "PSG", "SCC", "MSX-MUSIC", "MSX-AUDIO", "MoonSound", "Yamaha SFG", "Keyboard", "PCM", "I/O",
-        "MIDI", "Cassette",
+    const char* const names[MIXER_CHANNEL_TYPE_COUNT] = {
+        "PSG", "SCC", "MSX-MUSIC", "MSX-AUDIO", "MoonSound", "Yamaha SFG", tx("Keyboard"), "PCM", "I/O",
+        "MIDI", tx("Cassette"),
     };
     Properties* p = platformGetProperties();
     Mixer* mixer = platformGetMixer();
@@ -374,11 +375,11 @@ static void drawMixer()
         }
         ImGui::SameLine();
         ImGui::SetNextItemWidth(-ImGui::GetFontSize() * 6);
-        if (ImGui::SliderInt("Master", &p->sound.masterVolume, 0, 100)) {
+        if (ImGui::SliderInt(tx("Master"), &p->sound.masterVolume, 0, 100)) {
             mixerSetMasterVolume(mixer, p->sound.masterVolume);
         }
         bool stereo = p->sound.stereo != 0;
-        if (ImGui::Checkbox("Stereo", &stereo)) defer([]() { actionVolumeToggleStereo(); });
+        if (ImGui::Checkbox(tx("Stereo"), &stereo)) defer([]() { actionVolumeToggleStereo(); });
         ImGui::Separator();
         if (ImGui::BeginTable("##mix", 3, ImGuiTableFlags_SizingStretchProp)) {
             ImGui::TableSetupColumn("on", ImGuiTableColumnFlags_WidthFixed);
@@ -449,7 +450,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_CONTROL_DECK:   toolHostToggleControlDeck(); break;
     case FRONTEND_DIALOG_VDP_VIEWER:     toolHostShowVdpViewer(); break;
     default:
-        showMessage(FRONTEND_MESSAGE_INFO, "Not available in this version yet.");
+        showMessage(FRONTEND_MESSAGE_INFO, tx("Not available in this version yet."));
         break;
     }
 }

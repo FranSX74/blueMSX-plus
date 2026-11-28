@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "QtApp.h"
+#include "FrontendText.h"
 #include "FrontendMenus.h"
 
 extern "C" {
@@ -61,10 +62,10 @@ public:
         layout->addLayout(top);
 
         filter = new QLineEdit;
-        filter->setPlaceholderText("Filter");
+        filter->setPlaceholderText(tx("Filter"));
         filter->setClearButtonEnabled(true);
         layout->addWidget(filter);
-        auto* help = new QLabel("Click a key to change it; Delete or right click clears it. Esc cancels.");
+        auto* help = new QLabel(tx("Click a key to change it; Delete or right click clears it. Esc cancels."));
         help->setEnabled(false);
         layout->addWidget(help);
 

@@ -9,6 +9,7 @@
 ** (at your option) any later version.
 ******************************************************************************
 */
+#include "FrontendText.h"
 #include "ToolHost.h"
 #include "FrontendMenus.h"
 
@@ -352,14 +353,14 @@ static void menuHarddisk(MenuBuilder& b)
             break;
         case HD_NOWIND:
             hasHd = true;
-            for (int j = 0; j < 4; j++) hdSub(b, "Disk " + std::to_string(j + 1), diskGetHdDriveId(i, j), false);
+            for (int j = 0; j < 4; j++) hdSub(b, tx("Disk ") + std::to_string(j + 1), diskGetHdDriveId(i, j), false);
             b.separator();
             if (b.beginMenu(langPropSettings())) {
-                b.item("Enable DOS2", NO_SC, true, p->nowind.enableDos2 != 0,
+                b.item(tx("Enable DOS2"), NO_SC, true, p->nowind.enableDos2 != 0,
                        []() { props()->nowind.enableDos2 ^= 1; });
-                b.item("Enable Phantom Drives", NO_SC, true, p->nowind.enablePhantomDrives != 0,
+                b.item(tx("Enable Phantom Drives"), NO_SC, true, p->nowind.enablePhantomDrives != 0,
                        []() { props()->nowind.enablePhantomDrives ^= 1; });
-                b.item("Enable Other Diskroms", NO_SC, true, p->nowind.enableOtherDiskRoms != 0,
+                b.item(tx("Enable Other Diskroms"), NO_SC, true, p->nowind.enableOtherDiskRoms != 0,
                        []() { props()->nowind.enableOtherDiskRoms ^= 1; });
                 b.endMenu();
             }
@@ -615,7 +616,7 @@ static void menuVideoIn(MenuBuilder& b)
         const char* name = platformVideoInName(i);
         std::string label = name ? name
                           : i == 0 ? std::string(langTextNone())
-                          : lptText("Test pattern (colour bars)", "Carta de ajuste (barras de color)");
+                          : tx("Test pattern (colour bars)");
         b.item(label, NO_SC, true, i == current, [i]() { platformVideoInSelect(i); });
     }
 }
@@ -626,8 +627,8 @@ static void menuOptions(MenuBuilder& b)
     sub(b, langMenuVideoInSource(), [&]() { menuVideoIn(b); });
     sub(b, langMenuEthInterface(), [&]() { menuEthInterface(b); });
     sub(b, langPropControls(), [&]() {
-        sub(b, "Port 1", [&]() { menuJoyPort(b, 0); });
-        sub(b, "Port 2", [&]() { menuJoyPort(b, 1); });
+        sub(b, tx("Port 1"), [&]() { menuJoyPort(b, 0); });
+        sub(b, tx("Port 2"), [&]() { menuJoyPort(b, 1); });
     });
     b.separator();
     item(b, langMenuPropsEmulation(), SC_PROP_EMULATION, []() { actionPropShowEmulation(); });

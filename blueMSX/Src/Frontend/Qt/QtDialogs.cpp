@@ -8,6 +8,7 @@
 ******************************************************************************
 */
 #include "ToolHost.h"
+#include "FrontendText.h"
 #include "QtApp.h"
 #include "FrontendMenus.h"
 
@@ -251,7 +252,7 @@ static void openLanguage()
 
 static void openTape()
 {
-    static const char* const types[] = { "ASCII", "Binary", "Basic", "Custom" };
+    static const char* const types[] = { "ASCII", tx("Binary"), tx("Basic"), tx("Custom") };
     bool suspended = false;
     if (emulatorGetState() == EMU_RUNNING) {
         emulatorSuspend();
@@ -321,17 +322,17 @@ public:
     MixerDialog() : QDialog(mainWindow())
     {
         static const char* const names[MIXER_CHANNEL_TYPE_COUNT] = {
-            "PSG", "SCC", "MSX-MUSIC", "MSX-AUDIO", "MoonSound", "Yamaha SFG", "Keyboard", "PCM", "I/O",
-            "MIDI", "Cassette",
+            "PSG", "SCC", "MSX-MUSIC", "MSX-AUDIO", "MoonSound", "Yamaha SFG", tx("Keyboard"), "PCM", "I/O",
+            "MIDI", tx("Cassette"),
         };
         setWindowTitle(u8(langMenuToolsMixer()));
         auto* grid = new QGridLayout(this);
         Properties* p = platformGetProperties();
 
-        auto* master = new QCheckBox("Master");
+        auto* master = new QCheckBox(tx("Master"));
         auto* masterVol = new QSlider(Qt::Horizontal);
         masterVol->setRange(0, 100);
-        auto* stereo = new QCheckBox("Stereo");
+        auto* stereo = new QCheckBox(tx("Stereo"));
         grid->addWidget(master, 0, 0);
         grid->addWidget(masterVol, 0, 1);
         grid->addWidget(stereo, 0, 2);
@@ -351,7 +352,7 @@ public:
             stereo->setChecked(p->sound.stereo != 0);
         });
 
-        auto* pan = new QLabel("Pan");
+        auto* pan = new QLabel(tx("Pan"));
         pan->setAlignment(Qt::AlignCenter);
         grid->addWidget(pan, 1, 2);
         int row = 2;
@@ -363,7 +364,7 @@ public:
             vol->setRange(0, 100);
             auto* bal = new QSlider(Qt::Horizontal);
             bal->setRange(0, 100);
-            bal->setToolTip("Double click to centre");
+            bal->setToolTip(tx("Double click to centre"));
             bal->installEventFilter(this);
             grid->addWidget(on, row, 0);
             grid->addWidget(vol, row, 1);
@@ -529,7 +530,7 @@ static void openLoadMemory()
             return;
         }
         auto hex4 = [](int v) { return QString("%1").arg(v, 4, 16, QChar('0')).toUpper(); };
-        showMessage(FRONTEND_MESSAGE_INFO, QString("%1: %2 bytes, %3-%4").arg(u8(langMenuToolsLoadMemory()))
+        showMessage(FRONTEND_MESSAGE_INFO, QString(tx("%1: %2 bytes, %3-%4")).arg(u8(langMenuToolsLoadMemory()))
                     .arg(n).arg(hex4(addr)).arg(hex4(n ? addr + n - 1 : addr)));
         dlg->close();
     });
@@ -561,7 +562,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_CONTROL_DECK:   toolHostToggleControlDeck(); break;
     case FRONTEND_DIALOG_VDP_VIEWER:     toolHostShowVdpViewer(); break;
     default:
-        if (mainWindow()) mainWindow()->screen()->showNotice("Not available yet in QblueMSX");
+        if (mainWindow()) mainWindow()->screen()->showNotice(tx("Not available yet in QblueMSX"));
         break;
     }
 }

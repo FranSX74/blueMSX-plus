@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "ImGuiApp.h"
+#include "FrontendText.h"
 
 extern "C" {
 #include "PlatformShortcuts.h"
@@ -146,8 +147,8 @@ void drawShortcutEditor()
     }
 
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##filter", "Filter", filter, sizeof(filter));
-    ImGui::TextDisabled("Click a key to change it, right click to clear it. Esc cancels.");
+    ImGui::InputTextWithHint("##filter", tx("Filter"), filter, sizeof(filter));
+    ImGui::TextDisabled(tx("Click a key to change it, right click to clear it. Esc cancels."));
 
     if (ImGui::BeginTable("##shortcuts", 1 + SHORTCUT_MAX_BINDINGS,
                           ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV)) {

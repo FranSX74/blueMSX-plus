@@ -28,6 +28,7 @@ extern "C" {
 #include "imgui.h"
 #include "imgui_internal.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -43,7 +44,6 @@ namespace app {
 
 namespace {
 
-using dbg::text;
 
 /* ---- State --------------------------------------------------------------- */
 
@@ -212,8 +212,8 @@ void loadSymbols()
     defer([]() {
         FrontendFileRequest req = {};
         req.kind = FRONTEND_FILE_SAVE_GENERIC;
-        req.title = text("Open Symbol File", "Abrir archivo de símbolos");
-        req.filters = text("Symbol files|*.sym;*.SYM", "Archivos de símbolos|*.sym;*.SYM");
+        req.title = tx("Open Symbol File");
+        req.filters = tx("Symbol files|*.sym;*.SYM");
         char path[1024];
         if (!chooseFile(&req, path, sizeof(path))) return;
         if (!session->symbols.empty()) {
@@ -227,7 +227,7 @@ void loadSymbols()
         session->symbols.append(ss.str());
         session->symbols.shown = true;
         rebuildListing(false);
-        setStatus(std::to_string(session->symbols.size()) + text(" symbols", " símbolos"));
+        setStatus(std::to_string(session->symbols.size()) + tx(" symbols"));
     });
 }
 
@@ -240,7 +240,7 @@ void finishSymbols(bool replace)
     session->symbols.append(ss.str());
     session->symbols.shown = true;
     rebuildListing(false);
-    setStatus(std::to_string(session->symbols.size()) + text(" symbols", " símbolos"));
+    setStatus(std::to_string(session->symbols.size()) + tx(" symbols"));
 }
 
 void saveFile(bool listing)
@@ -250,8 +250,8 @@ void saveFile(bool listing)
         req.kind = FRONTEND_FILE_SAVE_GENERIC;
         req.save = 1;
         req.allowCreate = 1;
-        req.title = listing ? text("Save Disassembly", "Guardar desensamblado") : text("Save Memory", "Guardar memoria");
-        req.filters = listing ? text("Assembly|*.asm", "Ensamblador|*.asm") : text("Binary|*.bin", "Binario|*.bin");
+        req.title = listing ? tx("Save Disassembly") : tx("Save Memory");
+        req.filters = listing ? tx("Assembly|*.asm") : tx("Binary|*.bin");
         req.defaultName = listing ? "disassembly.asm" : "memory.bin";
         char path[1024];
         if (!chooseFile(&req, path, sizeof(path))) return;
@@ -260,7 +260,7 @@ void saveFile(bool listing)
         size_t slash = file.find_last_of('/');
         if (file.find('.', slash == std::string::npos ? 0 : slash) == std::string::npos) file += ext;
         bool ok = listing ? session->saveListing(file) : session->saveMemory(memView, file);
-        setStatus(ok ? file : text("Could not write the file.", "No se pudo escribir el archivo."));
+        setStatus(ok ? file : tx("Could not write the file."));
     });
 }
 
@@ -328,9 +328,14 @@ void drawGlyph(ImDrawList* dl, ImVec2 o, float s, int g, bool enabled)
 
 /* ---- Actions: menus, toolbar and keys share one table ---------------------- */
 
+/* A fixed column fits its sample and its header in the UI language. */
+static float colWidth(const char* header, const char* sample)
+{
+    return std::max(ImGui::CalcTextSize(sample).x, ImGui::CalcTextSize(tx(header)).x + ImGui::CalcTextSize(" ").x);
+}
+
 struct Action {
     const char* en;
-    const char* es;
     const char* keys;           /* shown in the menu */
     ImGuiKeyChord chord;        /* 0: none */
     bool repeat;
@@ -338,7 +343,7 @@ struct Action {
     std::function<bool()> enabled;
     std::function<void()> run;
     std::function<bool()> checked;  /* null: not a toggle */
-    const char* label() const { return text(en, es); }
+    const char* label() const { return tx(en); }
 };
 
 enum {
@@ -362,67 +367,67 @@ void buildActions()
     auto notStopped = [st]() { return st() != dbg::STOPPED; };
     auto anyBp = []() { return !session->breakpoints().empty(); };
     actions.resize(A_COUNT);
-    actions[A_LOAD_SYM]  = { "Load Symbol File...", "Cargar archivo de símbolos...", "", 0, false, -1, always, loadSymbols, nullptr };
-    actions[A_SAVE_ASM]  = { "Save Disassembly...", "Guardar desensamblado...", "", 0, false, -1, snap, []() { saveFile(true); }, nullptr };
-    actions[A_SAVE_MEM]  = { "Save Memory...", "Guardar memoria...", "", 0, false, -1,
+    actions[A_LOAD_SYM]  = { "Load Symbol File...", "", 0, false, -1, always, loadSymbols, nullptr };
+    actions[A_SAVE_ASM]  = { "Save Disassembly...", "", 0, false, -1, snap, []() { saveFile(true); }, nullptr };
+    actions[A_SAVE_MEM]  = { "Save Memory...", "", 0, false, -1,
                              []() { return session->hasSnapshot() && memView < (int)session->memories.size(); },
                              []() { saveFile(false); }, nullptr };
-    actions[A_CLOSE]     = { "Close", "Cerrar", "Ctrl+W", ImGuiMod_Ctrl | ImGuiKey_W, false, -1, always,
+    actions[A_CLOSE]     = { "Close", "Ctrl+W", ImGuiMod_Ctrl | ImGuiKey_W, false, -1, always,
                              []() { if (armed()) promptPending = PROMPT_CLOSE; else windowOpen = false; }, nullptr };
-    actions[A_CONTINUE]  = { "Start/Continue", "Iniciar/Continuar", "F5", ImGuiKey_F5, false, G_PLAY,
+    actions[A_CONTINUE]  = { "Start/Continue", "F5", ImGuiKey_F5, false, G_PLAY,
                              [st]() { return st() != dbg::RUNNING; }, []() { session->run(); }, nullptr };
-    actions[A_BREAK]     = { "Break All", "Pausar", "Ctrl+Alt+Pause", ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_Pause, false, G_PAUSE,
+    actions[A_BREAK]     = { "Break All", "Ctrl+Alt+Pause", ImGuiMod_Ctrl | ImGuiMod_Alt | ImGuiKey_Pause, false, G_PAUSE,
                              [st]() { return st() == dbg::RUNNING; }, []() { session->pause(); }, nullptr };
-    actions[A_STOP]      = { "Stop Debugging", "Detener", "Shift+F5", ImGuiMod_Shift | ImGuiKey_F5, false, G_STOP,
+    actions[A_STOP]      = { "Stop Debugging", "Shift+F5", ImGuiMod_Shift | ImGuiKey_F5, false, G_STOP,
                              notStopped, []() { session->stop(); }, nullptr };
-    actions[A_RESTART]   = { "Restart", "Reiniciar", "Ctrl+Shift+F5", ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_F5, false, G_RESTART,
+    actions[A_RESTART]   = { "Restart", "Ctrl+Shift+F5", ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_F5, false, G_RESTART,
                              notStopped, []() { session->restart(); }, nullptr };
-    actions[A_STEP_BACK] = { "Step Back", "Paso atrás", "Ctrl+F11", ImGuiMod_Ctrl | ImGuiKey_F11, true, G_BACK,
+    actions[A_STEP_BACK] = { "Step Back", "Ctrl+F11", ImGuiMod_Ctrl | ImGuiKey_F11, true, G_BACK,
                              isPaused, []() { session->stepBack(); }, nullptr };
-    actions[A_STEP_INTO] = { "Step Into", "Paso a paso", "F11", ImGuiKey_F11, true, G_INTO,
+    actions[A_STEP_INTO] = { "Step Into", "F11", ImGuiKey_F11, true, G_INTO,
                              isPaused, []() { session->stepInto(); }, nullptr };
-    actions[A_STEP_OVER] = { "Step Over", "Saltar llamada", "F10", ImGuiKey_F10, true, G_OVER,
+    actions[A_STEP_OVER] = { "Step Over", "F10", ImGuiKey_F10, true, G_OVER,
                              []() { return paused() && session->hasSnapshot(); }, []() { session->stepOver(); }, nullptr };
-    actions[A_STEP_OUT]  = { "Step Out", "Salir de la rutina", "Shift+F11", ImGuiMod_Shift | ImGuiKey_F11, false, G_OUT,
+    actions[A_STEP_OUT]  = { "Step Out", "Shift+F11", ImGuiMod_Shift | ImGuiKey_F11, false, G_OUT,
                              []() { return paused() && session->returnAddress() >= 0; }, []() { session->stepOut(); }, nullptr };
-    actions[A_RUN_TO]    = { "Run To Cursor", "Ejecutar hasta el cursor", "Shift+F10", ImGuiMod_Shift | ImGuiKey_F10, false, G_RUNTO,
+    actions[A_RUN_TO]    = { "Run To Cursor", "Shift+F10", ImGuiMod_Shift | ImGuiKey_F10, false, G_RUNTO,
                              []() { return paused() && cursorAddress() >= 0; },
                              []() { session->runTo((uint16_t)cursorAddress()); }, nullptr };
-    actions[A_SHOW_NEXT] = { "Show Next Statement", "Mostrar la siguiente instrucción", "Home", ImGuiKey_Home, false, G_NEXT,
+    actions[A_SHOW_NEXT] = { "Show Next Statement", "Home", ImGuiKey_Home, false, G_NEXT,
                              snap, []() { showAddress(session->pc, true); }, nullptr };
-    actions[A_SYMBOLS]   = { "Show Symbol Information", "Mostrar símbolos", "F8", ImGuiKey_F8, false, -1, always,
+    actions[A_SYMBOLS]   = { "Show Symbol Information", "F8", ImGuiKey_F8, false, -1, always,
                              []() { session->symbols.shown = !session->symbols.shown; rebuildListing(false); saveSettings(); },
                              []() { return session->symbols.shown; } };
-    actions[A_FIND]      = { "Find...", "Buscar...", "Ctrl+F", ImGuiMod_Ctrl | ImGuiKey_F, false, -1, snap,
+    actions[A_FIND]      = { "Find...", "Ctrl+F", ImGuiMod_Ctrl | ImGuiKey_F, false, -1, snap,
                              []() { findNext(true); }, nullptr };
-    actions[A_FIND_NEXT] = { "Find Next", "Buscar siguiente", "F3", ImGuiKey_F3, true, -1,
+    actions[A_FIND_NEXT] = { "Find Next", "F3", ImGuiKey_F3, true, -1,
                              []() { return session->hasSnapshot() && !lastSearch.empty(); }, []() { findNext(false); }, nullptr };
-    actions[A_GOTO]      = { "Go To...", "Ir a...", "Ctrl+G", ImGuiMod_Ctrl | ImGuiKey_G, false, -1, snap,
+    actions[A_GOTO]      = { "Go To...", "Ctrl+G", ImGuiMod_Ctrl | ImGuiKey_G, false, -1, snap,
                              []() { promptBuf[0] = 0; promptPending = PROMPT_GOTO; }, nullptr };
-    actions[A_ADD_BP]    = { "Add New Breakpoint...", "Añadir punto de ruptura...", "Ctrl+B", ImGuiMod_Ctrl | ImGuiKey_B, false, -1, notStopped,
+    actions[A_ADD_BP]    = { "Add New Breakpoint...", "Ctrl+B", ImGuiMod_Ctrl | ImGuiKey_B, false, -1, notStopped,
                              []() {
                                  int a = cursorAddress();
                                  if (a >= 0) snprintf(promptBuf, sizeof(promptBuf), "#%04X", a);
                                  else promptBuf[0] = 0;
                                  promptPending = PROMPT_BREAKPOINT;
                              }, nullptr };
-    actions[A_ADD_WP]    = { "Add New Watchpoint...", "Añadir watchpoint...", "Ctrl+Shift+W", ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_W, false, -1, notStopped,
+    actions[A_ADD_WP]    = { "Add New Watchpoint...", "Ctrl+Shift+W", ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_W, false, -1, notStopped,
                              []() { promptBuf[0] = 0; watchValue[0] = 0; promptPending = PROMPT_WATCH; }, nullptr };
-    actions[A_TOGGLE_BP] = { "Set/Remove Breakpoint", "Poner/quitar punto de ruptura", "F9", ImGuiKey_F9, false, G_BP,
+    actions[A_TOGGLE_BP] = { "Set/Remove Breakpoint", "F9", ImGuiKey_F9, false, G_BP,
                              [st]() { return st() != dbg::STOPPED && cursorAddress() >= 0; },
                              []() { session->toggleCode(cursorAddress()); }, nullptr };
-    actions[A_ENABLE_BP] = { "Enable/Disable Breakpoint", "Activar/desactivar punto de ruptura", "Shift+F9", ImGuiMod_Shift | ImGuiKey_F9, false, G_BP_OFF,
+    actions[A_ENABLE_BP] = { "Enable/Disable Breakpoint", "Shift+F9", ImGuiMod_Shift | ImGuiKey_F9, false, G_BP_OFF,
                              [st]() { return st() != dbg::STOPPED && cursorAddress() >= 0 && session->findCode(cursorAddress()) >= 0; },
                              []() { session->toggleCodeEnabled(cursorAddress()); }, nullptr };
-    actions[A_REMOVE_ALL] = { "Remove All Breakpoints", "Quitar todos los puntos de ruptura", "Ctrl+Shift+F9", ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_F9, false, G_BP_CLEAR,
+    actions[A_REMOVE_ALL] = { "Remove All Breakpoints", "Ctrl+Shift+F9", ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_F9, false, G_BP_CLEAR,
                               anyBp, []() { session->removeAll(); }, nullptr };
-    actions[A_ENABLE_ALL] = { "Enable All Breakpoints", "Activar todos los puntos de ruptura", "", 0, false, -1, anyBp,
+    actions[A_ENABLE_ALL] = { "Enable All Breakpoints", "", 0, false, -1, anyBp,
                               []() { session->enableAll(true); }, nullptr };
-    actions[A_DISABLE_ALL] = { "Disable All Breakpoints", "Desactivar todos los puntos de ruptura", "", 0, false, -1, anyBp,
+    actions[A_DISABLE_ALL] = { "Disable All Breakpoints", "", 0, false, -1, anyBp,
                                []() { session->enableAll(false); }, nullptr };
-    actions[A_ASM_FLAGS] = { "Show Assembly Flags", "Banderas como en ensamblador", "Ctrl+M", ImGuiMod_Ctrl | ImGuiKey_M, false, -1, always,
+    actions[A_ASM_FLAGS] = { "Show Assembly Flags", "Ctrl+M", ImGuiMod_Ctrl | ImGuiKey_M, false, -1, always,
                              []() { asmFlags = !asmFlags; saveSettings(); }, []() { return asmFlags; } };
-    actions[A_VRAM]      = { "Break on too fast VRAM access", "Parar en accesos a VRAM demasiado rápidos", "Ctrl+V", ImGuiMod_Ctrl | ImGuiKey_V, false, -1, always,
+    actions[A_VRAM]      = { "Break on too fast VRAM access", "Ctrl+V", ImGuiMod_Ctrl | ImGuiKey_V, false, -1, always,
                              []() { session->vramCheck(!session->vramCheck()); saveSettings(); },
                              []() { return session->vramCheck(); } };
 }
@@ -513,7 +518,7 @@ void drawDisassembly()
     float gutter = lh + 4;
     if (lines.empty()) {
         ImGui::SetCursorPosX(gutter);
-        ImGui::TextDisabled("%s", text("Disassembly unavailable.", "Desensamblado no disponible."));
+        ImGui::TextDisabled("%s", tx("Disassembly unavailable."));
         ImGui::EndChild();
         ImGui::PopStyleVar();
         return;
@@ -610,7 +615,7 @@ void drawRegisters()
 {
     const auto& regs = session->cpu;
     if (!session->hasSnapshot() || regs.empty()) {
-        ImGui::TextDisabled("%s", text("No registers.", "Sin registros."));
+        ImGui::TextDisabled("%s", tx("No registers."));
         return;
     }
     int rows = ((int)regs.size() + 1) / 2;
@@ -664,8 +669,8 @@ void drawStack()
     if (ImGui::BeginTable("##stack", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV,
                           ImVec2(0, 0))) {
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn(text("Address", "Dirección"), ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("Dirección ").x);
-        ImGui::TableSetupColumn(text("Value", "Valor"));
+        ImGui::TableSetupColumn(tx("Address"), ImGuiTableColumnFlags_WidthFixed, colWidth("Address", "Dirección "));
+        ImGui::TableSetupColumn(tx("Value"));
         ImGui::TableHeadersRow();
         for (const auto& e : session->stackEntries()) {
             ImGui::TableNextRow();
@@ -688,8 +693,8 @@ void drawCallstack()
     if (ImGui::BeginTable("##calls", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV,
                           ImVec2(0, 0))) {
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn(text("Return", "Retorno"), ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("Dirección ").x);
-        ImGui::TableSetupColumn(text("Call", "Llamada"));
+        ImGui::TableSetupColumn(tx("Return"), ImGuiTableColumnFlags_WidthFixed, colWidth("Return", "Dirección "));
+        ImGui::TableSetupColumn(tx("Call"));
         ImGui::TableHeadersRow();
         int row = 0;
         for (const auto& e : session->callEntries()) {
@@ -714,13 +719,13 @@ void drawCallstack()
 
 void drawBreakpoints()
 {
-    if (ImGui::Button(text("Add Breakpoint", "Añadir punto de ruptura"))) actions[A_ADD_BP].run();
+    if (ImGui::Button(tx("Add Breakpoint"))) actions[A_ADD_BP].run();
     ImGui::SameLine();
-    if (ImGui::Button(text("Add Watchpoint", "Añadir watchpoint"))) actions[A_ADD_WP].run();
+    if (ImGui::Button(tx("Add Watchpoint"))) actions[A_ADD_WP].run();
     ImGui::SameLine();
     bool sel = bpSelected >= 0 && bpSelected < (int)session->breakpoints().size();
     if (!sel) ImGui::BeginDisabled();
-    if (ImGui::Button(text("Remove", "Quitar"))) {
+    if (ImGui::Button(tx("Remove"))) {
         session->remove(bpSelected);
         bpSelected = -1;
     }
@@ -728,20 +733,20 @@ void drawBreakpoints()
     ImGui::SameLine();
     bool any = !session->breakpoints().empty();
     if (!any) ImGui::BeginDisabled();
-    if (ImGui::Button(text("Enable All", "Activar todos"))) session->enableAll(true);
+    if (ImGui::Button(tx("Enable All"))) session->enableAll(true);
     ImGui::SameLine();
-    if (ImGui::Button(text("Disable All", "Desactivar todos"))) session->enableAll(false);
+    if (ImGui::Button(tx("Disable All"))) session->enableAll(false);
     ImGui::SameLine();
-    if (ImGui::Button(text("Remove All", "Quitar todos"))) session->removeAll();
+    if (ImGui::Button(tx("Remove All"))) session->removeAll();
     if (!any) ImGui::EndDisabled();
 
     if (ImGui::BeginTable("##bps", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV)) {
         ImGui::TableSetupScrollFreeze(0, 1);
         ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFrameHeight());
-        ImGui::TableSetupColumn(text("Type", "Tipo"), ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("VRAM  ").x);
-        ImGui::TableSetupColumn(text("Address", "Dirección"), ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("Dirección   ").x * 1.5f);
-        ImGui::TableSetupColumn(text("Condition", "Condición"));
-        ImGui::TableSetupColumn(text("Size", "Tamaño"), ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("Tamaño ").x);
+        ImGui::TableSetupColumn(tx("Type"), ImGuiTableColumnFlags_WidthFixed, colWidth("Type", "VRAM  "));
+        ImGui::TableSetupColumn(tx("Address"), ImGuiTableColumnFlags_WidthFixed, colWidth("Address", "Dirección   ") * 1.5f);
+        ImGui::TableSetupColumn(tx("Condition"));
+        ImGui::TableSetupColumn(tx("Size"), ImGuiTableColumnFlags_WidthFixed, colWidth("Size", "Tamaño "));
         ImGui::TableHeadersRow();
         const auto& list = session->breakpoints();
         for (int i = 0; i < (int)list.size(); i++) {
@@ -777,7 +782,7 @@ void drawBreakpoints()
 bool viewCombo(const char* id, int* index, const std::vector<std::string>& names)
 {
     if (names.empty()) {
-        ImGui::TextDisabled("%s", text("Unavailable.", "No disponible."));
+        ImGui::TextDisabled("%s", tx("Unavailable."));
         return false;
     }
     if (*index >= (int)names.size()) *index = 0;
@@ -908,8 +913,8 @@ void drawPeripherals()
     const auto& regs = session->peripherals[periView].regs;
     if (ImGui::BeginTable("##peri", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV)) {
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn(text("Register", "Registro"), ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("Registro      ").x);
-        ImGui::TableSetupColumn(text("Value", "Valor"));
+        ImGui::TableSetupColumn(tx("Register"), ImGuiTableColumnFlags_WidthFixed, colWidth("Register", "Registro      "));
+        ImGui::TableSetupColumn(tx("Value"));
         ImGui::TableHeadersRow();
         for (int k = 0; k < (int)regs.size(); k++) {
             ImGui::TableNextRow();
@@ -937,9 +942,9 @@ void drawIoPorts()
     static const char* dir[] = { "", "R", "W", "R/W" };
     if (ImGui::BeginTable("##io", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_BordersInnerV)) {
         ImGui::TableSetupScrollFreeze(0, 1);
-        ImGui::TableSetupColumn(text("Port", "Puerto"), ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("Puerto  ").x);
+        ImGui::TableSetupColumn(tx("Port"), ImGuiTableColumnFlags_WidthFixed, colWidth("Port", "Puerto  "));
         ImGui::TableSetupColumn("R/W", ImGuiTableColumnFlags_WidthFixed, ImGui::CalcTextSize("R/W  ").x);
-        ImGui::TableSetupColumn(text("Value", "Valor"));
+        ImGui::TableSetupColumn(tx("Value"));
         ImGui::TableHeadersRow();
         for (int k = 0; k < (int)ports.size(); k++) {
             ImGui::TableNextRow();
@@ -971,7 +976,7 @@ void findNext(bool ask)
     }
     int at = session->find(memView, lastSearch, hexCursor);
     if (at < 0) {
-        setStatus(text("Not found.", "No encontrado."));
+        setStatus(tx("Not found."));
         return;
     }
     showBottom = true;
@@ -1007,12 +1012,12 @@ void drawPrompts()
     bool ok;
 
     if (ImGui::BeginPopupModal("##bp", NULL, f)) {
-        ImGui::TextUnformatted(text("Add New Breakpoint", "Añadir punto de ruptura"));
-        bool enter = inputLine(text("Address or Label", "Dirección o etiqueta"), ImGui::IsWindowAppearing());
+        ImGui::TextUnformatted(tx("Add New Breakpoint"));
+        bool enter = inputLine(tx("Address or Label"), ImGui::IsWindowAppearing());
         bool cancel = promptButtons(&ok);
         if (ok || enter) {
             int a = session->parseAddress(promptBuf);
-            if (a < 0) setStatus(text("Not a valid address or label.", "Dirección o etiqueta no válida."));
+            if (a < 0) setStatus(tx("Not a valid address or label."));
             else if (session->findCode(a) < 0) session->toggleCode(a);
             ImGui::CloseCurrentPopup();
         }
@@ -1020,12 +1025,12 @@ void drawPrompts()
         ImGui::EndPopup();
     }
     if (ImGui::BeginPopupModal("##goto", NULL, f)) {
-        ImGui::TextUnformatted(text("Go To Address", "Ir a la dirección"));
-        bool enter = inputLine(text("Address or Label", "Dirección o etiqueta"), ImGui::IsWindowAppearing());
+        ImGui::TextUnformatted(tx("Go To Address"));
+        bool enter = inputLine(tx("Address or Label"), ImGui::IsWindowAppearing());
         bool cancel = promptButtons(&ok);
         if (ok || enter) {
             int a = session->parseAddress(promptBuf);
-            if (a < 0) setStatus(text("Not a valid address or label.", "Dirección o etiqueta no válida."));
+            if (a < 0) setStatus(tx("Not a valid address or label."));
             else {
                 showAddress(a, true);
                 if (memView < (int)session->memories.size() && session->memories[memView].data.size() == 0x10000) {
@@ -1040,8 +1045,8 @@ void drawPrompts()
         ImGui::EndPopup();
     }
     if (ImGui::BeginPopupModal("##find", NULL, f)) {
-        ImGui::TextUnformatted(text("Find", "Buscar"));
-        ImGui::TextDisabled("%s", text("\"text\" or hex bytes", "\"texto\" o bytes en hex"));
+        ImGui::TextUnformatted(tx("Find"));
+        ImGui::TextDisabled("%s", tx("\"text\" or hex bytes"));
         bool enter = inputLine("##what", ImGui::IsWindowAppearing());
         bool cancel = promptButtons(&ok);
         if ((ok || enter) && promptBuf[0]) {
@@ -1053,32 +1058,32 @@ void drawPrompts()
         ImGui::EndPopup();
     }
     if (ImGui::BeginPopupModal("##watch", NULL, f)) {
-        ImGui::TextUnformatted(text("Add New Watchpoint", "Añadir watchpoint"));
-        const char* types[] = { text("Memory (CPU)", "Memoria (CPU)"), "VRAM", text("I/O port", "Puerto de E/S") };
-        const char* conds[] = { text("Any access", "Cualquier acceso"), "==", "!=", "<", ">" };
+        ImGui::TextUnformatted(tx("Add New Watchpoint"));
+        const char* types[] = { tx("Memory (CPU)"), "VRAM", tx("I/O port") };
+        const char* conds[] = { tx("Any access"), "==", "!=", "<", ">" };
         const char* sizes[] = { "1", "2", "4" };
         float w = ImGui::GetFontSize() * 14;
         ImGui::SetNextItemWidth(w);
-        ImGui::Combo(text("Type", "Tipo"), &watchType, types, 3);
+        ImGui::Combo(tx("Type"), &watchType, types, 3);
         bool enter = false;
         if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
         ImGui::SetNextItemWidth(w);
-        enter |= ImGui::InputText(text("Address", "Dirección"), promptBuf, sizeof(promptBuf), ImGuiInputTextFlags_EnterReturnsTrue);
+        enter |= ImGui::InputText(tx("Address"), promptBuf, sizeof(promptBuf), ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SetNextItemWidth(w);
-        ImGui::Combo(text("Condition", "Condición"), &watchCondition, conds, 5);
+        ImGui::Combo(tx("Condition"), &watchCondition, conds, 5);
         if (watchCondition == 0) ImGui::BeginDisabled();
         ImGui::SetNextItemWidth(w);
-        enter |= ImGui::InputText(text("Value", "Valor"), watchValue, sizeof(watchValue),
+        enter |= ImGui::InputText(tx("Value"), watchValue, sizeof(watchValue),
                                   ImGuiInputTextFlags_CharsHexadecimal | ImGuiInputTextFlags_EnterReturnsTrue);
         if (watchCondition == 0) ImGui::EndDisabled();
         if (watchType == 2) ImGui::BeginDisabled();
         ImGui::SetNextItemWidth(w);
-        ImGui::Combo(text("Size", "Tamaño"), &watchSize, sizes, 3);
+        ImGui::Combo(tx("Size"), &watchSize, sizes, 3);
         if (watchType == 2) ImGui::EndDisabled();
         bool cancel = promptButtons(&ok);
         if (ok || enter) {
             int a = session->parseAddress(promptBuf);
-            if (a < 0) setStatus(text("Not a valid address or value.", "Dirección o valor no válidos."));
+            if (a < 0) setStatus(tx("Not a valid address or value."));
             else {
                 dbg::Breakpoint bp;
                 bp.type = (dbg::Breakpoint::Type)(watchType + 1);
@@ -1096,8 +1101,7 @@ void drawPrompts()
         ImGui::EndPopup();
     }
     if (ImGui::BeginPopupModal("##close", NULL, f)) {
-        ImGui::TextUnformatted(text("Breakpoints are still set. Remove them before closing?",
-                                    "Aún hay puntos de ruptura. ¿Quitarlos antes de cerrar?"));
+        ImGui::TextUnformatted(tx("Breakpoints are still set. Remove them before closing?"));
         float bw = ImGui::GetFontSize() * 6;
         if (ImGui::Button(langDlgYes(), ImVec2(bw, 0))) {
             session->removeAll();
@@ -1114,7 +1118,7 @@ void drawPrompts()
         ImGui::EndPopup();
     }
     if (ImGui::BeginPopupModal("##symbols", NULL, f)) {
-        ImGui::TextUnformatted(text("Replace old symbols?", "¿Sustituir los símbolos anteriores?"));
+        ImGui::TextUnformatted(tx("Replace old symbols?"));
         float bw = ImGui::GetFontSize() * 6;
         if (ImGui::Button(langDlgYes(), ImVec2(bw, 0))) {
             finishSymbols(true);
@@ -1134,7 +1138,7 @@ void drawPrompts()
 void drawMenus()
 {
     if (!ImGui::BeginMenuBar()) return;
-    if (ImGui::BeginMenu(text("File", "Archivo"))) {
+    if (ImGui::BeginMenu(tx("File"))) {
         menuItem(A_LOAD_SYM);
         menuItem(A_SAVE_ASM);
         menuItem(A_SAVE_MEM);
@@ -1142,7 +1146,7 @@ void drawMenus()
         menuItem(A_CLOSE);
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu(text("Debug", "Depurar"))) {
+    if (ImGui::BeginMenu(tx("Debug"))) {
         for (int id : { A_CONTINUE, A_BREAK, A_STOP, A_RESTART }) menuItem(id);
         ImGui::Separator();
         for (int id : { A_STEP_BACK, A_STEP_INTO, A_STEP_OVER, A_STEP_OUT, A_RUN_TO, A_SHOW_NEXT }) menuItem(id);
@@ -1157,9 +1161,9 @@ void drawMenus()
         menuItem(A_VRAM);
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu(text("Window", "Ventana"))) {
-        ImGui::MenuItem(text("Registers, Stack and Callstack", "Registros, pila y llamadas"), NULL, &showRight);
-        ImGui::MenuItem(text("Breakpoints, Memory, Peripherals and I/O", "Puntos de ruptura, memoria, periféricos y E/S"), NULL, &showBottom);
+    if (ImGui::BeginMenu(tx("Window"))) {
+        ImGui::MenuItem(tx("Registers, Stack and Callstack"), NULL, &showRight);
+        ImGui::MenuItem(tx("Breakpoints, Memory, Peripherals and I/O"), NULL, &showBottom);
         ImGui::EndMenu();
     }
     ImGui::EndMenuBar();
@@ -1214,7 +1218,7 @@ void drawWindow()
         focusNext = false;
     }
     char title[128];
-    snprintf(title, sizeof(title), "blueMSX+ - %s###debugger", text("Debugger", "Depurador"));
+    snprintf(title, sizeof(title), "blueMSX+ - %s###debugger", tx("Debugger"));
     bool open = true;
     bool visible = ImGui::Begin(title, &open, ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     if (!open) {
@@ -1263,16 +1267,16 @@ void drawWindow()
         ImGui::TableNextColumn();
         float h = ImGui::GetContentRegionAvail().y;
         ImGui::BeginChild("##regs", ImVec2(0, h * 0.40f), ImGuiChildFlags_Borders);
-        ImGui::TextUnformatted(text("CPU Registers", "Registros de la CPU"));
+        ImGui::TextUnformatted(tx("CPU Registers"));
         ImGui::Separator();
         drawRegisters();
         ImGui::EndChild();
         ImGui::BeginChild("##stackc", ImVec2(0, h * 0.30f - ImGui::GetStyle().ItemSpacing.y), ImGuiChildFlags_Borders);
-        ImGui::TextUnformatted(text("Stack", "Pila"));
+        ImGui::TextUnformatted(tx("Stack"));
         drawStack();
         ImGui::EndChild();
         ImGui::BeginChild("##callc", ImVec2(0, 0), ImGuiChildFlags_Borders);
-        ImGui::TextUnformatted(text("Callstack", "Pila de llamadas"));
+        ImGui::TextUnformatted(tx("Callstack"));
         drawCallstack();
         ImGui::EndChild();
         ImGui::EndTable();
@@ -1286,8 +1290,8 @@ void drawWindow()
         bottomHeight -= splitter("##split", splitH);
         ImGui::BeginChild("##bottom", ImVec2(0, bottomHeight), ImGuiChildFlags_None);
         if (ImGui::BeginTabBar("##tabs")) {
-            const char* names[4] = { text("Breakpoints", "Puntos de ruptura"), text("Memory", "Memoria"),
-                                     text("Peripheral Registers", "Registros de periféricos"), text("I/O Ports", "Puertos de E/S") };
+            const char* names[4] = { tx("Breakpoints"), tx("Memory"),
+                                     tx("Peripheral Registers"), tx("I/O Ports") };
             for (int t = 0; t < 4; t++) {
                 ImGuiTabItemFlags tf = bottomTab == t ? ImGuiTabItemFlags_SetSelected : 0;
                 if (ImGui::BeginTabItem(names[t], NULL, tf)) {
@@ -1308,8 +1312,8 @@ void drawWindow()
 
     /* Status bar */
     dbg::State s = session->state();
-    const char* stateText = s == dbg::RUNNING ? text("Running", "En marcha")
-                          : s == dbg::PAUSED ? text("Paused", "En pausa") : text("Stopped", "Detenido");
+    const char* stateText = s == dbg::RUNNING ? tx("Running")
+                          : s == dbg::PAUSED ? tx("Paused") : tx("Stopped");
     if (!status.empty() && SDL_GetTicks() - statusTime < 4000) ImGui::Text("%s    %s", stateText, status.c_str());
     else ImGui::TextUnformatted(stateText);
     if (session->hasSnapshot()) {

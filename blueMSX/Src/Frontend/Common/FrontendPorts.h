@@ -27,6 +27,8 @@ extern "C" {
 
 #include <cstdio>
 #include <cstring>
+#include "FrontendText.h"
+
 #include <string>
 #include <vector>
 
@@ -36,19 +38,14 @@ struct LptChoice {
     std::string queue;      /* ports.Lpt.name for P_LPT_HOST */
 };
 
-static inline const char* lptText(const char* english, const char* spanish)
-{
-    return langGetLanguage() == EMU_LANG_SPANISH ? spanish : english;
-}
-
 static inline const char* lptPngLabel()
 {
-    return lptText("Printer: save pages as PNG", "Impresora: guardar páginas como PNG");
+    return tx("Printer: save pages as PNG");
 }
 
 static inline std::string lptQueueLabel(const std::string& queue)
 {
-    return std::string(lptText("Printer: ", "Impresora: ")) + queue;
+    return std::string(tx("Printer: ")) + queue;
 }
 
 /* The current choice's label, without asking CUPS. */
@@ -93,7 +90,7 @@ static inline std::vector<LptChoice> lptChoices(const std::vector<std::string>& 
         }
     }
     if (type == P_LPT_HOST) {
-        list.push_back({ lptQueueLabel(name) + lptText(" (not present)", " (no está)"), P_LPT_HOST, name });
+        list.push_back({ lptQueueLabel(name) + tx(" (not present)"), P_LPT_HOST, name });
         *selected = (int)list.size() - 1;
     }
     return list;
@@ -110,7 +107,7 @@ static inline void lptSelect(const LptChoice& c, Properties* p)
 /* Raw output may go to a device file instead of the queue. */
 static inline const char* lptDeviceLabel()
 {
-    return lptText("Device file (raw, optional)", "Dispositivo (raw, opcional)");
+    return tx("Device file (raw, optional)");
 }
 
 /* ---- Serial port ----------------------------------------------------------- */
@@ -123,7 +120,7 @@ struct ComChoice {
 
 static inline const char* comPtyLabel()
 {
-    return lptText("Pseudo-terminal (pty)", "Pseudoterminal (pty)");
+    return tx("Pseudo-terminal (pty)");
 }
 
 static inline std::string comCurrentLabel(int type, const char* port)
@@ -163,7 +160,7 @@ static inline std::vector<ComChoice> comChoices(const std::vector<std::string>& 
         }
     }
     if (type == P_COM_HOST) {
-        list.push_back({ std::string(port) + lptText(" (not present)", " (no está)"), P_COM_HOST, port });
+        list.push_back({ std::string(port) + tx(" (not present)"), P_COM_HOST, port });
         *selected = (int)list.size() - 1;
     }
     return list;
@@ -187,19 +184,19 @@ struct EthChoice {
 
 static inline const char* ethForwardLabel()
 {
-    return lptText("Forwarded ports (tcp:PC-MSX, ...)", "Puertos redirigidos (tcp:PC-MSX, ...)");
+    return tx("Forwarded ports (tcp:PC-MSX, ...)");
 }
 
 static inline const char* ethMacLabel()
 {
-    return lptText("MAC address", "Dirección MAC");
+    return tx("MAC address");
 }
 
 static inline std::string ethCurrentLabel(const char* hostIf)
 {
     if (hostIf[0] == 0) return langTextNone();
     if (strcmp(hostIf, "user") == 0) {
-        return lptText("User-mode network (NAT, no setup)", "Red en modo usuario (NAT, sin configurar)");
+        return tx("User-mode network (NAT, no setup)");
     }
     if (strncmp(hostIf, "tap:", 4) == 0) return std::string("TAP: ") + (hostIf + 4);
     return hostIf;
@@ -211,7 +208,7 @@ static inline std::vector<EthChoice> ethChoices(const char* current, int* select
     std::vector<EthChoice> list;
     list.push_back({ langTextNone(), "" });
     if (platformEthUserAvailable()) {
-        list.push_back({ lptText("User-mode network (NAT, no setup)", "Red en modo usuario (NAT, sin configurar)"), "user" });
+        list.push_back({ tx("User-mode network (NAT, no setup)"), "user" });
     }
     char taps[16][64];
     int n = platformEthListTaps(taps, 16);
@@ -225,7 +222,7 @@ static inline std::vector<EthChoice> ethChoices(const char* current, int* select
     if (*selected < 0) {
         std::string name = current;
         std::string label = name.compare(0, 4, "tap:") == 0 ? "TAP: " + name.substr(4) : name;
-        list.push_back({ label + lptText(" (not present)", " (no está)"), name });
+        list.push_back({ label + tx(" (not present)"), name });
         *selected = (int)list.size() - 1;
     }
     return list;

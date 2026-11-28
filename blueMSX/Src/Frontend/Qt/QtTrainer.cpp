@@ -11,6 +11,7 @@
 ******************************************************************************
 */
 #include "QtApp.h"
+#include "FrontendText.h"
 #include "TrainerCore.h"
 
 #include <QApplication>
@@ -338,7 +339,7 @@ private:
         req.save = save ? 1 : 0;
         req.allowCreate = save ? 1 : 0;
         req.title = save ? text().saveCheat : text().loadCheat;
-        req.filters = "blueMSX cheats|*.mcf";
+        req.filters = tx("blueMSX cheats|*.mcf");
         req.defaultName = save ? "cheats.mcf" : NULL;
         if (!chooseFile(&req, out, sizeof(out))) return;
         std::string path = out;

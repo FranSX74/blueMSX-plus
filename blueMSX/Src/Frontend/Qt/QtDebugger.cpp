@@ -64,11 +64,6 @@ namespace qbm {
 
 namespace {
 
-const char* tr2(const char* english, const char* spanish)
-{
-    return langGetLanguage() == EMU_LANG_SPANISH ? spanish : english;
-}
-
 QString hex(uint32_t v, int digits)
 {
     return QString("%1").arg(v, digits, 16, QChar('0')).toUpper();
@@ -159,7 +154,7 @@ protected:
         int gutter = h + 4;
         if (lines.empty()) {
             p.setPen(pal.color(QPalette::PlaceholderText));
-            p.drawText(gutter, fm.ascent() + 2, tr2("Disassembly unavailable.", "Desensamblado no disponible."));
+            p.drawText(gutter, fm.ascent() + 2, tx("Disassembly unavailable."));
             return;
         }
         int first = verticalScrollBar()->value();
@@ -363,7 +358,7 @@ protected:
         int h = fm.height(), cw = fm.horizontalAdvance('0');
         if (data == nullptr || data->empty()) {
             p.setPen(pal.color(QPalette::PlaceholderText));
-            p.drawText(cw, fm.ascent() + 2, tr2("Memory unavailable.", "Memoria no disponible."));
+            p.drawText(cw, fm.ascent() + 2, tx("Memory unavailable."));
             return;
         }
         QColor text = pal.color(stale ? QPalette::PlaceholderText : QPalette::Text);
@@ -506,21 +501,21 @@ QTableWidgetItem* cell(const QString& text, bool editable = false, bool changed 
 bool askWatchpoint(QWidget* parent, dbg::Session* s, dbg::Breakpoint* bp)
 {
     QDialog d(parent);
-    d.setWindowTitle(tr2("Add New Watchpoint", "Añadir watchpoint"));
+    d.setWindowTitle(tx("Add New Watchpoint"));
     auto* form = new QFormLayout(&d);
     auto* type = new QComboBox;
-    type->addItems({ tr2("Memory (CPU)", "Memoria (CPU)"), "VRAM", tr2("I/O port", "Puerto de E/S") });
+    type->addItems({ tx("Memory (CPU)"), "VRAM", tx("I/O port") });
     auto* address = new QLineEdit;
     auto* condition = new QComboBox;
-    condition->addItems({ tr2("Any access", "Cualquier acceso"), "== ", "!= ", "< ", "> " });
+    condition->addItems({ tx("Any access"), "== ", "!= ", "< ", "> " });
     auto* value = new QLineEdit;
     auto* size = new QComboBox;
     size->addItems({ "1", "2", "4" });
-    form->addRow(tr2("Type:", "Tipo:"), type);
-    form->addRow(tr2("Address:", "Dirección:"), address);
-    form->addRow(tr2("Condition:", "Condición:"), condition);
-    form->addRow(tr2("Value:", "Valor:"), value);
-    form->addRow(tr2("Size:", "Tamaño:"), size);
+    form->addRow(tx("Type:"), type);
+    form->addRow(tx("Address:"), address);
+    form->addRow(tx("Condition:"), condition);
+    form->addRow(tx("Value:"), value);
+    form->addRow(tx("Size:"), size);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     form->addRow(buttons);
     auto sync = [=]() {
@@ -536,7 +531,7 @@ bool askWatchpoint(QWidget* parent, dbg::Session* s, dbg::Breakpoint* bp)
         bool ok = true;
         int v = condition->currentIndex() == 0 ? 0 : value->text().remove('#').remove('$').toInt(&ok, 16);
         if (a < 0 || !ok) {
-            QMessageBox::warning(&d, d.windowTitle(), tr2("Not a valid address or value.", "Dirección o valor no válidos."));
+            QMessageBox::warning(&d, d.windowTitle(), tx("Not a valid address or value."));
             return;
         }
         bp->type = (dbg::Breakpoint::Type)(type->currentIndex() + 1);
@@ -556,7 +551,7 @@ class DebuggerWindow : public QMainWindow {
 public:
     DebuggerWindow() : session([]() { post([]() { if (theWindow) theWindow->coreEvent(); }); })
     {
-        setWindowTitle(QString("blueMSX+ - ") + tr2("Debugger", "Depurador"));
+        setWindowTitle(QString("blueMSX+ - ") + tx("Debugger"));
         setDockNestingEnabled(true);
         resize(1200, 860);
 
@@ -616,8 +611,7 @@ protected:
         for (const dbg::Breakpoint& bp : session.breakpoints()) armed |= bp.enabled;
         if (armed) {
             auto answer = QMessageBox::question(this, windowTitle(),
-                tr2("Breakpoints are still set. Remove them before closing?",
-                    "Aún hay puntos de ruptura. ¿Quitarlos antes de cerrar?"),
+                tx("Breakpoints are still set. Remove them before closing?"),
                 QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
             if (answer == QMessageBox::Cancel) {
                 e->ignore();
@@ -635,9 +629,9 @@ protected:
 private:
     /* ---- Panels ---------------------------------------------------------- */
 
-    QDockWidget* dock(const char* objectName, const char* en, const char* es, QWidget* body, Qt::DockWidgetArea area)
+    QDockWidget* dock(const char* objectName, const char* en, QWidget* body, Qt::DockWidgetArea area)
     {
-        auto* d = new QDockWidget(tr2(en, es), this);
+        auto* d = new QDockWidget(tx(en), this);
         d->setObjectName(objectName);
         d->setWidget(body);
         addDockWidget(area, d);
@@ -651,7 +645,7 @@ private:
         auto* regBody = new QWidget;
         auto* regLayout = new QVBoxLayout(regBody);
         regLayout->setContentsMargins(2, 2, 2, 2);
-        regTable = makeTable({ tr2("Reg", "Reg"), tr2("Value", "Valor"), tr2("Reg", "Reg"), tr2("Value", "Valor") });
+        regTable = makeTable({ tx("Reg"), tx("Value"), tx("Reg"), tx("Value") });
         regTable->horizontalHeader()->setStretchLastSection(false);
         regTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
         regTable->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
@@ -675,27 +669,27 @@ private:
             if (ok) session.writeCpu(index, v);
             post([this]() { refreshAll(false); });
         });
-        dock("registers", "CPU Registers", "Registros de la CPU", regBody, Qt::RightDockWidgetArea);
+        dock("registers", "CPU Registers", regBody, Qt::RightDockWidgetArea);
 
         /* Stack */
-        stackTable = makeTable({ tr2("Address", "Dirección"), tr2("Value", "Valor") });
+        stackTable = makeTable({ tx("Address"), tx("Value") });
         stackTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        dock("stack", "Stack", "Pila", stackTable, Qt::RightDockWidgetArea);
+        dock("stack", "Stack", stackTable, Qt::RightDockWidgetArea);
 
         /* Callstack */
-        callTable = makeTable({ tr2("Return", "Retorno"), tr2("Call", "Llamada") });
+        callTable = makeTable({ tx("Return"), tx("Call") });
         callTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
         QObject::connect(callTable, &QTableWidget::cellDoubleClicked, [this](int row, int) {
             QTableWidgetItem* item = callTable->item(row, 0);
             if (item) disasm->showAddress(item->data(Qt::UserRole).toInt(), true);
         });
-        dock("callstack", "Callstack", "Pila de llamadas", callTable, Qt::RightDockWidgetArea);
+        dock("callstack", "Callstack", callTable, Qt::RightDockWidgetArea);
 
         /* Breakpoints */
         auto* bpBody = new QWidget;
         auto* bpLayout = new QVBoxLayout(bpBody);
         bpLayout->setContentsMargins(2, 2, 2, 2);
-        bpTable = makeTable({ "", tr2("Type", "Tipo"), tr2("Address", "Dirección"), tr2("Condition", "Condición"), tr2("Size", "Tamaño") });
+        bpTable = makeTable({ "", tx("Type"), tx("Address"), tx("Condition"), tx("Size") });
         bpTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
         bpLayout->addWidget(bpTable, 1);
         QObject::connect(bpTable, &QTableWidget::itemChanged, [this](QTableWidgetItem* item) {
@@ -712,7 +706,7 @@ private:
         QObject::connect(bpTable, &QWidget::customContextMenuRequested, [this](const QPoint& at) {
             QMenu m;
             int row = bpTable->currentRow();
-            QAction* del = m.addAction(tr2("Remove", "Quitar"));
+            QAction* del = m.addAction(tx("Remove"));
             del->setEnabled(row >= 0);
             m.addSeparator();
             m.addAction(actAddBp);
@@ -726,7 +720,7 @@ private:
                 breakpointsChanged();
             }
         });
-        dock("breakpoints", "Breakpoints", "Puntos de ruptura", bpBody, Qt::BottomDockWidgetArea);
+        dock("breakpoints", "Breakpoints", bpBody, Qt::BottomDockWidgetArea);
 
         /* Memory */
         auto* memBody = new QWidget;
@@ -743,7 +737,7 @@ private:
             post([this]() { refreshAll(false); });
         };
         QObject::connect(memCombo, &QComboBox::currentIndexChanged, [this](int) { fillMemory(); });
-        dock("memory", "Memory", "Memoria", memBody, Qt::BottomDockWidgetArea);
+        dock("memory", "Memory", memBody, Qt::BottomDockWidgetArea);
 
         /* Peripheral registers */
         auto* periBody = new QWidget;
@@ -751,7 +745,7 @@ private:
         periLayout->setContentsMargins(2, 2, 2, 2);
         periCombo = new QComboBox;
         periLayout->addWidget(periCombo);
-        periTable = makeTable({ tr2("Register", "Registro"), tr2("Value", "Valor") });
+        periTable = makeTable({ tx("Register"), tx("Value") });
         periTable->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
         periLayout->addWidget(periTable, 1);
         QObject::connect(periCombo, &QComboBox::currentIndexChanged, [this](int) { fillPeripherals(); });
@@ -762,7 +756,7 @@ private:
             if (ok) session.writePeripheral(periCombo->currentIndex(), item->row(), v);
             post([this]() { refreshAll(false); });
         });
-        dock("peripherals", "Peripheral Registers", "Registros de periféricos", periBody, Qt::BottomDockWidgetArea);
+        dock("peripherals", "Peripheral Registers", periBody, Qt::BottomDockWidgetArea);
 
         /* I/O ports */
         auto* ioBody = new QWidget;
@@ -770,7 +764,7 @@ private:
         ioLayout->setContentsMargins(2, 2, 2, 2);
         ioCombo = new QComboBox;
         ioLayout->addWidget(ioCombo);
-        ioTable = makeTable({ tr2("Port", "Puerto"), "R/W", tr2("Value", "Valor") });
+        ioTable = makeTable({ tx("Port"), "R/W", tx("Value") });
         ioTable->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed);
         ioLayout->addWidget(ioTable, 1);
         QObject::connect(ioCombo, &QComboBox::currentIndexChanged, [this](int) { fillIoPorts(); });
@@ -781,7 +775,7 @@ private:
             if (ok) session.writeIoPort(ioCombo->currentIndex(), item->row(), v);
             post([this]() { refreshAll(false); });
         });
-        dock("ioports", "I/O Ports", "Puertos de E/S", ioBody, Qt::BottomDockWidgetArea);
+        dock("ioports", "I/O Ports", ioBody, Qt::BottomDockWidgetArea);
 
         tabifyDockWidget(docks[3], docks[4]);       /* breakpoints | memory | peripherals | I/O */
         tabifyDockWidget(docks[4], docks[5]);
@@ -794,10 +788,10 @@ private:
 
     /* ---- Actions --------------------------------------------------------- */
 
-    QAction* action(QMenu* menu, const char* en, const char* es, const QKeySequence& key,
+    QAction* action(QMenu* menu, const char* en, const QKeySequence& key,
                     std::function<void()> fn, int icon = -1)
     {
-        auto* a = new QAction(tr2(en, es), this);
+        auto* a = new QAction(tx(en), this);
         if (!key.isEmpty()) {
             a->setShortcut(key);
             a->setShortcutContext(Qt::WindowShortcut);
@@ -811,89 +805,89 @@ private:
 
     void buildActions()
     {
-        QMenu* file = menuBar()->addMenu(tr2("&File", "&Archivo"));
-        actLoadSym = action(file, "Load Symbol File...", "Cargar archivo de símbolos...", {}, [this]() { loadSymbols(); });
-        actSaveAsm = action(file, "Save Disassembly...", "Guardar desensamblado...", {}, [this]() { saveListing(); });
-        actSaveMem = action(file, "Save Memory...", "Guardar memoria...", {}, [this]() { saveMemoryFile(); });
+        QMenu* file = menuBar()->addMenu(tx("&File"));
+        actLoadSym = action(file, "Load Symbol File...", {}, [this]() { loadSymbols(); });
+        actSaveAsm = action(file, "Save Disassembly...", {}, [this]() { saveListing(); });
+        actSaveMem = action(file, "Save Memory...", {}, [this]() { saveMemoryFile(); });
         file->addSeparator();
-        action(file, "Close", "Cerrar", QKeySequence("Ctrl+W"), [this]() { close(); });
+        action(file, "Close", QKeySequence("Ctrl+W"), [this]() { close(); });
 
-        QMenu* debug = menuBar()->addMenu(tr2("&Debug", "&Depurar"));
-        actContinue = action(debug, "Start/Continue", "Iniciar/Continuar", QKeySequence("F5"), [this]() { session.run(); }, G_PLAY);
-        actBreak = action(debug, "Break All", "Pausar", QKeySequence("Ctrl+Alt+Pause"), [this]() { session.pause(); }, G_PAUSE);
-        actStop = action(debug, "Stop Debugging", "Detener", QKeySequence("Shift+F5"), [this]() { session.stop(); }, G_STOP);
-        actRestart = action(debug, "Restart", "Reiniciar", QKeySequence("Ctrl+Shift+F5"), [this]() { session.restart(); }, G_RESTART);
+        QMenu* debug = menuBar()->addMenu(tx("&Debug"));
+        actContinue = action(debug, "Start/Continue", QKeySequence("F5"), [this]() { session.run(); }, G_PLAY);
+        actBreak = action(debug, "Break All", QKeySequence("Ctrl+Alt+Pause"), [this]() { session.pause(); }, G_PAUSE);
+        actStop = action(debug, "Stop Debugging", QKeySequence("Shift+F5"), [this]() { session.stop(); }, G_STOP);
+        actRestart = action(debug, "Restart", QKeySequence("Ctrl+Shift+F5"), [this]() { session.restart(); }, G_RESTART);
         debug->addSeparator();
-        actStepBack = action(debug, "Step Back", "Paso atrás", QKeySequence("Ctrl+F11"), [this]() { session.stepBack(); }, G_BACK);
-        actStepInto = action(debug, "Step Into", "Paso a paso", QKeySequence("F11"), [this]() { session.stepInto(); }, G_INTO);
-        actStepOver = action(debug, "Step Over", "Saltar llamada", QKeySequence("F10"), [this]() { session.stepOver(); }, G_OVER);
-        actStepOut = action(debug, "Step Out", "Salir de la rutina", QKeySequence("Shift+F11"), [this]() { session.stepOut(); }, G_OUT);
-        actRunTo = action(debug, "Run To Cursor", "Ejecutar hasta el cursor", QKeySequence("Shift+F10"), [this]() {
+        actStepBack = action(debug, "Step Back", QKeySequence("Ctrl+F11"), [this]() { session.stepBack(); }, G_BACK);
+        actStepInto = action(debug, "Step Into", QKeySequence("F11"), [this]() { session.stepInto(); }, G_INTO);
+        actStepOver = action(debug, "Step Over", QKeySequence("F10"), [this]() { session.stepOver(); }, G_OVER);
+        actStepOut = action(debug, "Step Out", QKeySequence("Shift+F11"), [this]() { session.stepOut(); }, G_OUT);
+        actRunTo = action(debug, "Run To Cursor", QKeySequence("Shift+F10"), [this]() {
             if (disasm->cursorAddress() >= 0) session.runTo((uint16_t)disasm->cursorAddress());
         }, G_RUNTO);
-        actShowNext = action(debug, "Show Next Statement", "Mostrar la siguiente instrucción", QKeySequence("Home"), [this]() {
+        actShowNext = action(debug, "Show Next Statement", QKeySequence("Home"), [this]() {
             if (session.hasSnapshot()) disasm->showAddress(session.pc, true);
         });
         debug->addSeparator();
-        actSymbols = action(debug, "Show Symbol Information", "Mostrar símbolos", QKeySequence("F8"), [this]() {
+        actSymbols = action(debug, "Show Symbol Information", QKeySequence("F8"), [this]() {
             session.symbols.shown = !session.symbols.shown;
             refreshAll(false);
         });
         actSymbols->setCheckable(true);
         debug->addSeparator();
-        actFind = action(debug, "Find...", "Buscar...", QKeySequence("Ctrl+F"), [this]() { findInMemory(true); });
-        actFindNext = action(debug, "Find Next", "Buscar siguiente", QKeySequence("F3"), [this]() { findInMemory(false); });
-        actGoto = action(debug, "Go To...", "Ir a...", QKeySequence("Ctrl+G"), [this]() { gotoAddress(); });
+        actFind = action(debug, "Find...", QKeySequence("Ctrl+F"), [this]() { findInMemory(true); });
+        actFindNext = action(debug, "Find Next", QKeySequence("F3"), [this]() { findInMemory(false); });
+        actGoto = action(debug, "Go To...", QKeySequence("Ctrl+G"), [this]() { gotoAddress(); });
         debug->addSeparator();
-        actAddBp = action(debug, "Add New Breakpoint...", "Añadir punto de ruptura...", QKeySequence("Ctrl+B"), [this]() { addBreakpoint(); });
-        actAddWp = action(debug, "Add New Watchpoint...", "Añadir watchpoint...", QKeySequence("Ctrl+Shift+W"), [this]() {
+        actAddBp = action(debug, "Add New Breakpoint...", QKeySequence("Ctrl+B"), [this]() { addBreakpoint(); });
+        actAddWp = action(debug, "Add New Watchpoint...", QKeySequence("Ctrl+Shift+W"), [this]() {
             dbg::Breakpoint bp;
             if (askWatchpoint(this, &session, &bp)) {
                 session.add(bp);
                 breakpointsChanged();
             }
         });
-        actToggleBp = action(debug, "Set/Remove Breakpoint", "Poner/quitar punto de ruptura", QKeySequence("F9"), [this]() {
+        actToggleBp = action(debug, "Set/Remove Breakpoint", QKeySequence("F9"), [this]() {
             if (disasm->cursorAddress() >= 0) {
                 session.toggleCode(disasm->cursorAddress());
                 breakpointsChanged();
             }
         });
-        actEnableBp = action(debug, "Enable/Disable Breakpoint", "Activar/desactivar punto de ruptura", QKeySequence("Shift+F9"), [this]() {
+        actEnableBp = action(debug, "Enable/Disable Breakpoint", QKeySequence("Shift+F9"), [this]() {
             if (disasm->cursorAddress() >= 0) {
                 session.toggleCodeEnabled(disasm->cursorAddress());
                 breakpointsChanged();
             }
         });
-        actRemoveAll = action(debug, "Remove All Breakpoints", "Quitar todos los puntos de ruptura", QKeySequence("Ctrl+Shift+F9"), [this]() {
+        actRemoveAll = action(debug, "Remove All Breakpoints", QKeySequence("Ctrl+Shift+F9"), [this]() {
             session.removeAll();
             breakpointsChanged();
         });
-        actEnableAll = action(debug, "Enable All Breakpoints", "Activar todos los puntos de ruptura", {}, [this]() {
+        actEnableAll = action(debug, "Enable All Breakpoints", {}, [this]() {
             session.enableAll(true);
             breakpointsChanged();
         });
-        actDisableAll = action(debug, "Disable All Breakpoints", "Desactivar todos los puntos de ruptura", {}, [this]() {
+        actDisableAll = action(debug, "Disable All Breakpoints", {}, [this]() {
             session.enableAll(false);
             breakpointsChanged();
         });
         debug->addSeparator();
-        actAsmFlags = action(debug, "Show Assembly Flags", "Banderas como en ensamblador", QKeySequence("Ctrl+M"), [this]() {
+        actAsmFlags = action(debug, "Show Assembly Flags", QKeySequence("Ctrl+M"), [this]() {
             asmFlags = !asmFlags;
             fillRegisters();
             updateActions();
         });
         actAsmFlags->setCheckable(true);
-        actVram = action(debug, "Break on too fast VRAM access", "Parar en accesos a VRAM demasiado rápidos", QKeySequence("Ctrl+V"), [this]() {
+        actVram = action(debug, "Break on too fast VRAM access", QKeySequence("Ctrl+V"), [this]() {
             session.vramCheck(!session.vramCheck());
             updateActions();
         });
         actVram->setCheckable(true);
 
-        QMenu* window = menuBar()->addMenu(tr2("&Window", "&Ventana"));
+        QMenu* window = menuBar()->addMenu(tx("&Window"));
         for (QDockWidget* d : docks) window->addAction(d->toggleViewAction());
 
-        QToolBar* tb = addToolBar(tr2("Debug", "Depurar"));
+        QToolBar* tb = addToolBar(tx("Debug"));
         tb->setObjectName("toolbar");
         tb->setIconSize(QSize(18, 18));
         for (QAction* a : { actContinue, actBreak, actStop, actRestart }) tb->addAction(a);
@@ -1030,7 +1024,7 @@ private:
         dbg::State s = session.state();
         bool paused = s == dbg::PAUSED;
         bool cursor = disasm->cursorAddress() >= 0;
-        actContinue->setText(s == dbg::STOPPED ? tr2("Start", "Iniciar") : tr2("Continue", "Continuar"));
+        actContinue->setText(s == dbg::STOPPED ? tx("Start") : tx("Continue"));
         actContinue->setEnabled(s != dbg::RUNNING);
         actBreak->setEnabled(s == dbg::RUNNING);
         actStop->setEnabled(s != dbg::STOPPED);
@@ -1057,9 +1051,9 @@ private:
         actAsmFlags->setChecked(asmFlags);
         actVram->setChecked(session.vramCheck());
 
-        static const char* names[][2] = { { "Running", "En marcha" }, { "Paused", "En pausa" }, { "Stopped", "Detenido" } };
+        static const char* names[] = { "Running", "Paused", "Stopped" };
         int n = s == dbg::RUNNING ? 0 : s == dbg::PAUSED ? 1 : 2;
-        stateLabel->setText(tr2(names[n][0], names[n][1]));
+        stateLabel->setText(tx(names[n]));
         pcLabel->setText(session.hasSnapshot() ? QString("PC %1  SP %2").arg(hex(session.pc, 4), hex(session.sp, 4)) : QString());
     }
 
@@ -1258,13 +1252,13 @@ private:
     void addBreakpoint()
     {
         bool ok;
-        QString text = QInputDialog::getText(this, tr2("Add New Breakpoint", "Añadir punto de ruptura"),
-                                             tr2("Address or Label:", "Dirección o etiqueta:"), QLineEdit::Normal,
+        QString text = QInputDialog::getText(this, tx("Add New Breakpoint"),
+                                             tx("Address or Label:"), QLineEdit::Normal,
                                              disasm->cursorAddress() >= 0 ? "#" + hex(disasm->cursorAddress(), 4) : QString(), &ok);
         if (!ok) return;
         int a = session.parseAddress(text.toStdString());
         if (a < 0) {
-            QMessageBox::warning(this, windowTitle(), tr2("Not a valid address or label.", "Dirección o etiqueta no válida."));
+            QMessageBox::warning(this, windowTitle(), tx("Not a valid address or label."));
             return;
         }
         if (session.findCode(a) < 0) session.toggleCode(a);
@@ -1274,12 +1268,12 @@ private:
     void gotoAddress()
     {
         bool ok;
-        QString text = QInputDialog::getText(this, tr2("Go To Address", "Ir a la dirección"),
-                                             tr2("Address or Label:", "Dirección o etiqueta:"), QLineEdit::Normal, QString(), &ok);
+        QString text = QInputDialog::getText(this, tx("Go To Address"),
+                                             tx("Address or Label:"), QLineEdit::Normal, QString(), &ok);
         if (!ok) return;
         int a = session.parseAddress(text.toStdString());
         if (a < 0) {
-            QMessageBox::warning(this, windowTitle(), tr2("Not a valid address or label.", "Dirección o etiqueta no válida."));
+            QMessageBox::warning(this, windowTitle(), tx("Not a valid address or label."));
             return;
         }
         disasm->showAddress(a, true);
@@ -1294,8 +1288,8 @@ private:
     {
         if (ask || lastSearch.isEmpty()) {
             bool ok;
-            QString text = QInputDialog::getText(this, tr2("Find", "Buscar"),
-                tr2("String or Value (\"text\" or hex bytes):", "Texto o valor (\"texto\" o bytes en hex):"),
+            QString text = QInputDialog::getText(this, tx("Find"),
+                tx("String or Value (\"text\" or hex bytes):"),
                 QLineEdit::Normal, lastSearch, &ok);
             if (!ok || text.isEmpty()) return;
             lastSearch = text;
@@ -1303,7 +1297,7 @@ private:
         int view = memCombo->currentIndex();
         int at = session.find(view, lastSearch.toStdString(), hexView->cursorOffset());
         if (at < 0) {
-            statusBar()->showMessage(tr2("Not found.", "No encontrado."), 3000);
+            statusBar()->showMessage(tx("Not found."), 3000);
             return;
         }
         for (QDockWidget* d : docks) if (d->objectName() == "memory") { d->show(); d->raise(); }
@@ -1313,20 +1307,19 @@ private:
 
     void loadSymbols()
     {
-        QString file = pickFile(false, tr2("Open Symbol File", "Abrir archivo de símbolos"),
-                                tr2("Symbol Files (*.sym *.SYM);;All Files (*)",
-                                    "Archivos de símbolos (*.sym *.SYM);;Todos los archivos (*)"));
+        QString file = pickFile(false, tx("Open Symbol File"),
+                                tx("Symbol Files (*.sym *.SYM);;All Files (*)"));
         if (file.isEmpty()) return;
         lastDir = QFileInfo(file).absolutePath();
         QFile f(file);
         if (!f.open(QIODevice::ReadOnly)) return;
         if (!session.symbols.empty()) {
-            auto answer = QMessageBox::question(this, windowTitle(), tr2("Replace old symbols?", "¿Sustituir los símbolos anteriores?"));
+            auto answer = QMessageBox::question(this, windowTitle(), tx("Replace old symbols?"));
             if (answer == QMessageBox::Yes) session.symbols.clear();
         }
         session.symbols.append(f.readAll().toStdString());
         session.symbols.shown = true;
-        statusBar()->showMessage(QString(tr2("%1 symbols", "%1 símbolos")).arg(session.symbols.size()), 4000);
+        statusBar()->showMessage(QString(tx("%1 symbols")).arg(session.symbols.size()), 4000);
         refreshAll(false);
     }
 
@@ -1342,9 +1335,9 @@ private:
         return dlg.selectedFiles().first();
     }
 
-    QString askSave(const char* en, const char* es, const char* filterEn, const char* filterEs, const char* ext)
+    QString askSave(const char* en, const char* filterEn, const char* ext)
     {
-        QString file = pickFile(true, tr2(en, es), tr2(filterEn, filterEs));
+        QString file = pickFile(true, tx(en), tx(filterEn));
         if (file.isEmpty()) return file;
         if (QFileInfo(file).suffix().isEmpty()) file += ext;
         lastDir = QFileInfo(file).absolutePath();
@@ -1353,19 +1346,17 @@ private:
 
     void saveListing()
     {
-        QString file = askSave("Save Disassembly", "Guardar desensamblado", "Assembly (*.asm);;All Files (*)",
-                               "Ensamblador (*.asm);;Todos los archivos (*)", ".asm");
+        QString file = askSave("Save Disassembly", "Assembly (*.asm);;All Files (*)", ".asm");
         if (!file.isEmpty() && !session.saveListing(file.toStdString())) {
-            QMessageBox::warning(this, windowTitle(), tr2("Could not write the file.", "No se pudo escribir el archivo."));
+            QMessageBox::warning(this, windowTitle(), tx("Could not write the file."));
         }
     }
 
     void saveMemoryFile()
     {
-        QString file = askSave("Save Memory", "Guardar memoria", "Binary (*.bin);;All Files (*)",
-                               "Binario (*.bin);;Todos los archivos (*)", ".bin");
+        QString file = askSave("Save Memory", "Binary (*.bin);;All Files (*)", ".bin");
         if (!file.isEmpty() && !session.saveMemory(memCombo->currentIndex(), file.toStdString())) {
-            QMessageBox::warning(this, windowTitle(), tr2("Could not write the file.", "No se pudo escribir el archivo."));
+            QMessageBox::warning(this, windowTitle(), tx("Could not write the file."));
         }
     }
 

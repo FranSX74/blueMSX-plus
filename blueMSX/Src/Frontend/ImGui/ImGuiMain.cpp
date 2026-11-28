@@ -245,20 +245,21 @@ static void setupFonts(float scale)
         return;
     }
     /* Japanese, Korean and Chinese menus need a CJK font. */
+    const char* f = NULL;
     if (p != NULL && (p->language == EMU_LANG_JAPANESE || p->language == EMU_LANG_KOREAN ||
                       p->language == EMU_LANG_CHINESESIMP || p->language == EMU_LANG_CHINESETRAD)) {
-        const char* f = firstFile(cjk);
-        if (f != NULL) {
-            ImFontConfig cfg;
-            cfg.MergeMode = true;
-            io.Fonts->AddFontFromFileTTF(f, 0.0f, &cfg);
-        }
+        f = firstFile(cjk);
     }
+    ImFontConfig merge;
+    merge.MergeMode = true;
+    if (f != NULL) io.Fonts->AddFontFromFileTTF(f, 0.0f, &merge);
     /* Fixed width, for the debugger's listings: added last, so the main
-    ** font stays the default and the CJK one merges into it. */
+    ** font stays the default. The debugger's messages are translated too,
+    ** so the CJK font merges into it as well. */
     const char* m = firstFile(mono);
     monoFont = m != NULL ? io.Fonts->AddFontFromFileTTF(m) : NULL;
     if (monoFont == NULL) monoFont = io.Fonts->AddFontDefault();
+    if (f != NULL) io.Fonts->AddFontFromFileTTF(f, 0.0f, &merge);
 }
 
 static void setupStyle(float scale)

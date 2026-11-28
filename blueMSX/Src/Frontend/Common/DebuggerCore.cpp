@@ -997,10 +997,6 @@ int Session::parseAddress(const std::string& text) const
 
 namespace dbg {
 
-const char* text(const char* english, const char* spanish)
-{
-    return langGetLanguage() == EMU_LANG_SPANISH ? spanish : english;
-}
 
 std::vector<Session::StackEntry> Session::stackEntries(int max) const
 {
@@ -1031,7 +1027,7 @@ std::vector<Session::CallEntry> Session::callEntries() const
         e.interrupt = !isCall && !isRst;
         if (e.interrupt) {
             e.from = e.ret;
-            e.text = text("(interrupt)", "(interrupción)");
+            e.text = tx("(interrupt)");
         }
         else {
             std::string t;

@@ -13,6 +13,7 @@
 ******************************************************************************
 */
 #include "QtApp.h"
+#include "FrontendText.h"
 #include "FrontendMidi.h"
 #include "FrontendPorts.h"
 
@@ -175,7 +176,7 @@ public:
         shown->setMinimumWidth(shown->fontMetrics().horizontalAdvance("00.000 MHz (000%)"));
         h->addWidget(s, 1);
         h->addWidget(shown);
-        if (reset >= 0) s->setToolTip("Right click to reset");
+        if (reset >= 0) s->setToolTip(tx("Right click to reset"));
         form->addRow(u8(label), row);
         QWidget* labelWidget = form->labelForField(row);
         QObject::connect(s, &QSlider::valueChanged, [value, shown, text](int v) {
@@ -247,7 +248,7 @@ static QWidget* pageEmulation(std::vector<std::function<void()>>* syncs)
         arrayListDestroy(list);
     }
     auto* reset = new QPushButton(u8(langMenuRunHardReset()));
-    reset->setToolTip("The machine changes on the next hard reset.");
+    reset->setToolTip(tx("The machine changes on the next hard reset."));
     auto* row = new QWidget;
     auto* h = new QHBoxLayout(row);
     h->setContentsMargins(0, 0, 0, 0);
@@ -340,25 +341,18 @@ static void scanlineControls(Page* page, Properties* p)
                  [p]() { return p->video.scanlinesEnable && !p->video.scanlinesBrightAuto; });
 }
 
-/* QblueMSX's own texts, in Spanish or English (the language files have no
-** CRT entries; the Windows version has no such effects). */
-static const char* local(const char* english, const char* spanish)
-{
-    return langGetLanguage() == EMU_LANG_SPANISH ? spanish : english;
-}
-
 /* CRT effects of the shader renderer (QtScreenGL.cpp). */
 static void crtControls(Page* page, Properties* p)
 {
     page->group("CRT");
-    page->slider(local("Curvature:", "Curvatura:"), &p->video.crtCurvature, 0, 100, 0, pct);
-    page->combo(local("Phosphor mask:", "Máscara:"), &p->video.crtMask,
-                { local("None", "Ninguna"), local("Aperture grille (Trinitron)", "Rejilla de apertura (Trinitron)"),
-                  local("Slot mask", "Máscara de ranuras"), local("Shadow mask", "Máscara de sombra") });
-    page->slider(local("Mask strength:", "Intensidad máscara:"), &p->video.crtMaskPct, 0, 100, 30, pct,
+    page->slider(tx("Curvature:"), &p->video.crtCurvature, 0, 100, 0, pct);
+    page->combo(tx("Phosphor mask:"), &p->video.crtMask,
+                { tx("None"), tx("Aperture grille (Trinitron)"),
+                  tx("Slot mask"), tx("Shadow mask") });
+    page->slider(tx("Mask strength:"), &p->video.crtMaskPct, 0, 100, 30, pct,
                  [p]() { return p->video.crtMask != P_CRT_MASK_NONE; });
-    page->slider(local("Glow:", "Resplandor:"), &p->video.crtGlow, 0, 100, 0, pct);
-    page->slider(local("Vignette:", "Viñeteado:"), &p->video.crtVignette, 0, 100, 0, pct);
+    page->slider(tx("Glow:"), &p->video.crtGlow, 0, 100, 0, pct);
+    page->slider(tx("Vignette:"), &p->video.crtVignette, 0, 100, 0, pct);
 }
 
 static QWidget* pageVideo(std::vector<std::function<void()>>* syncs)
@@ -411,8 +405,8 @@ static QWidget* pageSound(std::vector<std::function<void()>>* syncs)
 {
     static const int bufSizes[] = { 5, 10, 15, 25, 50, 75, 100, 150, 200 };
     /* Same labels as the Win32 dialog, indexed by PROP_*_BACKEND_*. */
-    static const char* const ym[] = { "openMSX", "original blueMSX", "emu2413", "Nuked OPLL" };
-    static const char* const y8950[] = { "original blueMSX", "emu8950", "openMSX" };
+    static const char* const ym[] = { "openMSX", tx("original blueMSX"), "emu2413", "Nuked OPLL" };
+    static const char* const y8950[] = { tx("original blueMSX"), "emu8950", "openMSX" };
     Properties* p = platformGetProperties();
     auto* page = new Page(syncs);
 
@@ -429,9 +423,9 @@ static QWidget* pageSound(std::vector<std::function<void()>>* syncs)
         QSignalBlocker b(buf);
         buf->setCurrentIndex(idx);
     });
-    page->check("Stereo", &p->sound.stereo);
-    page->check("Master", &p->sound.masterEnable);
-    page->slider("Master", &p->sound.masterVolume, 0, 100, -1, num);
+    page->check(tx("Stereo"), &p->sound.stereo);
+    page->check(tx("Master"), &p->sound.masterEnable);
+    page->slider(tx("Master"), &p->sound.masterVolume, 0, 100, -1, num);
     page->button(u8(langMenuToolsMixer()), []() { actionToolsShowMixer(); });
 
     page->group(langPropSndChipEmuGB());
@@ -478,7 +472,7 @@ static QWidget* pageSound(std::vector<std::function<void()>>* syncs)
           u8(langEnumOpllFilterStandard()), u8(langEnumOpllFilterSoft()), u8(langEnumOpllFilterMellow()),
           u8(langEnumOpllFilterCustom()) }, filterUsed);
     page->onSync([filter, filterUsed]() {
-        filter->setToolTip(filterUsed() ? QString() : "Not used with the original blueMSX MSX-MUSIC backend.");
+        filter->setToolTip(filterUsed() ? QString() : tx("Not used with the original blueMSX MSX-MUSIC backend."));
     });
     page->slider(langPropSndOpllAnalogLpfText(), &p->sound.chip.ym2413AnalogFilterLpfHz, 1000, 15000, -1,
                  [](int v) { return QString("%1 Hz").arg(v); },
@@ -575,7 +569,7 @@ static QWidget* pagePorts(std::vector<std::function<void()>>* syncs)
     });
     page->onSync([browse, p]() { browse->setVisible(p->ports.Lpt.type == P_LPT_FILE); });
     page->combo(langPropPortsEmulateMsxPrn(), &p->ports.Lpt.emulation,
-                { "Raw", "MSX printer", "SVI printer", "Epson FX-80" },
+                { tx("Raw"), tx("MSX printer"), tx("SVI printer"), "Epson FX-80" },
                 [p]() { return p->ports.Lpt.type == P_LPT_HOST; });
     page->text(lptDeviceLabel(), p->ports.Lpt.portName, sizeof(p->ports.Lpt.portName),
                [p]() { return p->ports.Lpt.type == P_LPT_HOST && p->ports.Lpt.emulation == P_LPT_RAW; });
