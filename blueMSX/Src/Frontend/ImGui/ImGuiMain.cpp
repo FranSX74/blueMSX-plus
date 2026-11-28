@@ -686,6 +686,7 @@ int main(int argc, char** argv)
 
     rc = platformInit(argc, argv, &hooks);
     if (rc == 0) {
+        startTraceLog();
         float scale = SDL_GetDisplayContentScale(SDL_GetDisplayForWindow(window));
         if (scale <= 0) scale = 1.0f;
 
@@ -735,6 +736,7 @@ int main(int argc, char** argv)
     }
 
     closeDebugger();
+    stopTraceLog();
     platformShutdown();
     ImGui::DestroyContext();
 

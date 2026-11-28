@@ -177,6 +177,7 @@ int  platformAgentControlLevel(void);          /* CTRL_GATE_OFF, _READONLY, _FUL
 void platformSetAgentControl(int level);
 void platformShowAgentActivity(void);
 void platformShowLoadMemory(void);
+void platformShowTraceLogger(void);
 
 /* Tools > Trainer (PlatformTrainer.c): the enabled cheats, written into the
 ** memory the Z80 sees once a frame while the machine runs. A word is

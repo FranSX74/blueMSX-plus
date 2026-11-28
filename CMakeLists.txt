@@ -216,6 +216,7 @@ set(BMX_FRONTEND_COMMON ${BMX}/Src/Frontend/Common/FrontendMenus.cpp
     ${BMX}/Src/Frontend/Common/DebuggerCore.cpp
     ${BMX}/Src/Frontend/Common/TrainerCore.cpp
     ${BMX}/Src/Frontend/Common/TrainerText.cpp
+    ${BMX}/Src/Frontend/Common/TraceLog.cpp
     ${BMX}/Src/Frontend/Common/AgentActivity.c)
 
 # The MCP server (bluemsx-mcp) that lets an AI agent drive a running emulator
@@ -268,7 +269,7 @@ if(BLUEMSX_FRONTEND_IMGUI)
         ${BMX_IMGUI}/ImGuiMain.cpp ${BMX_IMGUI}/ImGuiMenus.cpp ${BMX_IMGUI}/ImGuiDialogs.cpp
         ${BMX_IMGUI}/ImGuiFileDialog.cpp ${BMX_IMGUI}/ImGuiProperties.cpp ${BMX_IMGUI}/ImGuiShortcuts.cpp
         ${BMX_IMGUI}/ImGuiDebugger.cpp ${BMX_IMGUI}/ImGuiAgent.cpp
-        ${BMX_IMGUI}/ImGuiTrainer.cpp)
+        ${BMX_IMGUI}/ImGuiTrainer.cpp ${BMX_IMGUI}/ImGuiTraceLog.cpp)
     target_link_libraries(bluemsx-imgui PRIVATE imgui)
 endif()
 
@@ -279,7 +280,7 @@ if(BLUEMSX_FRONTEND_QT)
         ${BMX_QT}/QtApp.h ${BMX_QT}/QtMain.cpp ${BMX_QT}/QtKeymap.cpp ${BMX_QT}/QtDialogs.cpp
         ${BMX_QT}/QtTest.cpp ${BMX_QT}/QtTheme.cpp
         ${BMX_QT}/QtProperties.cpp ${BMX_QT}/QtShortcuts.cpp ${BMX_QT}/QtScreenGL.cpp ${BMX_QT}/QtDebugger.cpp ${BMX_QT}/QtAgent.cpp
-        ${BMX_QT}/QtTrainer.cpp)
+        ${BMX_QT}/QtTrainer.cpp ${BMX_QT}/QtTraceLog.cpp)
     set_target_properties(qbluemsx PROPERTIES AUTOMOC ON)
     # The core has a field named "slots": keep Qt keywords as Q_SLOTS, Q_EMIT...
     target_compile_definitions(qbluemsx PRIVATE QT_NO_KEYWORDS)
