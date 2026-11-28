@@ -46,6 +46,7 @@ extern "C" {
 #include <QToolButton>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 
@@ -140,6 +141,23 @@ public:
             QSignalBlocker b(box);
             box->setCurrentIndex(*value >= 0 && *value < box->count() ? *value : 0);
             if (enabled) box->setEnabled(enabled());
+        });
+        return box;
+    }
+
+    /* Item i sets *value to values[i]. */
+    QComboBox* combo(const char* label, int* value, const QStringList& items, std::vector<int> values)
+    {
+        auto* box = new QComboBox;
+        box->addItems(items);
+        form->addRow(u8(label), box);
+        QObject::connect(box, &QComboBox::activated, [value, values](int i) {
+            change([value, v = values[i]](Properties*) { *value = v; });
+        });
+        onSync([box, value, values]() {
+            QSignalBlocker b(box);
+            int i = (int)(std::find(values.begin(), values.end(), *value) - values.begin());
+            box->setCurrentIndex(i < (int)values.size() ? i : 0);
         });
         return box;
     }
@@ -359,6 +377,9 @@ static QWidget* pageVideo(std::vector<std::function<void()>>* syncs)
     page->combo(langPropPerfFrameSkipText(), &p->video.frameSkip,
                 { u8(langEnumVideoFrameskip0()), u8(langEnumVideoFrameskip1()), u8(langEnumVideoFrameskip2()),
                   u8(langEnumVideoFrameskip3()), u8(langEnumVideoFrameskip4()), u8(langEnumVideoFrameskip5()) });
+    page->combo(langPropPerfSyncModeText(), &p->emulation.syncMethod,
+                { u8(langEnumEmuSync1ms()), u8(langEnumEmuSyncVblank()) },
+                { P_EMU_SYNCFRAMES, P_EMU_SYNCTOVBLANK });
 
     page->group(langPropMonEffectsGB());
     page->check(langPropMonHorizStretch(), &p->video.horizontalStretch);

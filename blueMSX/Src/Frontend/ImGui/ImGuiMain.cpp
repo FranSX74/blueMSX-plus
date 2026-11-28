@@ -284,11 +284,19 @@ static void setupStyle(float scale)
 
 /* ---- Display -------------------------------------------------------------- */
 
+/* A frame uploaded and not yet presented: Sync to PC Vertical Blank waits for it. */
+static bool presentOwed = false;
+/* Once one was presented: the next one comes a slice of emulation later, and
+** is waited for, or the frame drawn meanwhile takes its vertical blank. */
+static Uint64 nextFrameBy = 0;
+#define NEXT_FRAME_WAIT_MS 8
+
 static void uploadFrame()
 {
     platformRenderFrame(pixels, TEX_WIDTH * 4, RENDER_ZOOM);
     SDL_UpdateTexture(screenTex, NULL, pixels, TEX_WIDTH * 4);
     platformDisplayDone();
+    presentOwed = true;
 }
 
 static void drawScreen()
@@ -325,7 +333,12 @@ static void renderAndPresent()
     SDL_RenderClear(renderer);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
     testSnapshot();
-    SDL_RenderPresent(renderer);
+    SDL_RenderPresent(renderer);       /* vsync on: returns at the vertical blank */
+    if (presentOwed) {
+        presentOwed = false;
+        platformDisplayPresented();
+        nextFrameBy = SDL_GetTicks() + NEXT_FRAME_WAIT_MS;
+    }
     testRun();
 }
 
@@ -719,6 +732,12 @@ int main(int argc, char** argv)
             if (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED) {
                 SDL_WaitEventTimeout(NULL, 50);
             }
+            while (nextFrameBy != 0 && !presentOwed && SDL_GetTicks() < nextFrameBy) {
+                if (SDL_WaitEventTimeout(&ev, (Sint32)(nextFrameBy - SDL_GetTicks()))) {
+                    if (!toolHostEvent(&ev)) handleEvent(ev);
+                }
+            }
+            nextFrameBy = 0;
             while (SDL_PollEvent(&ev)) {
                 if (!toolHostEvent(&ev)) handleEvent(ev);
             }

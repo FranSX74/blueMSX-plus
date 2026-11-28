@@ -54,6 +54,9 @@ static Video*      video = NULL;
 static Mixer*      mixer = NULL;
 static void*       displayAckEvent = NULL;
 static SDL_AtomicInt pendingDisplay;
+/* Sync to the host's vertical blank: the frame asked for, and its present. */
+static SDL_Semaphore* presentedSem = NULL;
+static SDL_AtomicInt  presentWanted;
 
 const FrontendHooks* platformHooks(void)          { return &hooks; }
 struct Properties* platformGetProperties(void)    { return properties; }
@@ -222,9 +225,11 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
         return 1;
     }
 
-    /* The legacy SDL display path syncs on emulated frames. Host vblank sync
-    ** comes with the shared GL renderer. */
-    properties->emulation.syncMethod = P_EMU_SYNCFRAMES;
+    /* Sync on the MSX refresh, or to the host's vertical blank: the other
+    ** Windows modes (auto, none, asynchronous) have no frontend here. */
+    if (properties->emulation.syncMethod != P_EMU_SYNCTOVBLANK) {
+        properties->emulation.syncMethod = P_EMU_SYNCFRAMES;
+    }
 
     if (cmdLine[0] && !emuCheckSettingArguments(properties, cmdLine)) {
         platformFrontendMessage(FRONTEND_MESSAGE_ERROR, emuCommandLineGetError());
@@ -239,6 +244,8 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
                             properties->video.colorSaturationWidth);
 
     displayAckEvent = archEventCreate(0);
+    presentedSem = SDL_CreateSemaphore(0);
+    SDL_SetAtomicInt(&presentWanted, 0);
     platformInputInit();
 
     /* Before anything can pause or run the machine, as Win32 does. */
@@ -521,6 +528,7 @@ void platformShutdown(void)
 
     /* Wake a frame wait that may still be pending. */
     if (displayAckEvent != NULL) archEventSet(displayAckEvent);
+    if (presentedSem != NULL) SDL_SignalSemaphore(presentedSem);
 
     propSave(properties);
     platformShortcutsFree();
@@ -530,6 +538,8 @@ void platformShutdown(void)
     mixerDestroy(mixer);
     propDestroy(properties);
     archEventDestroy(displayAckEvent);
+    SDL_DestroySemaphore(presentedSem);
+    presentedSem = NULL;
     properties = NULL;
     video = NULL;
     mixer = NULL;
@@ -608,12 +618,58 @@ void platformDisplayDone(void)
     archEventSet(displayAckEvent);
 }
 
+void platformDisplayPresented(void)
+{
+    if (SDL_CompareAndSwapAtomicInt(&presentWanted, 1, 0)) {
+        SDL_SignalSemaphore(presentedSem);
+    }
+}
+
+/* As Windows does: a present that misses the timeout is left pending and the
+** emulation runs on its own timer until it comes, so a stalled present (a
+** hidden window the compositor stops drawing) freezes the screen but not the
+** emulation or the sound. */
+#define PRESENT_TIMEOUT_MS  50      /* below the 100 ms Emulator.c discards */
+#define PRESENT_GIVE_UP_MS  5000    /* a lost present */
+
+static int requestPresentAndWait(void)
+{
+    static int    pending = 0;
+    static Uint64 pendingSince;
+
+    if (hooks.displayUpdate == NULL) {
+        return 0;
+    }
+    if (pending) {
+        if (!SDL_TryWaitSemaphore(presentedSem) && SDL_GetTicks() - pendingSince < PRESENT_GIVE_UP_MS) {
+            return 0;
+        }
+        pending = 0;
+        SDL_SetAtomicInt(&presentWanted, 0);
+    }
+    while (SDL_TryWaitSemaphore(presentedSem)) {}
+    SDL_SetAtomicInt(&presentWanted, 1);
+    SDL_AddAtomicInt(&pendingDisplay, 1);
+    hooks.displayUpdate();
+    if (!SDL_WaitSemaphoreTimeout(presentedSem, PRESENT_TIMEOUT_MS)) {
+        pending = 1;
+        pendingSince = SDL_GetTicks();
+        return 0;
+    }
+    return 1;
+}
+
 int archUpdateEmuDisplay(int synchronous)
 {
     platformTrainerFrame();
     /* A replay rendering to video takes the frames itself. */
     if (platformReplayRendering()) {
         return 1;
+    }
+    /* Each slice of the emulation shows its frame at the next vertical blank
+    ** and waits for it: the host's refresh paces the emulator. */
+    if (synchronous == P_EMU_SYNCTOVBLANK) {
+        return requestPresentAndWait();
     }
     if (SDL_GetAtomicInt(&pendingDisplay) > 1 || hooks.displayUpdate == NULL) {
         return 1;

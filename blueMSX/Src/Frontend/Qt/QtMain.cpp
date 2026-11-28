@@ -184,6 +184,13 @@ ScreenWidget::ScreenWidget(QWidget* parent)
     frame.fill(Qt::black);
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
+    /* Swapped with vsync (the default swap interval): the vertical blank let it through. */
+    connect(this, &QOpenGLWidget::frameSwapped, this, [this]() {
+        if (presentOwed) {
+            presentOwed = false;
+            platformDisplayPresented();
+        }
+    });
     setMinimumSize(PLATFORM_SCREEN_WIDTH, PLATFORM_SCREEN_HEIGHT);
 
     notice = new QLabel(this);
@@ -206,6 +213,7 @@ void ScreenWidget::uploadFrame()
         px[i] |= 0xff000000u;
     }
     frameDirty = true;
+    presentOwed = true;
     recordShaderFrame();
     update();
 }

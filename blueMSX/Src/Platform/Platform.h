@@ -100,8 +100,12 @@ void platformReplayRenderStop(int cancelled);
 int  platformRecorderTakeFrame(const void** pixels, int* width, int* height, int* pitch);
 void platformRecorderGiveFrame(const void* pixels, int width, int height, int pitch, int format);
 
-/* Tells the emulator the frame requested by displayUpdate was presented. */
+/* Tells the emulator the frame requested by displayUpdate was rendered. */
 void platformDisplayDone(void);
+/* After a present that showed a rendered frame, once the host's vertical
+** blank let it through (a present with vsync on): Sync to PC Vertical Blank
+** waits for it. */
+void platformDisplayPresented(void);
 
 /* ---- MIDI (ALSA sequencer) ---------------------------------------------- */
 
