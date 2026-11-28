@@ -218,7 +218,8 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
     setupDirectories();
 
     resetProperties = emuCheckResetArgument(cmdLine);
-    properties = propCreate(resetProperties, 0, P_KBD_EUROPEAN, 0, "");
+    /* As on Windows: a new configuration syncs to the PC vblank. */
+    properties = propCreate(resetProperties, 0, P_KBD_EUROPEAN, 1, "");
     if (resetProperties == 2) {
         propDestroy(properties);
         properties = NULL;
@@ -226,9 +227,10 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
     }
 
     /* Sync on the MSX refresh, or to the host's vertical blank: the other
-    ** Windows modes (auto, none, asynchronous) have no frontend here. */
-    if (properties->emulation.syncMethod != P_EMU_SYNCTOVBLANK) {
-        properties->emulation.syncMethod = P_EMU_SYNCFRAMES;
+    ** Windows modes (auto, none, asynchronous) have no frontend here, and
+    ** take the default. */
+    if (properties->emulation.syncMethod != P_EMU_SYNCFRAMES) {
+        properties->emulation.syncMethod = P_EMU_SYNCTOVBLANK;
     }
 
     if (cmdLine[0] && !emuCheckSettingArguments(properties, cmdLine)) {
