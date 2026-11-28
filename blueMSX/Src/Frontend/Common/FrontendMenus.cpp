@@ -643,6 +643,7 @@ static void menuTools(MenuBuilder& b)
     item(b, langMenuToolsShortcuts(), SC_TOOL_SHORTCUT_EDITOR, []() { actionToolsShowShorcutEditor(); });
     item(b, langMenuToolsMixer(), SC_TOOL_MIXER, []() { actionToolsShowMixer(); });
     item(b, langMenuToolsLoadMemory(), NO_SC, []() { platformShowLoadMemory(); });
+    item(b, langMenuToolsTrainer(), SC_TOOL_TRAINER, []() { actionToolsShowTrainer(); });
     if (b.beginMenu(langMenuToolsAgentControl())) {
         int level = platformAgentControlLevel();
         b.item(langMenuAgentOff(), -1, true, level == CTRL_GATE_OFF,

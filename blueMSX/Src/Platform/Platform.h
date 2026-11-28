@@ -178,6 +178,17 @@ void platformSetAgentControl(int level);
 void platformShowAgentActivity(void);
 void platformShowLoadMemory(void);
 
+/* Tools > Trainer (PlatformTrainer.c): the enabled cheats, written into the
+** memory the Z80 sees once a frame while the machine runs. A word is
+** little-endian, as the Trainer reads it when searching. */
+typedef struct {
+    unsigned short address;
+    unsigned short value;
+    int    word;
+} PlatformCheat;
+void platformTrainerSetCheats(const PlatformCheat* cheats, int count);
+void platformTrainerFrame(void);
+
 /* Tools > Load Memory: writes a file's bytes into the memory the Z80 sees
 ** now, from address on, as Win32's dialog does (the emulation is suspended
 ** meanwhile). Returns the bytes written, or -1 with the reason in err. */

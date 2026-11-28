@@ -78,6 +78,13 @@ void closeDebugger();
 /* The debugger window has the focus: keys are its own. */
 bool debuggerWantsKeys();
 
+/* ---- ImGuiTrainer.cpp ---- */
+void openTrainer();
+void drawTrainer();
+
+/* From any thread: have the window draw a frame soon. */
+void wakeUp();
+
 /* Helpers */
 const char* clean(const char* path);    /* file name of a path, "" for NULL */
 

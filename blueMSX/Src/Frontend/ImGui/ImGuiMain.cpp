@@ -117,6 +117,8 @@ static int hookAgentWake()
 /* Only wakes the loop: the activity window redraws every frame. */
 static void hookAgentActivity() { pushUserEvent(EV_WAKE, NULL, 0); }
 
+void wakeUp() { pushUserEvent(EV_WAKE, NULL, 0); }
+
 static void hookMessage(FrontendMessageKind kind, const char* text)
 {
     fprintf(stderr, "blueMSX+: %s\n", text);
