@@ -91,6 +91,10 @@ void drawTraceLog();
 /* ImGuiKeyEditor.cpp */
 void openKeyEditor();
 void drawKeyEditor();
+
+/* ImGuiMachineEditor.cpp */
+void openMachineEditor();
+void drawMachineEditor();
 bool keyEditorWantsKey(int scancode);
 
 /* From any thread: have the window draw a frame soon. */
