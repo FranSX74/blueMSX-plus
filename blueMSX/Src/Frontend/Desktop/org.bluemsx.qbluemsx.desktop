@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=QblueMSX
+GenericName=MSX emulator
+Comment=blueMSX+ MSX, ColecoVision and SVI emulator (Qt)
+Exec=qbluemsx %f
+Icon=bluemsx
+Terminal=false
+Categories=Game;Emulator;
+StartupWMClass=org.bluemsx.qbluemsx
