@@ -83,9 +83,21 @@ bool imguiThemeIsDark()
     return win32CommonIsDarkMode() != FALSE;
 }
 #else
-/* The desktop's choice, as SDL reads it; dark when it does not say. */
+/* A host frontend's own look (QblueMSX: its palette and accent), else the
+** desktop's choice as SDL reads it; dark when it does not say. */
+static int hostDark = -1;
+static unsigned int hostAccent[2];      /* light, dark; 0 = none */
+
+void imguiThemeSetHostLook(int dark, unsigned int accentLight, unsigned int accentDark)
+{
+    hostDark = dark;
+    hostAccent[0] = accentLight;
+    hostAccent[1] = accentDark;
+}
+
 bool imguiThemeIsDark()
 {
+    if (hostDark >= 0) return hostDark != 0;
     return SDL_GetSystemTheme() != SDL_SYSTEM_THEME_LIGHT;
 }
 #endif
@@ -110,9 +122,10 @@ ImU32 imguiThemeReadAccent(bool dark)
     return accent;
 }
 #else
-/* Windows 11's default accent. */
+/* The host's accent, or Windows 11's default one. */
 ImU32 imguiThemeReadAccent(bool dark)
 {
+    if (hostAccent[dark ? 1 : 0] != 0) return rgb(hostAccent[dark ? 1 : 0]);
     return dark ? rgb(0x4cc2ff) : rgb(0x0067c0);
 }
 #endif

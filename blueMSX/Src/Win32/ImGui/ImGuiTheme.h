@@ -83,6 +83,11 @@ struct UiTokens {
 /* The accent Windows uses for the theme, or the Windows 11 default. Reads
 ** the registry, so call it when a window opens or its theme is rebuilt. */
 ImU32 imguiThemeReadAccent(bool dark);
+#ifndef _WIN32
+/* A host frontend's look for the tool windows: dark 1/0 (-1: the desktop's,
+** as SDL reads it); accents as 0xRRGGBB, 0 for the default. */
+void imguiThemeSetHostLook(int dark, unsigned int accentLight, unsigned int accentDark);
+#endif
 
 void imguiThemeBuildTokens(UiTokens* out, bool dark, ImU32 accent);
 /* The style at 96 DPI for a body font of fontHeight; the host scales it. */

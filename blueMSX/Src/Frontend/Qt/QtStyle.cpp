@@ -25,6 +25,11 @@
 #include <QStyleHints>
 #include <QSvgRenderer>
 
+#include "ToolHost.h"
+
+/* Win32/ImGui/ImGuiTheme.h: the tool windows' look (Dear ImGui). */
+void imguiThemeSetHostLook(int dark, unsigned int accentLight, unsigned int accentDark);
+
 namespace qbm {
 
 /* The accent: selection and focus behind white text (4.9:1), and a lighter
@@ -79,6 +84,9 @@ static void applyAccent()
     pal.setColor(QPalette::Disabled, QPalette::Accent, muted);
     QApplication::setPalette(pal);
     QPixmapCache::clear();                  /* icons take the new ink */
+    /* The tool windows (Dear ImGui) take the same light or dark and accent;
+    ** on dark, filled controls use the lighter tint as Windows does. */
+    imguiThemeSetHostLook(dark ? 1 : 0, accentInkLight.rgb() & 0xffffff, accentInkDark.rgb() & 0xffffff);
     applying = false;
 }
 
@@ -111,6 +119,14 @@ protected:
 
 void styleInit()
 {
+    /* The tools load it from memory; the data must outlive them. */
+    static QByteArray monoData;
+    QFile mono(":/fonts/JetBrainsMono.ttf");
+    if (mono.open(QIODevice::ReadOnly)) {
+        monoData = mono.readAll();
+        toolHostSetMonoFont(monoData.constData(), (int)monoData.size());
+    }
+
     int id = QFontDatabase::addApplicationFont(":/fonts/JetBrainsMono.ttf");
     if (id >= 0) {
         QStringList fam = QFontDatabase::applicationFontFamilies(id);

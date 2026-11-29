@@ -284,6 +284,16 @@ static ImFont* addIconFont(float* em)
     return font;
 }
 
+/* A monospaced font the host frontend bundles (QblueMSX: JetBrains Mono). */
+static const void* hostMono;
+static int hostMonoSize;
+
+void toolHostSetMonoFont(const void* data, int size)
+{
+    hostMono = data;
+    hostMonoSize = size;
+}
+
 /* Body first, the context's default. */
 static void loadFonts(ImGuiToolWindow* w)
 {
@@ -291,7 +301,14 @@ static void loadFonts(ImGuiToolWindow* w)
     for (int i = 0; i < UI_FONT_COUNT; i++) w->fontEm[i] = 1.0f;
     w->fonts[UI_FONT_BODY]   = addFont(bodyFonts, cjk);
     w->fonts[UI_FONT_STRONG] = addFont(strongFonts, cjk);
-    w->fonts[UI_FONT_MONO]   = addFont(monoFonts, false);
+    w->fonts[UI_FONT_MONO]   = NULL;
+    if (hostMono != NULL) {
+        ImFontConfig cfg;
+        cfg.FontDataOwnedByAtlas = false;   /* the host keeps it */
+        w->fonts[UI_FONT_MONO] = ImGui::GetIO().Fonts->AddFontFromMemoryTTF(
+            const_cast<void*>(hostMono), hostMonoSize, 0.0f, &cfg);
+    }
+    if (w->fonts[UI_FONT_MONO] == NULL) w->fonts[UI_FONT_MONO] = addFont(monoFonts, false);
     w->fonts[UI_FONT_ICON]   = addIconFont(&w->fontEm[UI_FONT_ICON]);
 }
 

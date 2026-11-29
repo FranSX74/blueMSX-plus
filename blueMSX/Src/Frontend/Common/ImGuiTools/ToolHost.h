@@ -38,6 +38,10 @@ void toolHostTestClick(float x, float y);
 
 /* After the frontend's window shows: what was open at the last exit opens again. */
 void toolHostStart(void);
+
+/* A monospaced TrueType font in memory for the tools' figures, kept alive
+** by the caller; call before toolHostStart. NULL: a system font. */
+void toolHostSetMonoFont(const void* data, int size);
 /* Asks whether a modal dialog of the frontend is open. */
 void toolHostSetModalQuery(int (*query)(void));
 /* Makes the frontend's own OpenGL context current again after a tool window
