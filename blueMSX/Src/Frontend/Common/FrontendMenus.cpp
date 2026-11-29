@@ -11,6 +11,7 @@
 */
 #include "FrontendText.h"
 #include "ToolHost.h"
+#include "LiveMidiMixer.h"
 #include "FrontendMenus.h"
 
 extern "C" {
@@ -543,52 +544,6 @@ static void midiCaptureMenu(MenuBuilder& b)
     });
 }
 
-/* File > Live MIDI Voices: voices left out of the live MIDI (shots and
-** explosions often have one to themselves); for this session only. */
-static void setMuted(MidiRecChip kind, unsigned mask)
-{
-    emulatorSuspend();      /* the chips write from the emulator thread */
-    midiRecSetMuted(kind, mask);
-    emulatorResume();
-}
-
-static void midiVoicesMenu(MenuBuilder& b)
-{
-    struct Chip { const char* title; MidiRecChip kind; std::vector<std::string> voices; };
-    std::vector<Chip> chips = {
-        { "PSG", MIDIREC_PSG, { "A", "B", "C", tx("Noise") } },
-        { "SCC", MIDIREC_SCC, { "1", "2", "3", "4", "5" } },
-        { "MSX-MUSIC", MIDIREC_OPLL, { "1", "2", "3", "4", "5", "6", "7", "8", "9", tx("Rhythm") } },
-    };
-    bool live = midiRecLiveIsOn() != 0;
-    sub(b, tx("Live MIDI Voices"), [&]() {
-        for (const Chip& c : chips) {
-            unsigned mask = midiRecGetMuted(c.kind);
-            sub(b, c.title, [&]() {
-                for (unsigned i = 0; i < c.voices.size(); ++i) {
-                    std::string label = std::string(c.title) + " " + c.voices[i];
-                    MidiRecChip kind = c.kind;
-                    b.item(label, NO_SC, live, (mask >> i & 1) ? 0 : 1,
-                           [kind, mask, i]() { setMuted(kind, mask ^ (1u << i)); });
-                }
-            });
-        }
-        b.separator();
-        b.item(tx("All Voices On"), NO_SC, live, NO_CHECK, []() {
-            for (MidiRecChip k : { MIDIREC_PSG, MIDIREC_SCC, MIDIREC_OPLL }) {
-                if (midiRecGetMuted(k)) setMuted(k, 0);
-            }
-        });
-        /* to hear a single voice: all off, then that one on */
-        b.item(tx("All Voices Off"), NO_SC, live, NO_CHECK, [chips]() {
-            for (const Chip& c : chips) {
-                unsigned all = (1u << c.voices.size()) - 1;
-                if (midiRecGetMuted(c.kind) != all) setMuted(c.kind, all);
-            }
-        });
-    });
-}
-
 static void menuFile(MenuBuilder& b)
 {
     Properties* p = props();
@@ -619,7 +574,6 @@ static void menuFile(MenuBuilder& b)
     b.item(logSound ? langMenuFileStopAudio() : langMenuFileCaptureAudio(), SC_WAV_CAPTURE, true,
            logSound ? 1 : NO_CHECK, []() { actionToggleWaveCapture(); });
     midiCaptureMenu(b);
-    midiVoicesMenu(b);
     if (platformRecorderAvailable()) {
         if (archRecordVideoIsActive()) {
             b.item(langMenuFileStopRecordVideo(), SC_RECORD_VIDEO_STOP, true, 1,
@@ -757,6 +711,7 @@ static void menuTools(MenuBuilder& b)
     item(b, langMenuToolsShortcuts(), SC_TOOL_SHORTCUT_EDITOR, []() { actionToolsShowShorcutEditor(); });
     item(b, langMenuToolsMixer(), SC_TOOL_MIXER, []() { actionToolsShowMixer(); });
     item(b, langMenuToolsMixerDetailed(), NO_SC, []() { toolHostShowDetailedMixer(); });
+    item(b, tx("Live MIDI Mixer"), NO_SC, []() { liveMidiMixerShow(); });
     item(b, langMenuToolsVdpViewer(), NO_SC, []() { toolHostShowVdpViewer(); });
     b.item(langMenuToolsControlDeck(), NO_SC, true, toolHostControlDeckOpen() ? 1 : 0, []() { toolHostToggleControlDeck(); });
     item(b, langMenuToolsLoadMemory(), NO_SC, []() { platformShowLoadMemory(); });

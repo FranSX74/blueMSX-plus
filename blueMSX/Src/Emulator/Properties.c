@@ -588,6 +588,12 @@ void propInitDefaults(Properties* properties, int langType, PropKeyboardLanguage
     properties->detailedMixer.window.width = 0;
     properties->detailedMixer.window.height = 0;
     properties->detailedMixer.window.zoomPct = 100;
+    properties->liveMidiMixer.window.dpi = 96;
+    properties->liveMidiMixer.window.x = 0;
+    properties->liveMidiMixer.window.y = 0;
+    properties->liveMidiMixer.window.width = 0;
+    properties->liveMidiMixer.window.height = 0;
+    properties->liveMidiMixer.window.zoomPct = 100;
 
     for (i = 0; i < PROP_MAX_CARTS; i++) {
         properties->media.carts[i].fileName[0] = 0;
@@ -1071,6 +1077,12 @@ static void propLoad(Properties* properties)
     GET_INT_VALUE_3(propFile, detailedMixer, window, width);
     GET_INT_VALUE_3(propFile, detailedMixer, window, height);
     GET_INT_VALUE_3(propFile, detailedMixer, window, zoomPct);
+    GET_INT_VALUE_3(propFile, liveMidiMixer, window, dpi);
+    GET_INT_VALUE_3(propFile, liveMidiMixer, window, x);
+    GET_INT_VALUE_3(propFile, liveMidiMixer, window, y);
+    GET_INT_VALUE_3(propFile, liveMidiMixer, window, width);
+    GET_INT_VALUE_3(propFile, liveMidiMixer, window, height);
+    GET_INT_VALUE_3(propFile, liveMidiMixer, window, zoomPct);
 
     GET_STR_VALUE_2(propFile,  capture, audioDir);
     GET_STR_VALUE_2(propFile,  capture, videoDir);
@@ -1526,6 +1538,12 @@ void propSave(Properties* properties)
     SET_INT_VALUE_3(propFile, detailedMixer, window, width);
     SET_INT_VALUE_3(propFile, detailedMixer, window, height);
     SET_INT_VALUE_3(propFile, detailedMixer, window, zoomPct);
+    SET_INT_VALUE_3(propFile, liveMidiMixer, window, dpi);
+    SET_INT_VALUE_3(propFile, liveMidiMixer, window, x);
+    SET_INT_VALUE_3(propFile, liveMidiMixer, window, y);
+    SET_INT_VALUE_3(propFile, liveMidiMixer, window, width);
+    SET_INT_VALUE_3(propFile, liveMidiMixer, window, height);
+    SET_INT_VALUE_3(propFile, liveMidiMixer, window, zoomPct);
 
     SET_STR_VALUE_2(propFile,  capture, audioDir);
     SET_STR_VALUE_2(propFile,  capture, videoDir);

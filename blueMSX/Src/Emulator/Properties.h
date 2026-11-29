@@ -711,6 +711,11 @@ typedef struct DetailedMixerProperties {
     ToolWindowPlacement window;
 } DetailedMixerProperties;
 
+/* The Live MIDI Mixer: only where it was; its voice settings last a session. */
+typedef struct LiveMidiMixerProperties {
+    ToolWindowPlacement window;
+} LiveMidiMixerProperties;
+
 typedef struct Properties {
     EmulationProperties emulation;
     VideoProperties     video;
@@ -733,6 +738,7 @@ typedef struct Properties {
     VdpViewerProperties vdpViewer;
     ControlDeckProperties controlDeck;
     DetailedMixerProperties detailedMixer;
+    LiveMidiMixerProperties liveMidiMixer;
 } Properties;
 
 Properties* propCreate(int useDefault, 

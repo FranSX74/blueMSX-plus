@@ -71,11 +71,28 @@ void midiRecSetVolume(MidiRecChip kind, int volume);
 int  midiRecGetVolume(MidiRecChip kind);
 int  midiRecDefaultVolume(MidiRecChip kind);
 
-/* Voices left out of the live output and of its tempo, per chip kind: bit i
-** is voice i (PSG A-C, SCC 1-5, MSX-MUSIC 1-9), the next bit the drums (PSG
-** noise: bit 3, MSX-MUSIC rhythm: bit 9). They keep their channels. */
+/* The Live MIDI Mixer: per chip kind, voice i is PSG A-C, SCC 1-5 or
+** MSX-MUSIC 1-9, and the one after them the drums (PSG noise: 3, MSX-MUSIC
+** rhythm: 9). Session settings of the live output, from any thread; they
+** apply on the next tick (5 ms).
+** Muted voices (bit i) send no notes and are left out of the tempo; they
+** keep their channels. While any voice of any chip is solo, only the solo
+** voices sound. */
 void     midiRecSetMuted(MidiRecChip kind, unsigned mask);
 unsigned midiRecGetMuted(MidiRecChip kind);
+void     midiRecSetSolo(MidiRecChip kind, unsigned mask);
+unsigned midiRecGetSolo(MidiRecChip kind);
+/* 0-100, times the chip's volume (CC 7); the drums: their velocity. */
+void midiRecSetVoiceLevel(MidiRecChip kind, int voice, int level);
+int  midiRecGetVoiceLevel(MidiRecChip kind, int voice);
+typedef struct {
+    int      channel;   /* MIDI channel 0-15, -2 before its chip plays, -1 none */
+    int      activity;  /* the velocity sounding now (after the volumes), 0 none */
+    unsigned hits;      /* note ons so far: a short note between two looks */
+} MidiRecVoice;
+/* The voices of the first chip of a kind on the live output; 0 when the
+** live output is off or there is no such chip. */
+int midiRecLiveVoices(MidiRecChip kind, MidiRecVoice* voices, int max);
 
 /* The live output: `send` gets every MIDI message (status byte included).
 ** Start again to change the mode; it keeps the channels the voices have. */
@@ -100,6 +117,8 @@ int  midiRecClockRunning(void);
 /* -1 off, 0 looking for the beat, 1 found (waiting for a downbeat),
 ** 2 running. Any thread. */
 int  midiRecClockStatus(double* bpm, int* beatsPerBar);
+/* While running: the beat of the bar that sounds now (0 the downbeat), else -1. */
+int  midiRecClockBeat(void);
 /* The board calls it every 5 ms of emulated time. */
 void midiRecTick(void);
 
