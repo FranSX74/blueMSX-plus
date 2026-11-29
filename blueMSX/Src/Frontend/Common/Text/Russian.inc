@@ -178,3 +178,8 @@
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC в %s)" },
 { "Could not write %s", "Не удалось записать %s" },
 { "UnapiNet (host network)", "UnapiNet (сеть хоста)" },
+{ "Sound Chips as MIDI", "Звуковые чипы как MIDI" },
+{ "Clean (0.3 s late, without glitches)", "Чисто (задержка 0,3 с, без сбоев)" },
+{ "PSG volume", "Громкость PSG" },
+{ "SCC volume", "Громкость SCC" },
+{ "MSX-MUSIC volume", "Громкость MSX-MUSIC" },

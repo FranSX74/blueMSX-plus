@@ -178,3 +178,8 @@
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC tiedostossa %s)" },
 { "Could not write %s", "Tiedostoa %s ei voitu kirjoittaa" },
 { "UnapiNet (host network)", "UnapiNet (isäntäkoneen verkko)" },
+{ "Sound Chips as MIDI", "Äänipiirit MIDInä" },
+{ "Clean (0.3 s late, without glitches)", "Puhdas (0,3 s viive, ilman häiriöitä)" },
+{ "PSG volume", "PSG:n äänenvoimakkuus" },
+{ "SCC volume", "SCC:n äänenvoimakkuus" },
+{ "MSX-MUSIC volume", "MSX-MUSICin äänenvoimakkuus" },

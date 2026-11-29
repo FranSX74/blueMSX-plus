@@ -23,6 +23,7 @@ extern "C" {
 #include "FileHistory.h"
 #include "Language.h"
 #include "Machine.h"
+#include "MidiRecorder.h"
 #include "PrinterIO.h"
 }
 
@@ -368,6 +369,18 @@ static void pagePorts(Properties* p)
         bool on = p->sound.MidiOut.mt32ToGm != 0;
         if (ImGui::Checkbox(langPropSndMt32ToGm(), &on)) p->sound.MidiOut.mt32ToGm = on ? 1 : 0;
     }
+
+    /* The PSG, SCC and MSX-MUSIC as MIDI (MidiRecorder); the volumes are also
+    ** those of File > Capture MIDI. */
+    heading(tx("Sound Chips as MIDI"));
+    midiCombo("##chipmidi", &p->sound.ChipMidi.type, p->sound.ChipMidi.name, p->sound.ChipMidi.desc, true, false);
+    if (p->sound.ChipMidi.type == P_MIDI_HOST) {
+        bool on = p->sound.ChipMidi.clean != 0;
+        if (ImGui::Checkbox(tx("Clean (0.3 s late, without glitches)"), &on)) p->sound.ChipMidi.clean = on ? 1 : 0;
+    }
+    ImGui::SliderInt(tx("PSG volume"), &p->sound.ChipMidi.volumePsg, 0, 127);
+    ImGui::SliderInt(tx("SCC volume"), &p->sound.ChipMidi.volumeScc, 0, 127);
+    ImGui::SliderInt(tx("MSX-MUSIC volume"), &p->sound.ChipMidi.volumeMsxMusic, 0, 127);
 
     heading(langPropSndMidiInGB());
     midiCombo("##midiin", &p->sound.MidiIn.type, p->sound.MidiIn.name, p->sound.MidiIn.desc, false, false);

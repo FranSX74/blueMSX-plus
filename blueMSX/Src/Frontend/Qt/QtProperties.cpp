@@ -25,6 +25,7 @@ extern "C" {
 #include "FileHistory.h"
 #include "Language.h"
 #include "Machine.h"
+#include "MidiRecorder.h"
 #include "PrinterIO.h"
 }
 
@@ -590,6 +591,19 @@ static QWidget* pagePorts(std::vector<std::function<void()>>* syncs)
                [p]() { return p->sound.MidiOut.type == P_MIDI_FILE; });
     page->check(langPropSndMt32ToGm(), &p->sound.MidiOut.mt32ToGm,
                 [p]() { return p->sound.MidiOut.type == P_MIDI_HOST; });
+
+    /* The PSG, SCC and MSX-MUSIC as MIDI (MidiRecorder); the volumes are also
+    ** those of File > Capture MIDI. */
+    page->group(tx("Sound Chips as MIDI"));
+    midiCombo(page, &p->sound.ChipMidi.type, p->sound.ChipMidi.name, p->sound.ChipMidi.desc, true, false);
+    page->check(tx("Clean (0.3 s late, without glitches)"), &p->sound.ChipMidi.clean,
+                [p]() { return p->sound.ChipMidi.type == P_MIDI_HOST; });
+    page->slider(tx("PSG volume"), &p->sound.ChipMidi.volumePsg, 0, 127,
+                 midiRecDefaultVolume(MIDIREC_PSG), num);
+    page->slider(tx("SCC volume"), &p->sound.ChipMidi.volumeScc, 0, 127,
+                 midiRecDefaultVolume(MIDIREC_SCC), num);
+    page->slider(tx("MSX-MUSIC volume"), &p->sound.ChipMidi.volumeMsxMusic, 0, 127,
+                 midiRecDefaultVolume(MIDIREC_OPLL), num);
 
     page->group(langPropSndMidiInGB());
     midiCombo(page, &p->sound.MidiIn.type, p->sound.MidiIn.name, p->sound.MidiIn.desc, false, false);

@@ -123,6 +123,11 @@ int  platformMidiAvailable(void);
 int  platformMidiListPorts(int output, PlatformMidiPort* ports, int max);
 void platformMidiSetMt32ToGm(int enable);
 void platformMidiSetChannelFilter(int channel);     /* 0 all, 1..16 */
+/* "Sound chips out": the port MidiRecorder's live output goes to, connected
+** to `id` (a PlatformMidiPort id or "virtual"). Open again to change it. */
+int  platformMidiTapOpen(const char* id);
+void platformMidiTapClose(void);
+void platformMidiTapSend(const unsigned char* message, int length);
 
 /* ---- Printer (PlatformPrinter.c) ------------------------------------------ */
 

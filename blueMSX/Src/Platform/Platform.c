@@ -47,6 +47,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+static void applyChipMidi(const Properties* p, const Properties* old);
+
 #define CMDLINE_MAX 8192
 
 static FrontendHooks hooks;
@@ -275,6 +277,7 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
     ykIoSetMidiInType(properties->sound.YkIn.type, properties->sound.YkIn.fileName);
     platformMidiSetMt32ToGm(properties->sound.MidiOut.mt32ToGm);
     platformMidiSetChannelFilter(properties->sound.YkIn.channel);
+    applyChipMidi(properties, NULL);
     platformVideoInInit();
 
     emulatorRestartSound();
@@ -359,6 +362,27 @@ void platformSaveProperties(void)
     if (properties != NULL) propSave(properties);
 }
 
+/* The sound chips as live MIDI (MidiRecorder), and the volumes of their
+** voices. Called with the emulator suspended. */
+static void applyChipMidi(const Properties* p, const Properties* old)
+{
+    midiRecSetVolume(MIDIREC_PSG, p->sound.ChipMidi.volumePsg);
+    midiRecSetVolume(MIDIREC_SCC, p->sound.ChipMidi.volumeScc);
+    midiRecSetVolume(MIDIREC_OPLL, p->sound.ChipMidi.volumeMsxMusic);
+    if (p->sound.ChipMidi.type != P_MIDI_HOST || p->sound.ChipMidi.name[0] == 0) {
+        midiRecLiveStop();
+        platformMidiTapClose();
+        return;
+    }
+    if (old == NULL || old->sound.ChipMidi.type != P_MIDI_HOST ||
+        strcmp(old->sound.ChipMidi.name, p->sound.ChipMidi.name) != 0 || !midiRecLiveIsOn()) {
+        midiRecLiveStop();
+        if (!platformMidiTapOpen(p->sound.ChipMidi.name)) return;
+    }
+    midiRecLiveStart(platformMidiTapSend, p->sound.ChipMidi.clean,
+                     p->capture.midiArpeggioChords);
+}
+
 static void applyMidi(Properties* p, const Properties* old)
 {
     if (p->sound.MidiOut.type != old->sound.MidiOut.type ||
@@ -439,6 +463,13 @@ void platformApplyProperties(const Properties* old)
         int running = emulatorGetState() == EMU_RUNNING;
         if (running) emulatorSuspend();
         applyMidi(p, old);
+        if (running) emulatorResume();
+    }
+    if (memcmp(&p->sound.ChipMidi, &old->sound.ChipMidi, sizeof(p->sound.ChipMidi)) != 0 ||
+        p->capture.midiArpeggioChords != old->capture.midiArpeggioChords) {
+        int running = emulatorGetState() == EMU_RUNNING;
+        if (running) emulatorSuspend();
+        applyChipMidi(p, old);
         if (running) emulatorResume();
     }
 
@@ -527,6 +558,7 @@ void platformShutdown(void)
     emulatorStop();
     emulatorExit();
     midiRecStop(NULL);          /* a MIDI capture still going is written */
+    midiRecLiveStop();
     platformMidiShutdown();
     platformVideoInShutdown();
 

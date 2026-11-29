@@ -3,7 +3,8 @@
 **
 ** The emulator gets one sequencer client, "blueMSX", with a port per open
 ** device: "MIDI out" (MSX-MIDI, SFG, Music Module... to a synth), "MIDI in"
-** and "Keyboard in" (the Yamaha YK keyboards). A device is chosen in the
+** and "Keyboard in" (the Yamaha YK keyboards), and "Sound chips out" (the
+** PSG, SCC and MSX-MUSIC as MIDI, from MidiRecorder). A device is chosen in the
 ** properties by an id string "client:port" made of the ALSA names, so it
 ** survives the client numbers changing between sessions; "virtual" opens
 ** the port without connecting it, for aconnect/qpwgraph routing.
@@ -22,6 +23,7 @@
 #include "PlatformInternal.h"
 #include "ArchMidi.h"
 #include "Language.h"
+#include "MidiRecorder.h"
 #include "Properties.h"
 #include "SaveState.h"
 
@@ -87,6 +89,9 @@ static struct {
     int             wakePipe[2];
 
     int             enabled;
+
+    int             tapPort;        /* "Sound chips out", -1 when closed */
+    snd_midi_event_t* tapEncoder;
 } midi = { PTHREAD_MUTEX_INITIALIZER, NULL, -1, 0, { -1 } };
 
 static void initDevices(void)
@@ -96,6 +101,7 @@ static void initDevices(void)
     if (done) return;
     done = 1;
     midi.out.port = -1;
+    midi.tapPort = -1;
     for (i = 0; i < 2; i++) midi.in[i].port = -1;
     for (i = 0; i < 16; i++) midi.program[i] = -1;
     midi.enabled = 1;
@@ -118,6 +124,7 @@ static int openSequencer(void)
     midi.client = snd_seq_client_id(midi.seq);
     snd_midi_event_new(MAX_SYSEX, &midi.encoder);
     snd_midi_event_new(MAX_SYSEX, &midi.decoder);
+    snd_midi_event_new(16, &midi.tapEncoder);
     snd_midi_event_no_status(midi.decoder, 1);  /* full status bytes for the MSX side */
     return 1;
 }
@@ -237,18 +244,23 @@ static int openPort(int output, const char* name, const char* id)
 
 /* ---- Output ------------------------------------------------------------- */
 
-static void sendEvent(snd_seq_event_t* ev)
+static void sendEventFrom(int* port, snd_seq_event_t* ev)
 {
     int tries = 100;
-    snd_seq_ev_set_source(ev, midi.out.port);
+    snd_seq_ev_set_source(ev, *port);
     snd_seq_ev_set_subs(ev);
     snd_seq_ev_set_direct(ev);
     while (snd_seq_event_output_direct(midi.seq, ev) == -EAGAIN && --tries) {
         pthread_mutex_unlock(&midi.lock);
         usleep(200);
         pthread_mutex_lock(&midi.lock);
-        if (midi.out.port < 0) return;
+        if (*port < 0) return;
     }
+}
+
+static void sendEvent(snd_seq_event_t* ev)
+{
+    sendEventFrom(&midi.out.port, ev);
 }
 
 static void sendProgram(int channel, int program)
@@ -259,18 +271,23 @@ static void sendProgram(int channel, int program)
     sendEvent(&ev);
 }
 
-static void allSoundOff(void)
+static void allSoundOffFrom(int* port)
 {
     int ch;
-    for (ch = 0; ch < 16; ch++) {
+    for (ch = 0; ch < 16 && *port >= 0; ch++) {
         snd_seq_event_t ev;
         snd_seq_ev_clear(&ev);
         snd_seq_ev_set_controller(&ev, ch, MIDI_CTL_ALL_SOUNDS_OFF, 0);
-        sendEvent(&ev);
+        sendEventFrom(port, &ev);
         snd_seq_ev_clear(&ev);
         snd_seq_ev_set_controller(&ev, ch, MIDI_CTL_ALL_NOTES_OFF, 0);
-        sendEvent(&ev);
+        sendEventFrom(port, &ev);
     }
+}
+
+static void allSoundOff(void)
+{
+    allSoundOffFrom(&midi.out.port);
 }
 
 ArchMidi* archMidiOutCreate(int device)
@@ -344,10 +361,61 @@ void archMidiUpdateVolume(int left, int right) {}
 
 void archMidiEnable(int enable)
 {
+    int resumed;
     pthread_mutex_lock(&midi.lock);
     initDevices();
     if (midi.enabled && !enable && midi.out.port >= 0) allSoundOff();
+    /* The sound chips' notes stop too; they start again when it runs. */
+    if (midi.enabled && !enable && midi.tapPort >= 0) allSoundOffFrom(&midi.tapPort);
+    resumed = !midi.enabled && enable;
     midi.enabled = enable;
+    pthread_mutex_unlock(&midi.lock);
+    if (resumed) midiRecLiveResync();
+}
+
+/* ---- The sound chips as MIDI (MidiRecorder's live output) ---------------- */
+
+int platformMidiTapOpen(const char* id)
+{
+    int ok;
+    pthread_mutex_lock(&midi.lock);
+    initDevices();
+    if (midi.tapPort >= 0) {
+        allSoundOffFrom(&midi.tapPort);
+        snd_seq_delete_simple_port(midi.seq, midi.tapPort);
+        midi.tapPort = -1;
+    }
+    midi.tapPort = openPort(1, "Sound chips out", id);
+    if (midi.tapEncoder != NULL) snd_midi_event_reset_encode(midi.tapEncoder);
+    ok = midi.tapPort >= 0;
+    pthread_mutex_unlock(&midi.lock);
+    return ok;
+}
+
+void platformMidiTapClose(void)
+{
+    pthread_mutex_lock(&midi.lock);
+    initDevices();
+    if (midi.tapPort >= 0) {
+        allSoundOffFrom(&midi.tapPort);
+        snd_seq_delete_simple_port(midi.seq, midi.tapPort);
+        midi.tapPort = -1;
+    }
+    pthread_mutex_unlock(&midi.lock);
+}
+
+void platformMidiTapSend(const unsigned char* message, int length)
+{
+    snd_seq_event_t ev;
+    pthread_mutex_lock(&midi.lock);
+    if (midi.tapPort >= 0 && midi.tapEncoder != NULL) {
+        snd_seq_ev_clear(&ev);
+        snd_midi_event_reset_encode(midi.tapEncoder);   /* whole messages, no running status */
+        if (snd_midi_event_encode(midi.tapEncoder, message, length, &ev) == length &&
+            ev.type != SND_SEQ_EVENT_NONE) {
+            sendEventFrom(&midi.tapPort, &ev);
+        }
+    }
     pthread_mutex_unlock(&midi.lock);
 }
 
@@ -597,6 +665,11 @@ void platformMidiShutdown(void)
         snd_seq_delete_simple_port(midi.seq, midi.out.port);
         midi.out.port = -1;
     }
+    if (midi.tapPort >= 0) {
+        allSoundOffFrom(&midi.tapPort);
+        snd_seq_delete_simple_port(midi.seq, midi.tapPort);
+        midi.tapPort = -1;
+    }
     if (midi.in[0].port >= 0) snd_seq_delete_simple_port(midi.seq, midi.in[0].port);
     if (midi.in[1].port >= 0) snd_seq_delete_simple_port(midi.seq, midi.in[1].port);
     midi.in[0].port = midi.in[1].port = -1;
@@ -606,6 +679,8 @@ void platformMidiShutdown(void)
     if (midi.seq != NULL) {
         snd_midi_event_free(midi.encoder);
         snd_midi_event_free(midi.decoder);
+        snd_midi_event_free(midi.tapEncoder);
+        midi.tapEncoder = NULL;
         snd_seq_close(midi.seq);
         midi.seq = NULL;
     }
@@ -631,5 +706,8 @@ int  platformMidiListPorts(int output, PlatformMidiPort* ports, int max) { retur
 void platformMidiSetMt32ToGm(int enable) {}
 void platformMidiSetChannelFilter(int channel) {}
 void platformMidiShutdown(void) {}
+int  platformMidiTapOpen(const char* id) { return 0; }
+void platformMidiTapClose(void) {}
+void platformMidiTapSend(const unsigned char* message, int length) {}
 
 #endif

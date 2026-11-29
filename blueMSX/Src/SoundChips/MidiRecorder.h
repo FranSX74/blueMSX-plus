@@ -8,6 +8,12 @@
 ** file is written. More than 15 melodic voices split the result in two
 ** files: PSG and SCC in the first, MSX-MUSIC in the second (-msxmusic).
 **
+** The same conversion can go out live to a MIDI port (midiRecLiveStart),
+** like openMSX's MIDI Tap: every chip voice gets a MIDI channel when it
+** plays its first note (channel 10 is the drums), in the order they are
+** used; the voices beyond 15 are not sent. The clean mode sends it 0.3 s
+** late, without glitches and with the arpeggios as chords.
+**
 ** The chips call the functions below on every register write; they cost
 ** next to nothing while not recording. Start and stop are called with the
 ** emulator suspended (they read the emulated time).
@@ -58,6 +64,29 @@ int  midiRecStart(const char* filename, int simple, int arpeggioChords, int perc
                   char* error, int errorSize);
 /* Converts and writes the file(s); returns 0 on a write error. */
 int  midiRecStop(MidiRecResult* result);
+
+/* MIDI channel volume (CC 7, 0-127) of the voices of a chip, for the
+** captures and the live output. */
+void midiRecSetVolume(MidiRecChip kind, int volume);
+int  midiRecGetVolume(MidiRecChip kind);
+int  midiRecDefaultVolume(MidiRecChip kind);
+
+/* The live output: `send` gets every MIDI message (status byte included).
+** Start again to change the mode; it keeps the channels the voices have. */
+typedef void (*MidiRecSend)(const UInt8* message, int length);
+void midiRecLiveStart(MidiRecSend send, int clean, int arpeggioChords);
+void midiRecLiveStop(void);
+int  midiRecLiveIsOn(void);
+/* The synthesizer was silenced (the emulator paused): the voices that sound
+** start their notes again when it runs. Any thread. */
+void midiRecLiveResync(void);
+/* The board loads a state: the emulated time it sets is not time that
+** went by (the capture goes on from where it was). `running`: over the
+** machine that runs now, so its clock is good until then. */
+void midiRecLoadBegin(int running);
+void midiRecLoadEnd(void);
+/* The board calls it every 5 ms of emulated time. */
+void midiRecTick(void);
 
 #ifdef __cplusplus
 }
