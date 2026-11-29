@@ -142,7 +142,8 @@ bool TempoTracker::estimatePass(double now, Grid& g) const
     }
 
     const int minLag = int(MIN_BEAT / BIN), maxLag = int(MAX_BEAT / BIN);
-    std::vector<double> r(4 * maxLag + 2, 0.0);
+    /* the score below reads up to 4 * (maxLag + 1) */
+    std::vector<double> r(4 * (maxLag + 1) + 1, 0.0);
     for (int lag = 1; lag < int(r.size()) && lag < n; ++lag) {
         double sum = 0.0;
         for (int i = 0; i + lag < n; ++i) sum += s[i] * s[i + lag];
