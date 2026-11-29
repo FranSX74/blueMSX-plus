@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "odtwarzanie wstecz jest wyłączone w ustawieniach" },
 { "a physical drive is inserted or directory changes are unsaved", "włożony jest napęd fizyczny lub zmiany katalogu nie są zapisane" },
 { "Frame %u", "Klatka %u" },
+{ "Device", "Urządzenie" },
+{ "Wheel", "Pokrętło" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Kliknij klawisz, a potem naciśnij klawisz lub przycisk pada, który ma mu odpowiadać. Prawy przycisk myszy czyści przypisanie." },
+{ "This device has no controls to assign", "To urządzenie nie ma elementów do przypisania" },

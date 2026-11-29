@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "設定中關閉了倒轉播放" },
 { "a physical drive is inserted or directory changes are unsaved", "插入了實體磁碟機或目錄變更未儲存" },
 { "Frame %u", "第 %u 格" },
+{ "Device", "裝置" },
+{ "Wheel", "滾輪" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "點擊一個鍵，然後按下要指派給它的鍵或手把按鈕。右鍵點擊可清除。" },
+{ "This device has no controls to assign", "此裝置沒有可指派的控制項" },

@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "Rückwärtsabspielen in den Einstellungen aus ist" },
 { "a physical drive is inserted or directory changes are unsaved", "ein physisches Laufwerk eingelegt ist oder Verzeichnisänderungen ungespeichert sind" },
 { "Frame %u", "Bild %u" },
+{ "Device", "Gerät" },
+{ "Wheel", "Rad" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Klicke auf eine Taste und drücke dann die Taste oder den Pad-Knopf, der ihr zugeordnet werden soll. Rechtsklick löscht die Zuordnung." },
+{ "This device has no controls to assign", "Dieses Gerät hat keine zuweisbaren Bedienelemente" },

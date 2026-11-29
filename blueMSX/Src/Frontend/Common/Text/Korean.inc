@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "설정에서 역재생이 꺼져 있는" },
 { "a physical drive is inserted or directory changes are unsaved", "물리 드라이브가 있거나 디렉터리 변경이 저장되지 않은" },
 { "Frame %u", "프레임 %u" },
+{ "Device", "장치" },
+{ "Wheel", "휠" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "키를 클릭한 다음 할당할 키나 패드 버튼을 누르세요. 오른쪽 클릭하면 할당이 지워집니다." },
+{ "This device has no controls to assign", "이 장치에는 할당할 조작이 없습니다" },

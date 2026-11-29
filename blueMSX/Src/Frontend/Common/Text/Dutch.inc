@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "achteruit afspelen uit staat in de instellingen" },
 { "a physical drive is inserted or directory changes are unsaved", "er een fysiek station is geplaatst of mapwijzigingen niet zijn opgeslagen" },
 { "Frame %u", "Frame %u" },
+{ "Device", "Apparaat" },
+{ "Wheel", "Wiel" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Klik op een toets en druk dan op de toets of padknop die je eraan wilt koppelen. Rechtsklik op een toets om hem te wissen." },
+{ "This device has no controls to assign", "Dit apparaat heeft geen knoppen om toe te wijzen" },

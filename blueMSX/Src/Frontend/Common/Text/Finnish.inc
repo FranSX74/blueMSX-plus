@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "taaksepäin toisto on pois päältä asetuksissa" },
 { "a physical drive is inserted or directory changes are unsaved", "fyysinen asema on liitetty tai hakemistomuutoksia ei ole tallennettu" },
 { "Frame %u", "Ruutu %u" },
+{ "Device", "Laite" },
+{ "Wheel", "Pyörä" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Napsauta näppäintä ja paina sitten sille haluamaasi näppäintä tai ohjaimen painiketta. Oikea napsautus tyhjentää sen." },
+{ "This device has no controls to assign", "Tällä laitteella ei ole määritettäviä ohjaimia" },

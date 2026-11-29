@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "巻き戻しが設定でオフのため使えません" },
 { "a physical drive is inserted or directory changes are unsaved", "物理ドライブ・未反映のディレクトリがあると使えません" },
 { "Frame %u", "フレーム %u" },
+{ "Device", "デバイス" },
+{ "Wheel", "ホイール" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "キーをクリックしてから、割り当てるキーまたはパッドのボタンを押してください。右クリックで割り当てを解除します。" },
+{ "This device has no controls to assign", "このデバイスには割り当てる操作がありません" },

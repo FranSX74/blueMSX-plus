@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "la lecture inversée est désactivée dans les réglages" },
 { "a physical drive is inserted or directory changes are unsaved", "un lecteur physique est inséré ou des changements de répertoire ne sont pas enregistrés" },
 { "Frame %u", "Image %u" },
+{ "Device", "Périphérique" },
+{ "Wheel", "Molette" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Cliquez sur une touche, puis appuyez sur la touche ou la commande de manette à lui associer. Un clic droit l'efface." },
+{ "This device has no controls to assign", "Ce périphérique n'a pas de commandes à associer" },

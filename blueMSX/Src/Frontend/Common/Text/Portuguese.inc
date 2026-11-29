@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "a reprodução inversa está desligada nas definições" },
 { "a physical drive is inserted or directory changes are unsaved", "há uma unidade física inserida ou alterações de diretório por guardar" },
 { "Frame %u", "Quadro %u" },
+{ "Device", "Dispositivo" },
+{ "Wheel", "Roda" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Clique numa tecla e depois prima a tecla ou o controlo do comando a atribuir-lhe. O clique direito limpa-a." },
+{ "This device has no controls to assign", "Este dispositivo não tem controlos para atribuir" },

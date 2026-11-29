@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "обратное воспроизведение выключено в настройках" },
 { "a physical drive is inserted or directory changes are unsaved", "вставлен физический диск или не сохранены изменения каталога" },
 { "Frame %u", "Кадр %u" },
+{ "Device", "Устройство" },
+{ "Wheel", "Колесо" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Щёлкните клавишу, затем нажмите клавишу или кнопку геймпада для неё. Правый щелчок очищает назначение." },
+{ "This device has no controls to assign", "У этого устройства нет назначаемых элементов" },

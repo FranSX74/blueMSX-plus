@@ -250,3 +250,7 @@
 { "reverse play is off in the settings", "baklängesuppspelning är av i inställningarna" },
 { "a physical drive is inserted or directory changes are unsaved", "en fysisk enhet är isatt eller katalogändringar är osparade" },
 { "Frame %u", "Bildruta %u" },
+{ "Device", "Enhet" },
+{ "Wheel", "Hjul" },
+{ "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Klicka på en tangent och tryck sedan på tangenten eller handkontrollknappen som ska kopplas till den. Högerklicka för att rensa den." },
+{ "This device has no controls to assign", "Den här enheten har inga kontroller att tilldela" },
