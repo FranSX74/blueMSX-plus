@@ -929,11 +929,18 @@ extern "C" int toolHostAnyOpen(void)
     return windows != NULL;
 }
 
+static int ownDeck;
+
+extern "C" void toolHostSetOwnDeck(int own)
+{
+    ownDeck = own;
+}
+
 extern "C" void toolHostStart(void)
 {
     /* The deck opens again if it was open when the program quit. */
     Properties* p = propGetGlobalProperties();
-    if (p != NULL && p->controlDeck.open) controlDeckShow();
+    if (p != NULL && p->controlDeck.open && !ownDeck) controlDeckShow();
 }
 
 extern "C" void toolHostShutdown(void)

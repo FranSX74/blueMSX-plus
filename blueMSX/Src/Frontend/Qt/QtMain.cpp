@@ -598,6 +598,7 @@ int main(int argc, char** argv)
     hooks.menuStripHeight = hookMenuStripHeight;
     hooks.agentWake      = agentWake;
     hooks.agentActivity  = agentActivityChanged;
+    hooks.controlDeckOpen = []() { return qbm::controlDeckOpen(); };
     hooks.defaultTheme   = "Qt";    /* the Qt window, not a skin, for new users */
     hooks.recordFrame    = []() {
         post([]() { if (theWindow) theWindow->screen()->shadeReplayFrames(); });
@@ -644,12 +645,15 @@ int main(int argc, char** argv)
         QOpenGLContext* ctx = QOpenGLContext::currentContext();
         if (ctx != nullptr && ctx->surface() != nullptr) ctx->makeCurrent(ctx->surface());
     });
+    toolHostSetOwnDeck(1);
     toolHostStart();
+    controlDeckStart();
 
     testStart();
     rc = app.exec();
 
     theWindow = NULL;
+    controlDeckAppExit();
     toolHostShutdown();
     platformShutdown();
     return rc;

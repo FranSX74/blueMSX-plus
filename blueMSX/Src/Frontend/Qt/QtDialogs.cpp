@@ -605,7 +605,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_MACHINE_EDITOR: openMachineEditor(); break;
     case FRONTEND_DIALOG_DETAILED_MIXER: openDetailedMixer(); break;
     case FRONTEND_DIALOG_LIVE_MIDI_MIXER: openLiveMidiMixer(); break;
-    case FRONTEND_DIALOG_CONTROL_DECK:   toolHostToggleControlDeck(); break;
+    case FRONTEND_DIALOG_CONTROL_DECK:   toggleControlDeck(); break;
     case FRONTEND_DIALOG_VDP_VIEWER:     toolHostShowVdpViewer(); break;
     default:
         if (mainWindow()) mainWindow()->screen()->showNotice(tx("Not available yet in QblueMSX"));

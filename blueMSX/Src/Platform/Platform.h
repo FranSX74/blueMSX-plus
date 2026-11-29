@@ -221,6 +221,9 @@ void platformShowAgentActivity(void);
 void platformShowLoadMemory(void);
 void platformShowDetailedMixer(void);   /* each frontend picks its own window */
 void platformShowLiveMidiMixer(void);
+void platformToggleControlDeck(void);
+/* The frontend's own deck: 1 open, 0 closed; -1 when it uses the tool host's. */
+int  platformControlDeckOpen(void);
 void platformShowTraceLogger(void);
 
 /* Tools > Trainer (PlatformTrainer.c): the enabled cheats, written into the

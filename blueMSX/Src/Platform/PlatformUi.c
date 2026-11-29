@@ -89,6 +89,11 @@ void platformShowAgentActivity(void) { showDialog(FRONTEND_DIALOG_AGENT_ACTIVITY
 void platformShowLoadMemory(void)    { showDialog(FRONTEND_DIALOG_LOAD_MEMORY, 0); }
 void platformShowDetailedMixer(void) { showDialog(FRONTEND_DIALOG_DETAILED_MIXER, 0); }
 void platformShowLiveMidiMixer(void) { showDialog(FRONTEND_DIALOG_LIVE_MIDI_MIXER, 0); }
+void platformToggleControlDeck(void) { showDialog(FRONTEND_DIALOG_CONTROL_DECK, 0); }
+int  platformControlDeckOpen(void)
+{
+    return platformHooks()->controlDeckOpen ? platformHooks()->controlDeckOpen() : -1;
+}
 void platformShowTraceLogger(void)   { showDialog(FRONTEND_DIALOG_TRACE_LOGGER, 0); }
 void archShowTrainer(void)          { showDialog(FRONTEND_DIALOG_TRAINER, 0); }
 void archShowMachineEditor(void)    { showDialog(FRONTEND_DIALOG_MACHINE_EDITOR, 0); }

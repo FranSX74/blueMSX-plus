@@ -172,6 +172,10 @@ typedef struct FrontendHooks {
     /* Window theme of a new configuration (settings.themeName); a saved
     ** bluemsx.ini keeps its own. NULL or "": the first built-in theme. */
     const char* defaultTheme;
+
+    /* Whether the frontend's own Control Deck is open, for the menu's check;
+    ** NULL: the tool host's deck. FRONTEND_DIALOG_CONTROL_DECK toggles it. */
+    int  (*controlDeckOpen)(void);
 } FrontendHooks;
 
 #ifdef __cplusplus

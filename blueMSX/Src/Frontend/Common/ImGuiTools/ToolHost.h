@@ -38,6 +38,8 @@ void toolHostTestClick(float x, float y);
 
 /* After the frontend's window shows: what was open at the last exit opens again. */
 void toolHostStart(void);
+/* The frontend has a deck of its own: toolHostStart leaves the tool host's closed. */
+void toolHostSetOwnDeck(int own);
 
 /* A monospaced TrueType font in memory for the tools' figures, kept alive
 ** by the caller; call before toolHostStart. NULL: a system font. */

@@ -245,6 +245,10 @@ void openTraceLog();
 void openKeyEditor();     /* QtKeyEditor.cpp */
 void openDetailedMixer(); /* QtDetailedMixer.cpp */
 void openLiveMidiMixer(); /* QtLiveMidiMixer.cpp */
+void toggleControlDeck(); /* QtControlDeck.cpp */
+int  controlDeckOpen();
+void controlDeckStart();  /* opens it if it was open at the last exit */
+void controlDeckAppExit();
 void openMachineEditor(); /* QtMachineEditor.cpp */
 /* Agent Control (QtAgent.cpp). */
 void openAgentActivity();
