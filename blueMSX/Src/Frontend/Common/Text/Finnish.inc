@@ -213,7 +213,6 @@
 { "Host CPU use", "Isäntäkoneen suoritinkäyttö" },
 { "Fit to window", "Sovita ikkunaan" },
 { "Volume", "Äänenvoimakkuus" },
-{ "Clear solo", "Poista soolot" },
 { "All", "Kaikki" },
 { "Expand all", "Laajenna kaikki" },
 { "Collapse all", "Supista kaikki" },

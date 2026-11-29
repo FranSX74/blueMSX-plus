@@ -213,7 +213,6 @@
 { "Host CPU use", "Uso CPU dell'host" },
 { "Fit to window", "Adatta alla finestra" },
 { "Volume", "Volume" },
-{ "Clear solo", "Annulla i solo" },
 { "All", "Tutto" },
 { "Expand all", "Espandi tutto" },
 { "Collapse all", "Comprimi tutto" },

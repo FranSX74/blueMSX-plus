@@ -220,6 +220,7 @@ void platformSetAgentControl(int level);
 void platformShowAgentActivity(void);
 void platformShowLoadMemory(void);
 void platformShowDetailedMixer(void);   /* each frontend picks its own window */
+void platformShowLiveMidiMixer(void);
 void platformShowTraceLogger(void);
 
 /* Tools > Trainer (PlatformTrainer.c): the enabled cheats, written into the

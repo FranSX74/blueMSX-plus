@@ -213,7 +213,6 @@
 { "Host CPU use", "主机 CPU 占用" },
 { "Fit to window", "适应窗口" },
 { "Volume", "音量" },
-{ "Clear solo", "清除独奏" },
 { "All", "全部" },
 { "Expand all", "全部展开" },
 { "Collapse all", "全部折叠" },

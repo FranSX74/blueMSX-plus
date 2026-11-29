@@ -604,6 +604,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_KEYBOARD:     openKeyEditor(); break;
     case FRONTEND_DIALOG_MACHINE_EDITOR: openMachineEditor(); break;
     case FRONTEND_DIALOG_DETAILED_MIXER: openDetailedMixer(); break;
+    case FRONTEND_DIALOG_LIVE_MIDI_MIXER: openLiveMidiMixer(); break;
     case FRONTEND_DIALOG_CONTROL_DECK:   toolHostToggleControlDeck(); break;
     case FRONTEND_DIALOG_VDP_VIEWER:     toolHostShowVdpViewer(); break;
     default:

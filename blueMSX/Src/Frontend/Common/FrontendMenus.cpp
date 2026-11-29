@@ -711,7 +711,7 @@ static void menuTools(MenuBuilder& b)
     item(b, langMenuToolsShortcuts(), SC_TOOL_SHORTCUT_EDITOR, []() { actionToolsShowShorcutEditor(); });
     item(b, langMenuToolsMixer(), SC_TOOL_MIXER, []() { actionToolsShowMixer(); });
     item(b, langMenuToolsMixerDetailed(), NO_SC, []() { platformShowDetailedMixer(); });
-    item(b, tx("Live MIDI Mixer"), NO_SC, []() { liveMidiMixerShow(); });
+    item(b, tx("Live MIDI Mixer"), NO_SC, []() { platformShowLiveMidiMixer(); });
     item(b, langMenuToolsVdpViewer(), NO_SC, []() { toolHostShowVdpViewer(); });
     b.item(langMenuToolsControlDeck(), NO_SC, true, toolHostControlDeckOpen() ? 1 : 0, []() { toolHostToggleControlDeck(); });
     item(b, langMenuToolsLoadMemory(), NO_SC, []() { platformShowLoadMemory(); });

@@ -213,7 +213,6 @@
 { "Host CPU use", "主機 CPU 使用率" },
 { "Fit to window", "符合視窗大小" },
 { "Volume", "音量" },
-{ "Clear solo", "清除獨奏" },
 { "All", "全部" },
 { "Expand all", "全部展開" },
 { "Collapse all", "全部摺疊" },

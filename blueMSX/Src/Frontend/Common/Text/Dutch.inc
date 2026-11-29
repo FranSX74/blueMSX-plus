@@ -213,7 +213,6 @@
 { "Host CPU use", "CPU-gebruik van de host" },
 { "Fit to window", "Aanpassen aan venster" },
 { "Volume", "Volume" },
-{ "Clear solo", "Solo's wissen" },
 { "All", "Alles" },
 { "Expand all", "Alles uitvouwen" },
 { "Collapse all", "Alles invouwen" },

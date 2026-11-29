@@ -55,7 +55,8 @@ typedef enum {
     FRONTEND_DIALOG_TRACE_LOGGER,    /* Tools > Trace Logger */
     FRONTEND_DIALOG_DETAILED_MIXER,  /* Tools > Mixer (detailed) */
     FRONTEND_DIALOG_CONTROL_DECK,    /* Tools > Control Deck (opens or closes it) */
-    FRONTEND_DIALOG_VDP_VIEWER       /* Tools > VDP Viewer */
+    FRONTEND_DIALOG_VDP_VIEWER,      /* Tools > VDP Viewer */
+    FRONTEND_DIALOG_LIVE_MIDI_MIXER  /* Tools > Live MIDI Mixer */
 } FrontendDialog;
 
 typedef enum {

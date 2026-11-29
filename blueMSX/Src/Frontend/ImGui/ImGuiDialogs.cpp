@@ -8,6 +8,7 @@
 ******************************************************************************
 */
 #include "ToolHost.h"
+#include "LiveMidiMixer.h"
 #include "FrontendText.h"
 #include "ImGuiApp.h"
 
@@ -449,6 +450,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_DETAILED_MIXER: toolHostShowDetailedMixer(); break;
     case FRONTEND_DIALOG_CONTROL_DECK:   toolHostToggleControlDeck(); break;
     case FRONTEND_DIALOG_VDP_VIEWER:     toolHostShowVdpViewer(); break;
+    case FRONTEND_DIALOG_LIVE_MIDI_MIXER: liveMidiMixerShow(); break;
     default:
         showMessage(FRONTEND_MESSAGE_INFO, tx("Not available in this version yet."));
         break;

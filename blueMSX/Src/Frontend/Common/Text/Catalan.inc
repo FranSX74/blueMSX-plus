@@ -213,7 +213,6 @@
 { "Host CPU use", "Ús de CPU de l'amfitrió" },
 { "Fit to window", "Ajusta a la finestra" },
 { "Volume", "Volum" },
-{ "Clear solo", "Treu els solos" },
 { "All", "Tot" },
 { "Expand all", "Desplega-ho tot" },
 { "Collapse all", "Plega-ho tot" },

@@ -213,7 +213,6 @@
 { "Host CPU use", "Värddatorns CPU-användning" },
 { "Fit to window", "Anpassa till fönstret" },
 { "Volume", "Volym" },
-{ "Clear solo", "Rensa solo" },
 { "All", "Alla" },
 { "Expand all", "Fäll ut alla" },
 { "Collapse all", "Fäll ihop alla" },

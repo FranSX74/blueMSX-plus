@@ -213,7 +213,6 @@
 { "Host CPU use", "호스트 CPU 사용률" },
 { "Fit to window", "창에 맞추기" },
 { "Volume", "음량" },
-{ "Clear solo", "솔로 해제" },
 { "All", "전체" },
 { "Expand all", "모두 펼치기" },
 { "Collapse all", "모두 접기" },

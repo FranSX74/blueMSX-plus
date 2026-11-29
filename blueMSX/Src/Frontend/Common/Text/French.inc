@@ -213,7 +213,6 @@
 { "Host CPU use", "Utilisation du processeur hôte" },
 { "Fit to window", "Ajuster à la fenêtre" },
 { "Volume", "Volume" },
-{ "Clear solo", "Effacer les solos" },
 { "All", "Tout" },
 { "Expand all", "Tout déplier" },
 { "Collapse all", "Tout replier" },

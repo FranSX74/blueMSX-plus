@@ -213,7 +213,6 @@
 { "Host CPU use", "CPU-Last des Hosts" },
 { "Fit to window", "An Fenster anpassen" },
 { "Volume", "Lautstärke" },
-{ "Clear solo", "Solos aufheben" },
 { "All", "Alle" },
 { "Expand all", "Alle ausklappen" },
 { "Collapse all", "Alle einklappen" },

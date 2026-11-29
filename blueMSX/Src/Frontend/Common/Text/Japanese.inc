@@ -213,7 +213,6 @@
 { "Host CPU use", "ホストの CPU 使用率" },
 { "Fit to window", "ウィンドウに合わせる" },
 { "Volume", "音量" },
-{ "Clear solo", "ソロを解除" },
 { "All", "全体" },
 { "Expand all", "すべて開く" },
 { "Collapse all", "すべて畳む" },

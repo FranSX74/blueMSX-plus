@@ -244,6 +244,7 @@ void startTraceLog();   /* QtTraceLog.cpp */
 void openTraceLog();
 void openKeyEditor();     /* QtKeyEditor.cpp */
 void openDetailedMixer(); /* QtDetailedMixer.cpp */
+void openLiveMidiMixer(); /* QtLiveMidiMixer.cpp */
 void openMachineEditor(); /* QtMachineEditor.cpp */
 /* Agent Control (QtAgent.cpp). */
 void openAgentActivity();
