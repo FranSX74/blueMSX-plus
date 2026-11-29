@@ -12,6 +12,7 @@
 ******************************************************************************
 */
 #include "ToolHost.h"
+#include <QOpenGLContext>
 #include "FrontendText.h"
 #include "QtApp.h"
 #include "FrontendMenus.h"
@@ -603,6 +604,12 @@ int main(int argc, char** argv)
     });
     sdlPump.start(8);
     toolHostSetModalQuery([]() { return QApplication::activeModalWidget() != nullptr ? 1 : 0; });
+    /* A tool window drawn with SDL's OpenGL renderer leaves SDL's context
+    ** bound; Qt still believes its own is, so it is bound again. */
+    toolHostSetGlRestore([]() {
+        QOpenGLContext* ctx = QOpenGLContext::currentContext();
+        if (ctx != nullptr && ctx->surface() != nullptr) ctx->makeCurrent(ctx->surface());
+    });
     toolHostStart();
 
     testStart();

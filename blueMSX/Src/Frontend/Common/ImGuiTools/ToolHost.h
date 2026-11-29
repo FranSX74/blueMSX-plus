@@ -40,6 +40,12 @@ void toolHostTestClick(float x, float y);
 void toolHostStart(void);
 /* Asks whether a modal dialog of the frontend is open. */
 void toolHostSetModalQuery(int (*query)(void));
+/* Makes the frontend's own OpenGL context current again after a tool window
+** drew with SDL's OpenGL renderer in the same thread (QblueMSX). */
+void toolHostSetGlRestore(void (*restore)(void));
+/* Around SDL renderer calls made outside the tool windows' drawing. */
+void toolHostGlEnter(void);
+void toolHostGlLeave(void);
 
 /* The tools, as the Windows menu opens them. */
 void toolHostShowDetailedMixer(void);

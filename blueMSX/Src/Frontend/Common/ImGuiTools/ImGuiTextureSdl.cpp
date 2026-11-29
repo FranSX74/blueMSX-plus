@@ -15,10 +15,16 @@
 #include "ImGuiHost.h"
 
 SDL_Renderer* toolHostRenderer(ImGuiToolWindow* w);
+extern "C" void toolHostGlEnter(void);
+extern "C" void toolHostGlLeave(void);
 
 void ImGuiDynamicTexture::release()
 {
-    if (tex) SDL_DestroyTexture(tex);
+    if (tex) {
+        toolHostGlEnter();
+        SDL_DestroyTexture(tex);
+        toolHostGlLeave();
+    }
     tex = nullptr;
     owner = nullptr;
     w = h = 0;
