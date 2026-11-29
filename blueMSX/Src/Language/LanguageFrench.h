@@ -52,7 +52,7 @@ void langInitFrench(LanguageStrings* ls)
     ls->langKorean              = "Coréen";
     ls->langPolish              = "Polonais";
     ls->langPortuguese          = "Portugais";
-    ls->langRussian             = "Russian";            // v2.8
+    ls->langRussian             = "Russe";            // v2.8
     ls->langSpanish             = "Espagnol";
     ls->langSwedish             = "Suédois";
 
@@ -607,7 +607,7 @@ void langInitFrench(LanguageStrings* ls)
     ls->propSetScreenSaver       = " Empêcher veille/écran off/économiseur pendant blueMSX+";
     ls->propPriorityBoost       = " Utiliser l'ordonnanceur MMCSS pour l'émulation";
     ls->propScreenshotPng       = " Utiliser le format PNG pour les captures d'écran";  
-    ls->propEjectMediaOnExit    = " Eject media when blueMSX+ exits";        // New in 2.8
+    ls->propEjectMediaOnExit    = " Éjecter tous les médias à la fermeture de blueMSX+";        // New in 2.8
     ls->propClearHistory         = "Désirez-vous vraiment purger l'historique ?";
     ls->propOpenRomGB           = "Ouvrir un fichier Rom ";
     ls->propDefaultRomType      = "Type par défaut:"; 

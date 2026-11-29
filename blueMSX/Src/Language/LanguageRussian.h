@@ -39,7 +39,7 @@ void langInitRussian(LanguageStrings* ls)
     // Language lines
     //----------------------
 
-    ls->langCatalan             = "Catalan";
+    ls->langCatalan             = "Каталанский";
     ls->langChineseSimplified   = "Chinese Simplified";
     ls->langChineseTraditional  = "Chinese Traditional";
     ls->langDutch               = "Dutch";
@@ -52,7 +52,7 @@ void langInitRussian(LanguageStrings* ls)
     ls->langKorean              = "Korean";
     ls->langPolish              = "Polish";
     ls->langPortuguese          = "Portuguese";
-    ls->langRussian             = "Russian";
+    ls->langRussian             = "Русский";
     ls->langSpanish             = "Spanish";
     ls->langSwedish             = "Swedish";
 
@@ -607,7 +607,7 @@ void langInitRussian(LanguageStrings* ls)
     ls->propSetScreenSaver      = " Не давать дисплею гаснуть, пока работает blueMSX+";
     ls->propPriorityBoost       = " Планировщик игр Windows (MMCSS) для эмуляции";
     ls->propScreenshotPng       = " Использовать тип PNG файлов для скриншотов";
-    ls->propEjectMediaOnExit    = " Eject media when blueMSX+ exits";        // New in 2.8
+    ls->propEjectMediaOnExit    = " Извлекать все носители при выходе из blueMSX+";        // New in 2.8
     ls->propClearHistory        = "Вы точно хотите очистить файл истории?";
     ls->propOpenRomGB           = "Диалог открытия Rom файла ";
     ls->propDefaultRomType      = "Тип Rom по умолчанию:";

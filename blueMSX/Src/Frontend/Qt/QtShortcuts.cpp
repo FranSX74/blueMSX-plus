@@ -71,7 +71,7 @@ public:
 
         table = new QTableWidget(SC_COUNT, 1 + SHORTCUT_MAX_BINDINGS);
         QStringList headers{ u8(langShortcutDescription()) };
-        for (int b = 0; b < SHORTCUT_MAX_BINDINGS; b++) headers << u8(langShortcutKey());
+        for (int b = 0; b < SHORTCUT_MAX_BINDINGS; b++) headers << QString("%1 %2").arg(cleanTitle(langShortcutKey())).arg(b + 1);
         table->setHorizontalHeaderLabels(headers);
         table->verticalHeader()->hide();
         table->setEditTriggers(QAbstractItemView::NoEditTriggers);

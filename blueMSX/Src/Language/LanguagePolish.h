@@ -39,7 +39,7 @@ void langInitPolish(LanguageStrings* ls)
     // Language lines
     //----------------------
 
-    ls->langCatalan             = "Catalan";
+    ls->langCatalan             = "Kataloński";
     ls->langChineseSimplified   = "Chinese Simplified";
     ls->langChineseTraditional  = "Chinese Traditional";
     ls->langDutch               = "Dutch";
@@ -52,7 +52,7 @@ void langInitPolish(LanguageStrings* ls)
     ls->langKorean              = "Korean";
     ls->langPolish              = "Polish";
     ls->langPortuguese          = "Portuguese";
-    ls->langRussian             = "Russian";            // v2.8
+    ls->langRussian             = "Rosyjski";            // v2.8
     ls->langSpanish             = "Spanish";
     ls->langSwedish             = "Swedish";
 
@@ -607,7 +607,7 @@ void langInitPolish(LanguageStrings* ls)
     ls->propSetScreenSaver       = " Nie usypiaj/wygaszaj ekranu podczas pracy blueMSX+";
     ls->propPriorityBoost       = " Użyj harmonogramu gier Windows (MMCSS) do emulacji";
     ls->propScreenshotPng       = " używaj PNG do zapisywania ekranów";  
-    ls->propEjectMediaOnExit    = " Eject media when blueMSX+ exits";        // New in 2.8
+    ls->propEjectMediaOnExit    = " Wysuń wszystkie nośniki przy zamykaniu blueMSX+";        // New in 2.8
     ls->propClearHistory         = "Na pewno wyczyścić historię plików?";
     ls->propOpenRomGB           = "Okno wyboru romu ";
     ls->propDefaultRomType      = "Domyślny typ romu:";

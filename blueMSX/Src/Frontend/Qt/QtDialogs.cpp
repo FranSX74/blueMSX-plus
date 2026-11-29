@@ -609,17 +609,19 @@ static void openLoadMemory()
 
     auto* file = new QLineEdit(lastFile);
     file->setMinimumWidth(320);
-    auto* browse = new QPushButton("...");
+    auto* browse = new QToolButton;
+    browse->setText(QString(QChar(0x2026)));
     auto* fileRow = new QHBoxLayout;
     fileRow->addWidget(file, 1);
     fileRow->addWidget(browse);
-    form->addRow(u8(langConfEditMemFile()), fileRow);
+    form->addRow(cleanTitle(langConfEditMemFile()) + ":", fileRow);
 
     auto* address = new QLineEdit(lastAddress);
     address->setValidator(new QRegularExpressionValidator(QRegularExpression("[0-9A-Fa-f]{1,4}"), address));
     address->setMaxLength(4);
-    address->setMaximumWidth(80);
-    form->addRow(u8(langConfEditMemAddress()), address);
+    address->setFont(monoFont());
+    address->setFixedWidth(QFontMetrics(address->font()).horizontalAdvance("FFFF") + 16);
+    form->addRow(cleanTitle(langConfEditMemAddress()) + ":", address);
 
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     buttons->button(QDialogButtonBox::Ok)->setText(u8(langDlgOK()));

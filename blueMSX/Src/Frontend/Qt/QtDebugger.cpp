@@ -53,6 +53,7 @@ extern "C" {
 #include <QSettings>
 #include <QStatusBar>
 #include <QStyle>
+#include <QTabBar>
 #include <QTableWidget>
 #include <QToolBar>
 #include <QTreeWidget>
@@ -599,6 +600,23 @@ public:
     }
 
 protected:
+    /* The tabs of docks stacked together: whole names, scrolled when they
+    ** do not fit (the window may be tiled narrow). Qt makes these bars as
+    ** docks are stacked, so they are looked for on every layout pass. */
+    bool event(QEvent* e) override
+    {
+        if (e->type() == QEvent::LayoutRequest) {
+            for (QTabBar* bar : findChildren<QTabBar*>(QString(), Qt::FindDirectChildrenOnly)) {
+                if (bar->elideMode() != Qt::ElideNone) {
+                    bar->setElideMode(Qt::ElideNone);
+                    bar->setUsesScrollButtons(true);
+                    bar->setExpanding(false);
+                }
+            }
+        }
+        return QMainWindow::event(e);
+    }
+
     void closeEvent(QCloseEvent* e) override
     {
         bool armed = false;

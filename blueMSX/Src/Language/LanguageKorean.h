@@ -39,7 +39,7 @@ void langInitKorean(LanguageStrings* ls)
     // Language lines
     //----------------------
 
-    ls->langCatalan             = "Catalan";
+    ls->langCatalan             = "카탈로니아어";
     ls->langChineseSimplified   = "중국어 간체";
     ls->langChineseTraditional  = "중국어 번체";
     ls->langDutch               = "네덜란드어";
@@ -52,7 +52,7 @@ void langInitKorean(LanguageStrings* ls)
     ls->langKorean              = "한국어";
     ls->langPolish              = "폴란드어";
     ls->langPortuguese          = "포르투갈어";
-    ls->langRussian             = "Russian";            // v2.8
+    ls->langRussian             = "러시아어";            // v2.8
     ls->langSpanish             = "스페인어";
     ls->langSwedish             = "스웨덴어";
 
@@ -607,7 +607,7 @@ void langInitKorean(LanguageStrings* ls)
     ls->propSetScreenSaver       = " blueMSX+ 실행중 디스플레이 유지 (화면 끄기/절전/보호기 억제)";
     ls->propPriorityBoost        = " 에뮬레이션에 Windows 게임 스케줄러 (MMCSS) 사용";
     ls->propScreenshotPng       = " Portable Network Graphics (.png) 스크린샷 사용";  
-    ls->propEjectMediaOnExit    = " Eject media when blueMSX+ exits";        // New in 2.8
+    ls->propEjectMediaOnExit    = " blueMSX+ 종료 시 모든 미디어 꺼내기";        // New in 2.8
     ls->propClearHistory         = "열어본 파일 목록을 지울까요?";
     ls->propOpenRomGB           = "열때 항상 현재 설정 사용 ";
     ls->propDefaultRomType      = "기본 롬 형식:";

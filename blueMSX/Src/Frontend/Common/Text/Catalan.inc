@@ -255,3 +255,4 @@
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Fes clic en una tecla i després prem la tecla o el control del comandament que vulguis assignar-li. Amb el botó dret la deixes sense assignar." },
 { "This device has no controls to assign", "Aquest dispositiu no té controls per assignar" },
 { "-100 to 100: negative to the left; 0 or C the centre", "De -100 a 100: negatiu a l'esquerra; 0 o C, el centre" },
+{ "Nothing yet. A program writes here with asMSX's debug command (LD D,D, then JR over the text).", "Encara no hi ha res. Un programa hi escriu amb l'ordre debug d'asMSX (LD D,D i després JR sobre el text)." },

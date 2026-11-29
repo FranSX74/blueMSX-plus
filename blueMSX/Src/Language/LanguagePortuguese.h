@@ -39,7 +39,7 @@ void langInitPortuguese(LanguageStrings* ls)
     // Language lines
     //----------------------
 
-    ls->langCatalan             = "Catalan";
+    ls->langCatalan             = "Catalão";
     ls->langChineseSimplified   = "Chinês simplificado";
     ls->langChineseTraditional  = "Chinês tradicional";
     ls->langDutch               = "Holandês";
@@ -52,7 +52,7 @@ void langInitPortuguese(LanguageStrings* ls)
     ls->langKorean              = "Coreano";
     ls->langPolish              = "Polaco";
     ls->langPortuguese          = "Português";
-    ls->langRussian             = "Russian";            // v2.8
+    ls->langRussian             = "Russo";            // v2.8
     ls->langSpanish             = "Espanhol";
     ls->langSwedish             = "Sueco";
 

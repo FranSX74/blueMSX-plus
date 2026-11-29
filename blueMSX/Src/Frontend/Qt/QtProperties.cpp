@@ -42,6 +42,8 @@ extern "C" {
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QTimer>
+#include <QScreen>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QTabWidget>
@@ -97,15 +99,44 @@ public:
         setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     }
 
-    void finish() { column->addStretch(1); }
+    /* Every group's fields start at one column: the widest label's. */
+    void finish()
+    {
+        column->addStretch(1);
+        int widest = 0;
+        int longest = fontMetrics().averageCharWidth() * 24;
+        std::vector<QWidget*> labels;
+        for (QFormLayout* f : forms) {
+            for (int r = 0; r < f->rowCount(); r++) {
+                QLayoutItem* it = f->itemAt(r, QFormLayout::LabelRole);
+                /* a very long label keeps its own width rather than
+                ** pushing every field on the page over */
+                if (it && it->widget() && it->widget()->sizeHint().width() <= longest) {
+                    labels.push_back(it->widget());
+                    widest = std::max(widest, it->widget()->sizeHint().width());
+                }
+            }
+        }
+        for (QWidget* l : labels) l->setMinimumWidth(widest);
+    }
+
+    /* The height the page wants, to fit the window to it. */
+    int contentHeight() const
+    {
+        /* wrapped labels are as tall as the width they get */
+        QWidget* w = widget();
+        int width = viewport()->width();
+        return w->hasHeightForWidth() ? w->heightForWidth(width) : w->sizeHint().height();
+    }
 
     QFormLayout* group(const char* title)
     {
         auto* box = new QGroupBox(cleanTitle(title));
         form = new QFormLayout(box);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-        form->setRowWrapPolicy(QFormLayout::WrapLongRows);
+        form->setRowWrapPolicy(QFormLayout::DontWrapRows);
         column->addWidget(box);
+        forms.push_back(form);
         return form;
     }
 
@@ -166,7 +197,8 @@ public:
 
     /* `text` formats the value shown beside the slider; `visible` hides the row. */
     QSlider* slider(const char* label, int* value, int lo, int hi, int reset,
-                    std::function<QString(int)> text, std::function<bool()> visible = nullptr)
+                    std::function<QString(int)> text, std::function<bool()> visible = nullptr,
+                    int* enable = nullptr)
     {
         auto* row = new QWidget;
         auto* h = new QHBoxLayout(row);
@@ -174,12 +206,35 @@ public:
         auto* s = new ResetSlider(reset);
         s->setRange(lo, hi);
         auto* shown = new QLabel;
-        shown->setMinimumWidth(shown->fontMetrics().horizontalAdvance("00.000 MHz (000%)"));
+        shown->setFont(monoFont());
+        shown->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        shown->setMinimumWidth(QFontMetrics(shown->font()).horizontalAdvance("00.000 MHz (000%)"));
         h->addWidget(s, 1);
         h->addWidget(shown);
         if (reset >= 0) s->setToolTip(tx("Right click to reset"));
-        form->addRow(u8(label), row);
-        QWidget* labelWidget = form->labelForField(row);
+        QWidget* labelWidget;
+        if (enable) {
+            /* the slider's own on/off: one row, one name */
+            auto* on = new QCheckBox(cleanTitle(label));
+            form->addRow(on, row);
+            labelWidget = on;
+            QObject::connect(on, &QCheckBox::toggled, [enable, s, shown](bool v) {
+                s->setEnabled(v);
+                shown->setEnabled(v);
+                change([enable, v](Properties*) { *enable = v ? 1 : 0; });
+            });
+            onSync([on, s, shown, enable]() {
+                QSignalBlocker b(on);
+                on->setChecked(*enable != 0);
+                s->setEnabled(*enable != 0);
+                shown->setEnabled(*enable != 0);
+            });
+        }
+        else {
+            form->addRow(u8(label), row);
+            labelWidget = form->labelForField(row);
+        }
+
         QObject::connect(s, &QSlider::valueChanged, [value, shown, text](int v) {
             shown->setText(text(v));
             change([value, v](Properties*) { *value = v; });
@@ -217,14 +272,20 @@ public:
 
     QPushButton* button(const QString& label, std::function<void()> fn)
     {
+        /* at its own width: a bar across the page does not read as a button */
         auto* b = new QPushButton(label);
         QObject::connect(b, &QPushButton::clicked, [fn]() { post(fn); });
-        form->addRow(b);
+        auto* row = new QHBoxLayout;
+        row->addWidget(b);
+        row->addStretch(1);
+        form->addRow(row);
         return b;
     }
 
     QVBoxLayout* column;
     QFormLayout* form = nullptr;
+    std::vector<QFormLayout*> forms;
+
     std::vector<std::function<void()>>* syncs;
 };
 
@@ -425,8 +486,7 @@ static QWidget* pageSound(std::vector<std::function<void()>>* syncs)
         buf->setCurrentIndex(idx);
     });
     page->check(tx("Stereo"), &p->sound.stereo);
-    page->check(tx("Master"), &p->sound.masterEnable);
-    page->slider(tx("Master"), &p->sound.masterVolume, 0, 100, -1, num);
+    page->slider(tx("Master"), &p->sound.masterVolume, 0, 100, -1, num, nullptr, &p->sound.masterEnable);
     page->button(u8(langMenuToolsMixer()), []() { actionToolsShowMixer(); });
 
     page->group(langPropSndChipEmuGB());
@@ -691,8 +751,32 @@ public:
         connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
         layout->addWidget(buttons);
         connect(this, &QDialog::finished, []() { platformSaveProperties(); });
+        connect(tabs, &QTabWidget::currentChanged, this, [this]() { fitPage(); });
         resize(640, 680);
     }
+
+    /* As tall as the page shown needs, up to most of the screen: short
+    ** pages leave no empty half, long ones scroll. */
+    void fitPage()
+    {
+        auto* page = dynamic_cast<Page*>(tabs->currentWidget());
+        if (!page || !isVisible()) return;
+        layout()->activate();
+        int chrome = height() - page->viewport()->height();
+        int want = chrome + page->contentHeight();
+        QScreen* scr = screen();
+        int most = scr ? scr->availableGeometry().height() * 85 / 100 : 900;
+        resize(width(), std::min(want, most));
+    }
+
+protected:
+    void showEvent(QShowEvent* e) override
+    {
+        QDialog::showEvent(e);
+        /* before the window maps: a tiling desktop may keep the first size */
+        fitPage();
+    }
+public:
 
     void sync() { for (auto& fn : syncs) fn(); }
     QTabWidget* tabs;

@@ -607,7 +607,7 @@ void langInitCatalan(LanguageStrings* ls)
     ls->propSetScreenSaver      = " Evita apagat, repòs i estalvi de pantalla durant l'emulació";
     ls->propPriorityBoost       = " Usa el planificador de jocs Windows (MMCSS) per a l'emulació";
     ls->propScreenshotPng       = " Empra captures de pantalla Portable Network Graphics (.png)";
-    ls->propEjectMediaOnExit    = " Eject media when blueMSX+ exits";        // New in 2.8
+    ls->propEjectMediaOnExit    = " Expulsa els suports en sortir del blueMSX+";        // New in 2.8
     ls->propClearHistory        = "Esteu segur que voleu buidar l'historial del fitxer?";
     ls->propOpenRomGB           = "Obri el diàlog Rom ";
     ls->propDefaultRomType      = "Tipus Rom per defecte:";

@@ -39,7 +39,7 @@ void langInitSpanish(LanguageStrings* ls)
     // Language lines
     //----------------------
 
-    ls->langCatalan             = "Catalan";
+    ls->langCatalan             = "Catalán";
     ls->langChineseSimplified   = "Chino simplificado";
     ls->langChineseTraditional  = "Chino tradicional";
     ls->langDutch               = "Holandés";
@@ -52,7 +52,7 @@ void langInitSpanish(LanguageStrings* ls)
     ls->langKorean              = "Coreano";
     ls->langPolish              = "Polaco";
     ls->langPortuguese          = "Portugués";
-    ls->langRussian             = "Russian";            // v2.8
+    ls->langRussian             = "Ruso";            // v2.8
     ls->langSpanish             = "Español";
     ls->langSwedish             = "Sueco";
 
@@ -607,7 +607,7 @@ void langInitSpanish(LanguageStrings* ls)
     ls->propSetScreenSaver       = " Impedir apagado/suspensión/salvapantallas al emular";
     ls->propPriorityBoost       = " Usar planificador MMCSS de Windows para la emulación";
     ls->propScreenshotPng       = " Utilizar el formato PNG para las capturas de pantalla";  
-    ls->propEjectMediaOnExit    = " Eject media when blueMSX+ exits";        // New in 2.8
+    ls->propEjectMediaOnExit    = " Expulsar todos los medios al salir de blueMSX+";        // New in 2.8
     ls->propClearHistory         = "¿Desean realmente borrar hostórico?";
     ls->propOpenRomGB           = "Abrir archivo rom "; 
     ls->propDefaultRomType      = "Tipo por defecto:"; 

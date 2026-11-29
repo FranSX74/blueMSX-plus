@@ -39,7 +39,7 @@ void langInitChineseTraditional(LanguageStrings* ls)
     // Language lines
     //----------------------
 
-    ls->langCatalan             = "Catalan";
+    ls->langCatalan             = "加泰隆尼亞語";
     ls->langChineseSimplified   = "中文 (簡體)";
     ls->langChineseTraditional  = "中文 (繁體)";
     ls->langDutch               = "荷蘭文";
@@ -52,7 +52,7 @@ void langInitChineseTraditional(LanguageStrings* ls)
     ls->langKorean              = "韓文";
     ls->langPolish              = "波蘭文";
     ls->langPortuguese          = "葡萄牙文";
-    ls->langRussian             = "Russian";            // v2.8
+    ls->langRussian             = "俄語";            // v2.8
     ls->langSpanish             = "西班牙文";
     ls->langSwedish             = "瑞典文";
 
@@ -607,7 +607,7 @@ void langInitChineseTraditional(LanguageStrings* ls)
     ls->propSetScreenSaver       = " blueMSX+ 執行時保持顯示 (阻止關螢幕/睡眠/螢幕保護)";
     ls->propPriorityBoost        = " 使用 Windows 遊戲排程器 (MMCSS) 進行模擬";
     ls->propScreenshotPng        = " 使用可攜式網路圖形 (.png) 螢幕抓圖";  
-    ls->propEjectMediaOnExit    = " Eject media when blueMSX+ exits";        // New in 2.8
+    ls->propEjectMediaOnExit    = " 結束 blueMSX+ 時退出所有媒體";        // New in 2.8
     ls->propClearHistory         = "您是否確定要清除檔案記錄？";
     ls->propOpenRomGB            = "開啟 ROM 對話方塊 ";
     ls->propDefaultRomType       = "預設 ROM 類型:";

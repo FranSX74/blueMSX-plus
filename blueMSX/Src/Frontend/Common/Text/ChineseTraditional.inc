@@ -255,3 +255,4 @@
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "點擊一個鍵，然後按下要指派給它的鍵或手把按鈕。右鍵點擊可清除。" },
 { "This device has no controls to assign", "此裝置沒有可指派的控制項" },
 { "-100 to 100: negative to the left; 0 or C the centre", "-100 到 100：負數向左；0 或 C 為置中" },
+{ "Nothing yet. A program writes here with asMSX's debug command (LD D,D, then JR over the text).", "暫無內容。程式可用 asMSX 的 debug 指令（LD D,D，再用 JR 跳過文字）寫到這裡。" },

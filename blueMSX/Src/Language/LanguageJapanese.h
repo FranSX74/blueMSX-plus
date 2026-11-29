@@ -41,7 +41,7 @@ void langInitJapanese(LanguageStrings* ls)
     // Language lines
     //----------------------
 
-    ls->langCatalan             = "Catalan";
+    ls->langCatalan             = "カタルーニャ語";
     ls->langChineseSimplified   = "中国語(簡体字)";
     ls->langChineseTraditional  = "中国語(繁体字)";
     ls->langDutch               = "オランダ語";
@@ -54,7 +54,7 @@ void langInitJapanese(LanguageStrings* ls)
     ls->langKorean              = "韓国語";
     ls->langPolish              = "ポーランド語";
     ls->langPortuguese          = "ポルトガル語";
-    ls->langRussian             = "Russian";            // v2.8
+    ls->langRussian             = "ロシア語";            // v2.8
     ls->langSpanish             = "スペイン語";
     ls->langSwedish             = "スウェーデン語";
 

@@ -54,6 +54,7 @@ public:
         view->setReadOnly(true);
         view->setLineWrapMode(QPlainTextEdit::NoWrap);
         view->setFont(monoFont());
+        view->setPlaceholderText(tx("Nothing yet. A program writes here with asMSX's debug command (LD D,D, then JR over the text)."));
         l->addWidget(view);
         resize(600, 400);
     }

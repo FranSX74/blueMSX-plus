@@ -255,3 +255,4 @@
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Щёлкните клавишу, затем нажмите клавишу или кнопку геймпада для неё. Правый щелчок очищает назначение." },
 { "This device has no controls to assign", "У этого устройства нет назначаемых элементов" },
 { "-100 to 100: negative to the left; 0 or C the centre", "От -100 до 100: отрицательные влево; 0 или C — центр" },
+{ "Nothing yet. A program writes here with asMSX's debug command (LD D,D, then JR over the text).", "Пока пусто. Программа пишет сюда командой debug из asMSX (LD D,D, затем JR через текст)." },

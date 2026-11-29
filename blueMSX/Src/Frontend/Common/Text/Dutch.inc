@@ -255,3 +255,4 @@
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Klik op een toets en druk dan op de toets of padknop die je eraan wilt koppelen. Rechtsklik op een toets om hem te wissen." },
 { "This device has no controls to assign", "Dit apparaat heeft geen knoppen om toe te wijzen" },
 { "-100 to 100: negative to the left; 0 or C the centre", "-100 tot 100: negatief naar links; 0 of C het midden" },
+{ "Nothing yet. A program writes here with asMSX's debug command (LD D,D, then JR over the text).", "Nog niets. Een programma schrijft hier met het debug-commando van asMSX (LD D,D, dan JR over de tekst)." },

@@ -39,7 +39,7 @@ void langInitSwedish(LanguageStrings* ls)
     // Language lines
     //----------------------
 
-    ls->langCatalan             = "Catalan";
+    ls->langCatalan             = "Katalanska";
     ls->langChineseSimplified   = "Kinesiska Förenklad";
     ls->langChineseTraditional  = "Kinesiska Traditionell";
     ls->langDutch               = "Holländska";

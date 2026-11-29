@@ -131,6 +131,7 @@ public:
         setWindowTitle(QString::fromUtf8(langMenuToolsAgentActivity()).remove("...").remove(QChar(0x2026)));
         status = new QLabel(this);
         status->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        status->setWordWrap(true);
         table = new QTableView(this);
         table->setModel(&model);
         table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -181,7 +182,10 @@ private:
         QFont f = monoFont();
         f.setPointSize(points);
         table->setFont(f);
-        status->setFont(f);
+        /* sentences, not figures: the window's own font, wrapped */
+        QFont prose = font();
+        prose.setPointSize(points);
+        status->setFont(prose);
         table->verticalHeader()->setDefaultSectionSize(QFontMetrics(f).height() + 4);
         fitColumns(true);
     }

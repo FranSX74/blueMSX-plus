@@ -255,3 +255,4 @@
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Cliquez sur une touche, puis appuyez sur la touche ou la commande de manette à lui associer. Un clic droit l'efface." },
 { "This device has no controls to assign", "Ce périphérique n'a pas de commandes à associer" },
 { "-100 to 100: negative to the left; 0 or C the centre", "De -100 à 100 : négatif à gauche ; 0 ou C au centre" },
+{ "Nothing yet. A program writes here with asMSX's debug command (LD D,D, then JR over the text).", "Rien pour l'instant. Un programme écrit ici avec la commande debug d'asMSX (LD D,D, puis JR par-dessus le texte)." },

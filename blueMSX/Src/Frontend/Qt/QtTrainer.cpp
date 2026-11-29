@@ -370,6 +370,10 @@ private:
                 QString::fromStdString(formatValue(m.oldValue, hex(), word())),
                 QString::fromStdString(formatValue(m.newValue, hex(), word())),
                 QString::fromStdString(formatValue(diff, hex(), word())) });
+            for (int c = 0; c < 4; c++) {
+                item->setFont(c, monoFont());
+                item->setTextAlignment(c, Qt::AlignRight | Qt::AlignVCenter);
+            }
             item->setData(0, Qt::UserRole, (int)m.address);
             item->setData(2, Qt::UserRole, m.newValue);
             if (m.address == keep) current = item;
@@ -390,6 +394,10 @@ private:
             auto* item = new QTreeWidgetItem({ QString::fromStdString(c.description),
                                                QString::fromStdString(formatValue(c.address, true, true)),
                                                QString::fromStdString(formatValue(c.value, c.hex, c.word)) });
+            for (int col = 1; col < 3; col++) {
+                item->setFont(col, monoFont());
+                item->setTextAlignment(col, Qt::AlignRight | Qt::AlignVCenter);
+            }
             item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
             item->setCheckState(0, c.enabled ? Qt::Checked : Qt::Unchecked);
             cheatList->addTopLevelItem(item);

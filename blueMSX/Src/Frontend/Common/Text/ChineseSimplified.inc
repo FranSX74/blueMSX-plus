@@ -255,3 +255,4 @@
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "点击一个键，然后按下要分配给它的键或手柄按钮。右键点击可清除。" },
 { "This device has no controls to assign", "此设备没有可分配的控件" },
 { "-100 to 100: negative to the left; 0 or C the centre", "-100 到 100：负数向左；0 或 C 为居中" },
+{ "Nothing yet. A program writes here with asMSX's debug command (LD D,D, then JR over the text).", "暂无内容。程序可用 asMSX 的 debug 命令（LD D,D，再用 JR 跳过文本）写到这里。" },
