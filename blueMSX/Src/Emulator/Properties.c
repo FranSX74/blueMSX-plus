@@ -473,6 +473,14 @@ void propInitDefaults(Properties* properties, int langType, PropKeyboardLanguage
     strcpy(properties->sound.MidiOut.fileName, "midiout.dat");
     properties->sound.MidiOut.desc[0]         = 0;
     properties->sound.MidiOut.mt32ToGm        = 0;
+
+    properties->sound.ChipMidi.type           = P_MIDI_NONE;
+    properties->sound.ChipMidi.name[0]        = 0;
+    properties->sound.ChipMidi.desc[0]        = 0;
+    properties->sound.ChipMidi.clean          = 0;
+    properties->sound.ChipMidi.volumePsg      = 85;   /* MidiConvert's DEFAULT_CHANNEL_VOLUME */
+    properties->sound.ChipMidi.volumeScc      = 85;
+    properties->sound.ChipMidi.volumeMsxMusic = 100;
     
     properties->joystick.disablePOV0Dpad = 0;
     
@@ -891,6 +899,15 @@ static void propLoad(Properties* properties)
     GET_STR_VALUE_3(propFile, sound, MidiOut, fileName);
     GET_STR_VALUE_3(propFile, sound, MidiOut, desc);
     GET_ENUM_VALUE_3(propFile, sound, MidiOut, mt32ToGm, BoolPair);
+    GET_ENUM_VALUE_3(propFile, sound, ChipMidi, type, MidiTypePair);
+    GET_STR_VALUE_3(propFile, sound, ChipMidi, name);
+    GET_STR_VALUE_3(propFile, sound, ChipMidi, desc);
+    GET_ENUM_VALUE_3(propFile, sound, ChipMidi, clean, BoolPair);
+    GET_INT_VALUE_3(propFile, sound, ChipMidi, volumePsg);
+    GET_INT_VALUE_3(propFile, sound, ChipMidi, volumeScc);
+    GET_INT_VALUE_3(propFile, sound, ChipMidi, volumeMsxMusic);
+    /* Only the host's ports make sense here. */
+    if (properties->sound.ChipMidi.type != P_MIDI_HOST) properties->sound.ChipMidi.type = P_MIDI_NONE;
     GET_ENUM_VALUE_2s1(propFile, sound, mixerChannel, MIXER_CHANNEL_PSG, enable, BoolPair);
     GET_INT_VALUE_2s1(propFile, sound, mixerChannel, MIXER_CHANNEL_PSG, pan);
     GET_INT_VALUE_2s1(propFile, sound, mixerChannel, MIXER_CHANNEL_PSG, volume);
@@ -1339,6 +1356,13 @@ void propSave(Properties* properties)
 //    SET_STR_VALUE_3(sound, MidiOut, fileName);
 //    SET_STR_VALUE_3(sound, MidiOut, desc);
     SET_ENUM_VALUE_3(propFile, sound, MidiOut, mt32ToGm, YesNoPair);
+    SET_ENUM_VALUE_3(propFile, sound, ChipMidi, type, MidiTypePair);
+    SET_STR_VALUE_3(propFile, sound, ChipMidi, name);
+    SET_STR_VALUE_3(propFile, sound, ChipMidi, desc);
+    SET_ENUM_VALUE_3(propFile, sound, ChipMidi, clean, YesNoPair);
+    SET_INT_VALUE_3(propFile, sound, ChipMidi, volumePsg);
+    SET_INT_VALUE_3(propFile, sound, ChipMidi, volumeScc);
+    SET_INT_VALUE_3(propFile, sound, ChipMidi, volumeMsxMusic);
     SET_ENUM_VALUE_2s1(propFile, sound, mixerChannel, MIXER_CHANNEL_PSG, enable, YesNoPair);
     SET_INT_VALUE_2s1(propFile, sound, mixerChannel, MIXER_CHANNEL_PSG, pan);
     SET_INT_VALUE_2s1(propFile, sound, mixerChannel, MIXER_CHANNEL_PSG, volume);

@@ -178,3 +178,8 @@
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC a %s)" },
 { "Could not write %s", "No s'ha pogut escriure %s" },
 { "UnapiNet (host network)", "UnapiNet (xarxa de l'amfitrió)" },
+{ "Sound Chips as MIDI", "Xips de so com a MIDI" },
+{ "Clean (0.3 s late, without glitches)", "Net (0,3 s de retard, sense glitches)" },
+{ "PSG volume", "Volum del PSG" },
+{ "SCC volume", "Volum de l'SCC" },
+{ "MSX-MUSIC volume", "Volum de l'MSX-MUSIC" },

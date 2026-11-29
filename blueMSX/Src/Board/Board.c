@@ -35,6 +35,7 @@
 #include "Coleco.h"
 #include "Adam.h"
 #include "AudioMixer.h"
+#include "MidiRecorder.h"
 #include "YM2413.h"
 #include "Y8950.h"
 #include "Moonsound.h"
@@ -106,6 +107,7 @@ static BoardTimer* fdcTimer;
 static BoardTimer* casTimer;
 static BoardTimer* syncTimer;
 static BoardTimer* mixerTimer;
+static BoardTimer* midiTapTimer;    /* the live MIDI of the sound chips */
 static BoardTimer* stateTimer;
 static BoardTimer* breakpointTimer;
 static BoardDeviceInfo* boardDeviceInfo;
@@ -1173,6 +1175,16 @@ static void onMixerSync(void* ref, UInt32 time)
     boardTimerAdd(mixerTimer, boardSystemTime() + boardFrequency() / 50);
 }
 
+/* MidiConvert works on a 5 ms grid. */
+#define MIDI_TAP_PERIOD (boardFrequency() / 200)
+
+static void onMidiTapSync(void* ref, UInt32 time)
+{
+    midiRecTick();
+
+    boardTimerAdd(midiTapTimer, boardSystemTime() + MIDI_TAP_PERIOD);
+}
+
 static int boardRewindOldest(void)
 {
     return (ramStateCur + ramMaxStates - (ramStateCount - 1)) % ramMaxStates;
@@ -1507,6 +1519,7 @@ static int boardLoadStateInPlace(const char* stateFile, int traceReason)
     UInt64 loadedFrom = boardSystemTime64();
 
     debugTraceBreak(traceReason);
+    midiRecLoadBegin(1);
     boardTimerCleanup();
     /* The cleanup drops fdcTimer without ever running onFdcDone, so the boost
     ** would stay engaged with no timer to release it. */
@@ -1552,6 +1565,7 @@ static int boardLoadStateInPlace(const char* stateFile, int traceReason)
         rewindInputLoaded(loadedFrom, boardSystemTime64());
     }
     boardCaptureLoadState();
+    midiRecLoadEnd();
 
 #if 1
     if (stateFrequency > 0) {
@@ -1559,6 +1573,7 @@ static int boardLoadStateInPlace(const char* stateFile, int traceReason)
     }
     //boardTimerAdd(syncTimer, boardSystemTime() + 1);
     boardTimerAdd(mixerTimer, boardSystemTime() + boardFrequency() / 50);
+    boardTimerAdd(midiTapTimer, boardSystemTime() + MIDI_TAP_PERIOD);
     
     if (boardPeriodicCallback != NULL) {
         boardTimerAdd(periodicTimer, boardSystemTime() + periodicInterval);
@@ -1618,6 +1633,7 @@ int boardRun(Machine* machine,
         int   size;
         char *version;
 
+        midiRecLoadBegin(0);
         saveStateCreateForRead(stateFile);
 
         version = zipLoadFile(stateFile, "version", &size);
@@ -1676,6 +1692,7 @@ int boardRun(Machine* machine,
         }
         if (boardGetMissingFileCount() > 0) {
             saveStateDestroy();
+            midiRecLoadEnd();
             return 0;   // emulator.c surfaces the list via archEmulationStartFailure
         }
     }
@@ -1756,6 +1773,7 @@ int boardRun(Machine* machine,
         tapeSignalReset();
         boardCaptureLoadState();
     }
+    if (stateFile != NULL) midiRecLoadEnd();
 
     if (success) {
         mixerForgetRemovedInstances(mixer);
@@ -1779,6 +1797,7 @@ int boardRun(Machine* machine,
         fdcTimer = boardTimerCreate(onFdcDone, NULL);
         casTimer = boardTimerCreate(onCasDone, NULL);
         mixerTimer = boardTimerCreate(onMixerSync, NULL);
+        midiTapTimer = boardTimerCreate(onMidiTapSync, NULL);
         
         stateFrequency = boardFrequency() / 1000 * reversePeriod;
 
@@ -1805,6 +1824,7 @@ int boardRun(Machine* machine,
 
         boardTimerAdd(syncTimer, boardSystemTime() + 1);
         boardTimerAdd(mixerTimer, boardSystemTime() + boardFrequency() / 50);
+        boardTimerAdd(midiTapTimer, boardSystemTime() + MIDI_TAP_PERIOD);
         
         if (boardPeriodicCallback != NULL) {
             periodicTimer = boardTimerCreate(boardPeriodicCallback, periodicRef);
@@ -1838,6 +1858,7 @@ int boardRun(Machine* machine,
         boardTimerDestroy(casTimer);   casTimer = NULL;
         boardTimerDestroy(syncTimer);  syncTimer = NULL;
         boardTimerDestroy(mixerTimer); mixerTimer = NULL;
+        boardTimerDestroy(midiTapTimer); midiTapTimer = NULL;
         if (breakpointTimer != NULL) {
             boardTimerDestroy(breakpointTimer);
             breakpointTimer = NULL;

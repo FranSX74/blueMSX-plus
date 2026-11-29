@@ -462,6 +462,18 @@ typedef struct {
         char fileName[PROP_MAXPATH];
         int  mt32ToGm;
     } MidiOut;
+    /* Native frontends: the PSG, SCC and MSX-MUSIC as live MIDI (type
+    ** P_MIDI_NONE or P_MIDI_HOST), and the channel volumes of their voices,
+    ** also used by the MIDI capture. */
+    struct {
+        int  type;
+        char name[256];
+        char desc[256];
+        int  clean;         /* 0.3 s late, without glitches */
+        int  volumePsg;
+        int  volumeScc;
+        int  volumeMsxMusic;
+    } ChipMidi;
 } SoundProperties;
 
 typedef struct {

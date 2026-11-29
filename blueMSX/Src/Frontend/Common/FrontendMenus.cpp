@@ -530,8 +530,14 @@ static void midiCaptureMenu(MenuBuilder& b)
     sub(b, tx("MIDI Capture Options"), [&]() {
         b.item(tx("Simple (fewer, longer notes)"), NO_SC, true, p->capture.midiSimple != 0,
                [p]() { p->capture.midiSimple = !p->capture.midiSimple; });
-        b.item(tx("Arpeggios as Chords"), NO_SC, true, p->capture.midiArpeggioChords != 0,
-               [p]() { p->capture.midiArpeggioChords = !p->capture.midiArpeggioChords; });
+        b.item(tx("Arpeggios as Chords"), NO_SC, true, p->capture.midiArpeggioChords != 0, [p]() {
+            p->capture.midiArpeggioChords = !p->capture.midiArpeggioChords;
+            if (midiRecLiveIsOn()) {    /* also the live output's clean mode */
+                emulatorSuspend();
+                midiRecLiveStart(platformMidiTapSend, p->sound.ChipMidi.clean, p->capture.midiArpeggioChords);
+                emulatorResume();
+            }
+        });
         b.item(tx("Detect Percussion"), NO_SC, true, p->capture.midiPercussion != 0,
                [p]() { p->capture.midiPercussion = !p->capture.midiPercussion; });
     });

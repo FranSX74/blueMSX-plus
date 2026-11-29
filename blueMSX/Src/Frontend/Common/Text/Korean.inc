@@ -178,3 +178,8 @@
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC은 %s)" },
 { "Could not write %s", "%s을(를) 쓸 수 없습니다" },
 { "UnapiNet (host network)", "UnapiNet (호스트 네트워크)" },
+{ "Sound Chips as MIDI", "사운드 칩을 MIDI로" },
+{ "Clean (0.3 s late, without glitches)", "깨끗하게 (0.3초 지연, 글리치 없음)" },
+{ "PSG volume", "PSG 볼륨" },
+{ "SCC volume", "SCC 볼륨" },
+{ "MSX-MUSIC volume", "MSX-MUSIC 볼륨" },

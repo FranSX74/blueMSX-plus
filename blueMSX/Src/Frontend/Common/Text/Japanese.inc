@@ -178,3 +178,8 @@
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC は %s)" },
 { "Could not write %s", "%s を書き込めませんでした" },
 { "UnapiNet (host network)", "UnapiNet (ホストのネットワーク)" },
+{ "Sound Chips as MIDI", "音源チップをMIDIで出力" },
+{ "Clean (0.3 s late, without glitches)", "クリーン（0.3秒遅延、グリッチなし）" },
+{ "PSG volume", "PSGの音量" },
+{ "SCC volume", "SCCの音量" },
+{ "MSX-MUSIC volume", "MSX-MUSICの音量" },

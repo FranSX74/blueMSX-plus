@@ -178,3 +178,8 @@
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC 在 %s)" },
 { "Could not write %s", "无法写入 %s" },
 { "UnapiNet (host network)", "UnapiNet (主机网络)" },
+{ "Sound Chips as MIDI", "声音芯片输出为 MIDI" },
+{ "Clean (0.3 s late, without glitches)", "干净（延迟 0.3 秒，无杂音）" },
+{ "PSG volume", "PSG 音量" },
+{ "SCC volume", "SCC 音量" },
+{ "MSX-MUSIC volume", "MSX-MUSIC 音量" },

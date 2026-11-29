@@ -178,3 +178,8 @@
 { " (MSX-MUSIC in %s)", " (MSX-MUSIC i %s)" },
 { "Could not write %s", "Kunde inte skriva %s" },
 { "UnapiNet (host network)", "UnapiNet (värdens nätverk)" },
+{ "Sound Chips as MIDI", "Ljudkretsar som MIDI" },
+{ "Clean (0.3 s late, without glitches)", "Ren (0,3 s fördröjning, utan störningar)" },
+{ "PSG volume", "PSG-volym" },
+{ "SCC volume", "SCC-volym" },
+{ "MSX-MUSIC volume", "MSX-MUSIC-volym" },
