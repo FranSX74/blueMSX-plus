@@ -119,7 +119,7 @@ extern "C" const char* ym2413BackendName(int idx)
     return kBackendDisplay[idx];
 }
 
-Ym2413MultiBackend::Ym2413MultiBackend(short volume, const byte* registers)
+Ym2413MultiBackend::Ym2413MultiBackend(short volume, const omsx_byte* registers)
     : registers(registers)
 {
     for (int i = 0; i < YM2413_BACKEND_COUNT; i++) backends[i] = NULL;
@@ -240,7 +240,7 @@ void Ym2413MultiBackend::setSampleRate(int sampleRate, int oversampling)
 
 void Ym2413MultiBackend::resync(int idx)
 {
-    static const byte order[] = {
+    static const omsx_byte order[] = {
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
         0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18,
         0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38,

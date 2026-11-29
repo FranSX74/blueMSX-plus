@@ -163,20 +163,33 @@ void archEventWait(void* event, int timeout)
 
 static int (*timerCallback)(void*) = NULL;
 static SDL_TimerID timerId = 0;
+static SDL_AtomicInt timerPeriodMs;
 
+/* The interval returned is the next one, so a period change takes effect at
+** the following tick without making a new timer. */
 static Uint64 timerTick(void* userdata, SDL_TimerID id, Uint64 interval)
 {
     if (timerCallback != NULL) {
         timerCallback(userdata);
     }
-    return interval;
+    return (Uint64)SDL_GetAtomicInt(&timerPeriodMs) * 1000000u;
 }
 
 void* archCreateTimer(int period, int (*callback)(void*))
 {
     timerCallback = callback;
+    SDL_SetAtomicInt(&timerPeriodMs, period);
     timerId = SDL_AddTimerNS((Uint64)period * 1000000u, timerTick, NULL);
     return timerId ? (void*)callback : NULL;
+}
+
+int archTimerSetPeriod(void* timer, int period)
+{
+    if (timer == NULL || timerId == 0 || period <= 0) {
+        return 0;
+    }
+    SDL_SetAtomicInt(&timerPeriodMs, period);
+    return 1;
 }
 
 void archTimerDestroy(void* timer)

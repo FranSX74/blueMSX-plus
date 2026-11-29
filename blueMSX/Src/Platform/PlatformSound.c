@@ -23,7 +23,9 @@ static struct {
     Mixer* mixer;
     int    bytesPerFrame;
     int    maxQueued;       /* bytes */
+    int    minQueued;       /* bytes: the queue kept while fast-forwarding */
     int    suspended;
+    int    fastForward;
 } snd;
 
 static Int32 soundWrite(void* ref, Int16* buffer, UInt32 count)
@@ -33,7 +35,8 @@ static Int32 soundWrite(void* ref, Int16* buffer, UInt32 count)
     if (snd.stream == NULL || snd.suspended) {
         return 0;
     }
-    if (SDL_GetAudioStreamQueued(snd.stream) > snd.maxQueued) {
+    /* Fast-forwarding keeps the queue shallow, so the sound after it is not late. */
+    if (SDL_GetAudioStreamQueued(snd.stream) > (snd.fastForward ? snd.minQueued : snd.maxQueued)) {
         return 0;
     }
     SDL_PutAudioStreamData(snd.stream, buffer, bytes);
@@ -93,6 +96,7 @@ void archSoundCreate(Mixer* mixer, UInt32 sampleRate, UInt32 bufferSize, Int16 c
     if (snd.maxQueued < 4 * fragmentFrames * snd.bytesPerFrame) {
         snd.maxQueued = 4 * fragmentFrames * snd.bytesPerFrame;
     }
+    snd.minQueued     = 2 * fragmentFrames * snd.bytesPerFrame;
     snd.suspended = 0;
 
     mixerSetStereo(mixer, channels == 2);
@@ -123,6 +127,11 @@ void archSoundResume(void)
     if (snd.stream != NULL) {
         SDL_ResumeAudioStreamDevice(snd.stream);
     }
+}
+
+void archSoundSetFastForward(int enable)
+{
+    snd.fastForward = enable;
 }
 
 void archSoundSuspend(void)

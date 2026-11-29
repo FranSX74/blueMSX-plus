@@ -42,7 +42,7 @@ class Ym2413MultiBackend : public OpenYM2413Base
 {
 public:
     /* registers: the chip's registers as written, by address, kept by the caller. */
-    Ym2413MultiBackend(short volume, const byte* registers);
+    Ym2413MultiBackend(short volume, const omsx_byte* registers);
     virtual ~Ym2413MultiBackend();
 
     virtual void reset(const EmuTime& time);
@@ -64,7 +64,7 @@ private:
 
     OpenYM2413Base* backends[YM2413_BACKEND_COUNT];
     struct MixerVoices* voices;
-    const byte* registers;
+    const omsx_byte* registers;
     unsigned    stale;  /* bit per backend left unrun during a fast-forward */
 };
 
