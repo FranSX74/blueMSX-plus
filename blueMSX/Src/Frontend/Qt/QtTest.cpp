@@ -281,6 +281,15 @@ static void run(const Step& st)
             fprintf(stderr, "test: cannot save %s\n", st.arg.toUtf8().constData());
         }
     }
+    else if (st.cmd == "snaptop") {            /* the newest top-level window shown */
+        QWidget* last = nullptr;
+        for (QWidget* w : QApplication::topLevelWidgets()) {
+            if (w->isVisible() && w != mainWindow()) last = w;
+        }
+        if (last == nullptr || !last->grab().save(st.arg)) {
+            fprintf(stderr, "test: cannot save %s\n", st.arg.toUtf8().constData());
+        }
+    }
     else if (st.cmd == "snapgl") {
         mainWindow()->screen()->grabFramebuffer().save(st.arg);
     }

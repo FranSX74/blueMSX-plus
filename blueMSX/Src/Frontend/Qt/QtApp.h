@@ -243,6 +243,7 @@ void openTrainer();     /* QtTrainer.cpp */
 void startTraceLog();   /* QtTraceLog.cpp */
 void openTraceLog();
 void openKeyEditor();     /* QtKeyEditor.cpp */
+void openDetailedMixer(); /* QtDetailedMixer.cpp */
 void openMachineEditor(); /* QtMachineEditor.cpp */
 /* Agent Control (QtAgent.cpp). */
 void openAgentActivity();

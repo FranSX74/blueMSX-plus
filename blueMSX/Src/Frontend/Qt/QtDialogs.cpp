@@ -603,7 +603,7 @@ void openDialog(FrontendDialog dialog, int arg)
     case FRONTEND_DIALOG_TRACE_LOGGER: openTraceLog(); break;
     case FRONTEND_DIALOG_KEYBOARD:     openKeyEditor(); break;
     case FRONTEND_DIALOG_MACHINE_EDITOR: openMachineEditor(); break;
-    case FRONTEND_DIALOG_DETAILED_MIXER: toolHostShowDetailedMixer(); break;
+    case FRONTEND_DIALOG_DETAILED_MIXER: openDetailedMixer(); break;
     case FRONTEND_DIALOG_CONTROL_DECK:   toolHostToggleControlDeck(); break;
     case FRONTEND_DIALOG_VDP_VIEWER:     toolHostShowVdpViewer(); break;
     default:

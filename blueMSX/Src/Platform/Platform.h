@@ -219,6 +219,7 @@ int  platformAgentControlLevel(void);          /* CTRL_GATE_OFF, _READONLY, _FUL
 void platformSetAgentControl(int level);
 void platformShowAgentActivity(void);
 void platformShowLoadMemory(void);
+void platformShowDetailedMixer(void);   /* each frontend picks its own window */
 void platformShowTraceLogger(void);
 
 /* Tools > Trainer (PlatformTrainer.c): the enabled cheats, written into the
