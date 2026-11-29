@@ -207,3 +207,7 @@
 { "Looking for the beat", "Buscant el pols" },
 { "Found: the clock starts on the next downbeat", "Trobat: el rellotge arrenca al proper temps fort" },
 { "MIDI clock running", "Rellotge MIDI en marxa" },
+{ "Toolbar", "Barra d'eines" },
+{ "Status bar", "Barra d'estat" },
+{ "Emulation speed (click: normal)", "Velocitat de l'emulació (clic: normal)" },
+{ "Host CPU use", "Ús de CPU de l'amfitrió" },

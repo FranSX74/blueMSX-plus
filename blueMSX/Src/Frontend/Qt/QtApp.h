@@ -20,6 +20,9 @@ extern "C" {
 #include <QImage>
 #include <QPalette>
 #include <QMainWindow>
+#include <QLabel>
+#include <QToolBar>
+#include <QToolButton>
 #include <QOpenGLFunctions>
 #include <QOpenGLWidget>
 #include <functional>
@@ -28,7 +31,6 @@ extern "C" {
 class QKeyEvent;
 class QOpenGLShaderProgram;
 class QOpenGLFramebufferObject;
-class QLabel;
 class QMenu;
 class QMenuBar;
 class QTimer;
@@ -100,6 +102,51 @@ private:
     QTimer* noticeTimer;
 };
 
+/* ---- Toolbar and status bar of the Qt window (QtChrome.cpp) ---------------------- */
+
+
+class MainToolBar : public QToolBar {
+public:
+    explicit MainToolBar(QWidget* parent = nullptr);
+    void retranslate();     /* after a change of language */
+    void refresh();         /* run/pause, stop: from the emulator's state */
+
+private:
+    QToolButton* mediaButton(const char* icon, const QString& label, FrontendMenu which);
+
+    QAction *runPause, *stop, *softReset, *hardReset, *shot, *fullscreen;
+    QAction *settings, *mixer, *controls, *debugger;
+    QToolButton *cart1, *cart2, *diskA, *diskB, *tape, *hd;
+    int running = -1;
+};
+
+class Lamp;
+
+class StatusStrip : public QWidget {
+public:
+    explicit StatusStrip(QWidget* parent = nullptr);
+    void retranslate();
+    void refresh();         /* lamps and figures, polled while shown */
+    QSize sizeHint() const override;
+
+protected:
+    bool eventFilter(QObject* o, QEvent* e) override;
+    void resizeEvent(QResizeEvent* e) override;
+
+private:
+    void relayout();
+
+    std::vector<Lamp*> lamps;
+    QLabel *machine, *screenMode, *fps, *cpu, *speed;
+    QString machineName;
+    int lastWidths = 0;
+};
+
+/* Shown or hidden from Window (QSettings, window/toolbar and window/statusbar). */
+bool toolbarWanted();
+bool statusBarWanted();
+void setChromeWanted(bool toolbar, bool statusBar);
+
 /* ---- Skinned window body (QtTheme.cpp) ------------------------------------------ */
 
 /* The client area: the theme page artwork, with the menu bar and the
@@ -118,6 +165,9 @@ public:
     void setScreenRect(const QRect& r);
     void setActive(bool active);
     void layoutPlain();
+    /* Toolbar and status bar heights of the plain window as now shown. */
+    int  chromeHeight() const;
+    void retranslateChrome();
 
 protected:
     void paintEvent(QPaintEvent* e) override;
@@ -134,7 +184,10 @@ private:
     QImage        canvas;
     QMenuBar*     bar;
     ScreenWidget* screenWidget;
+    MainToolBar*  toolbar;
+    StatusStrip*  status;
     QTimer*       timer;
+    QTimer*       chromeTimer;
     bool          painting = false;
 };
 

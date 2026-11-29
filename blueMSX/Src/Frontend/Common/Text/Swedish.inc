@@ -207,3 +207,7 @@
 { "Looking for the beat", "Söker taktslaget" },
 { "Found: the clock starts on the next downbeat", "Hittat: klockan startar på nästa etta" },
 { "MIDI clock running", "MIDI-klockan går" },
+{ "Toolbar", "Verktygsfält" },
+{ "Status bar", "Statusfält" },
+{ "Emulation speed (click: normal)", "Emuleringshastighet (klick: normal)" },
+{ "Host CPU use", "Värddatorns CPU-användning" },

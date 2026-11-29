@@ -321,7 +321,7 @@ if(BLUEMSX_FRONTEND_QT)
         ${BMX_QT}/QtTest.cpp ${BMX_QT}/QtTheme.cpp
         ${BMX_QT}/QtProperties.cpp ${BMX_QT}/QtShortcuts.cpp ${BMX_QT}/QtScreenGL.cpp ${BMX_QT}/QtDebugger.cpp ${BMX_QT}/QtAgent.cpp
         ${BMX_QT}/QtTrainer.cpp ${BMX_QT}/QtTraceLog.cpp ${BMX_QT}/QtKeyEditor.cpp
-        ${BMX_QT}/QtMachineEditor.cpp ${BMX_QT}/QtStyle.cpp)
+        ${BMX_QT}/QtMachineEditor.cpp ${BMX_QT}/QtStyle.cpp ${BMX_QT}/QtChrome.cpp)
     set_target_properties(qbluemsx PROPERTIES AUTOMOC ON)
     # JetBrains Mono (OFL) and Lucide line icons (ISC), built into the program.
     file(GLOB BMX_QT_ICONS ${BMX_QT}/Resources/icons/*.svg)

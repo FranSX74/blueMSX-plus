@@ -207,3 +207,7 @@
 { "Looking for the beat", "拍を探しています" },
 { "Found: the clock starts on the next downbeat", "検出：次の強拍でクロックが始まります" },
 { "MIDI clock running", "MIDIクロック動作中" },
+{ "Toolbar", "ツールバー" },
+{ "Status bar", "ステータスバー" },
+{ "Emulation speed (click: normal)", "エミュレーション速度（クリック：標準）" },
+{ "Host CPU use", "ホストの CPU 使用率" },

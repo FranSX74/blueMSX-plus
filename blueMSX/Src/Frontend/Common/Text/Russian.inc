@@ -207,3 +207,7 @@
 { "Looking for the beat", "Ищет долю" },
 { "Found: the clock starts on the next downbeat", "Найдено: клок стартует на следующей сильной доле" },
 { "MIDI clock running", "MIDI-клок идёт" },
+{ "Toolbar", "Панель инструментов" },
+{ "Status bar", "Строка состояния" },
+{ "Emulation speed (click: normal)", "Скорость эмуляции (щелчок: обычная)" },
+{ "Host CPU use", "Загрузка процессора хоста" },

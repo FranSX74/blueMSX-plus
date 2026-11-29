@@ -207,3 +207,7 @@
 { "Looking for the beat", "Buscando el pulso" },
 { "Found: the clock starts on the next downbeat", "Encontrado: el reloj arranca en el próximo tiempo fuerte" },
 { "MIDI clock running", "Reloj MIDI en marcha" },
+{ "Toolbar", "Barra de herramientas" },
+{ "Status bar", "Barra de estado" },
+{ "Emulation speed (click: normal)", "Velocidad de emulación (clic: normal)" },
+{ "Host CPU use", "Uso de CPU del equipo" },

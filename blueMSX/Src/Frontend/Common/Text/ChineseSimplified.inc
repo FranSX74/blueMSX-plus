@@ -207,3 +207,7 @@
 { "Looking for the beat", "正在寻找节拍" },
 { "Found: the clock starts on the next downbeat", "已找到：时钟将在下一个强拍开始" },
 { "MIDI clock running", "MIDI 时钟运行中" },
+{ "Toolbar", "工具栏" },
+{ "Status bar", "状态栏" },
+{ "Emulation speed (click: normal)", "模拟速度（单击：正常）" },
+{ "Host CPU use", "主机 CPU 占用" },

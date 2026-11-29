@@ -139,6 +139,25 @@ void fillMenu(QMenu* menu, FrontendMenu which)
                 });
             });
         }
+
+        /* The plain window's toolbar and status bar. */
+        bool plain = p != NULL && strcmp(p->settings.themeName, "Qt") == 0;
+        QAction* tools = menu->addAction(menuText(tx("Toolbar")));
+        QAction* status = menu->addAction(menuText(tx("Status bar")));
+        for (QAction* a : { tools, status }) {
+            a->setCheckable(true);
+            a->setEnabled(plain);
+        }
+        tools->setChecked(toolbarWanted());
+        status->setChecked(statusBarWanted());
+        QObject::connect(tools, &QAction::triggered, [](bool on) {
+            setChromeWanted(on, statusBarWanted());
+            if (theWindow) theWindow->applyWindowSettings();
+        });
+        QObject::connect(status, &QAction::triggered, [](bool on) {
+            setChromeWanted(toolbarWanted(), on);
+            if (theWindow) theWindow->applyWindowSettings();
+        });
     }
 }
 
@@ -344,7 +363,8 @@ QSize MainWindow::sizeForZoom(int zoom) const
 {
     ThemePage* page = pageForZoom(zoom);
     if (page == NULL) {
-        return QSize(PLATFORM_SCREEN_WIDTH * zoom, PLATFORM_SCREEN_HEIGHT * zoom + view->menuHeight());
+        return QSize(PLATFORM_SCREEN_WIDTH * zoom,
+                     PLATFORM_SCREEN_HEIGHT * zoom + view->menuHeight() + view->chromeHeight());
     }
     return QSize(qMax(page->width, page->emuWinX + PLATFORM_SCREEN_WIDTH * zoom),
                  qMax(page->height, page->emuWinY + PLATFORM_SCREEN_HEIGHT * zoom));
@@ -444,6 +464,7 @@ static void hookMenuUpdate(int)
         if (theWindow) {
             theWindow->rebuildMenuBar();
             theWindow->updateTitle();
+            theWindow->themeView()->retranslateChrome();
         }
         refreshDialogs();
     });

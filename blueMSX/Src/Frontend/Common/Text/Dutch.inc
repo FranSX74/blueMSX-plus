@@ -207,3 +207,7 @@
 { "Looking for the beat", "Zoekt de tel" },
 { "Found: the clock starts on the next downbeat", "Gevonden: de klok start op de volgende eerste tel" },
 { "MIDI clock running", "MIDI-klok loopt" },
+{ "Toolbar", "Werkbalk" },
+{ "Status bar", "Statusbalk" },
+{ "Emulation speed (click: normal)", "Emulatiesnelheid (klik: normaal)" },
+{ "Host CPU use", "CPU-gebruik van de host" },

@@ -273,8 +273,31 @@ ThemeView::ThemeView(QWidget* parent) : QWidget(parent)
     setMouseTracking(true);
     bar = new QMenuBar(this);
     screenWidget = new ScreenWidget(this);
+    toolbar = new MainToolBar(this);
+    status = new StatusStrip(this);
+    toolbar->hide();
+    status->hide();
     timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, &ThemeView::refresh);
+    /* Drive lamps blink for a few frames: poll them often. */
+    chromeTimer = new QTimer(this);
+    connect(chromeTimer, &QTimer::timeout, this, [this]() {
+        if (toolbar->isVisible()) toolbar->refresh();
+        if (status->isVisible()) status->refresh();
+    });
+}
+
+int ThemeView::chromeHeight() const
+{
+    if (page != NULL || bar->isHidden()) return 0;
+    return (toolbarWanted() ? toolbar->sizeHint().height() : 0) +
+           (statusBarWanted() ? status->sizeHint().height() : 0);
+}
+
+void ThemeView::retranslateChrome()
+{
+    toolbar->retranslate();
+    status->retranslate();
 }
 
 int ThemeView::menuHeight() const
@@ -286,6 +309,11 @@ void ThemeView::setPage(ThemePage* p)
 {
     if (page) themePageActivate(page, NULL);
     page = p;
+    if (page != NULL) {
+        toolbar->hide();
+        status->hide();
+        chromeTimer->stop();
+    }
     if (page == NULL) {
         timer->stop();
         layoutPlain();
@@ -320,13 +348,39 @@ void ThemeView::setScreenRect(const QRect& r)
     screenWidget->setGeometry(r);
 }
 
+/* Menu bar, toolbar, screen and status bar, top to bottom. In fullscreen
+** the menu bar is hidden, and the toolbar and status bar with it. */
 void ThemeView::layoutPlain()
 {
     bar->setPalette(QPalette());
     bar->setAutoFillBackground(false);
+    bool chrome = page == NULL && !bar->isHidden();
+    bool showTools = chrome && toolbarWanted();
+    bool showStatus = chrome && statusBarWanted();
     int top = bar->isVisible() ? menuHeight() : 0;
     bar->setGeometry(0, 0, width(), menuHeight());
-    screenWidget->setGeometry(0, top, width(), height() - top);
+    if (showTools) {
+        int h = toolbar->sizeHint().height();
+        toolbar->setGeometry(0, top, width(), h);
+        top += h;
+    }
+    int bottom = height();
+    if (showStatus) {
+        int h = status->sizeHint().height();
+        bottom -= h;
+        status->setGeometry(0, bottom, width(), h);
+    }
+    toolbar->setVisible(showTools);
+    status->setVisible(showStatus);
+    if (showTools || showStatus) {
+        toolbar->refresh();
+        status->refresh();
+        chromeTimer->start(100);
+    }
+    else {
+        chromeTimer->stop();
+    }
+    screenWidget->setGeometry(0, top, width(), bottom - top);
 }
 
 void ThemeView::resizeEvent(QResizeEvent*)

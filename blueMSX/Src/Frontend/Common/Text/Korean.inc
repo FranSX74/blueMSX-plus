@@ -207,3 +207,7 @@
 { "Looking for the beat", "박자를 찾는 중" },
 { "Found: the clock starts on the next downbeat", "찾음: 다음 강박에서 클록이 시작됩니다" },
 { "MIDI clock running", "MIDI 클록 동작 중" },
+{ "Toolbar", "도구 모음" },
+{ "Status bar", "상태 표시줄" },
+{ "Emulation speed (click: normal)", "에뮬레이션 속도 (클릭: 보통)" },
+{ "Host CPU use", "호스트 CPU 사용률" },

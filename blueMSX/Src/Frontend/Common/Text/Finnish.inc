@@ -207,3 +207,7 @@
 { "Looking for the beat", "Etsii iskua" },
 { "Found: the clock starts on the next downbeat", "Löytyi: kello käynnistyy seuraavasta tahdin alusta" },
 { "MIDI clock running", "MIDI-kello käy" },
+{ "Toolbar", "Työkalupalkki" },
+{ "Status bar", "Tilarivi" },
+{ "Emulation speed (click: normal)", "Emuloinnin nopeus (napsautus: normaali)" },
+{ "Host CPU use", "Isäntäkoneen suoritinkäyttö" },
