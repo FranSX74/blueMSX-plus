@@ -314,18 +314,24 @@ if(BLUEMSX_FRONTEND_IMGUI)
 endif()
 
 if(BLUEMSX_FRONTEND_QT)
-    find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGLWidgets)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets OpenGLWidgets Svg)
     set(BMX_QT ${BMX}/Src/Frontend/Qt)
     bluemsx_frontend(qbluemsx ${BMX_FRONTEND_COMMON}
         ${BMX_QT}/QtApp.h ${BMX_QT}/QtMain.cpp ${BMX_QT}/QtKeymap.cpp ${BMX_QT}/QtDialogs.cpp
         ${BMX_QT}/QtTest.cpp ${BMX_QT}/QtTheme.cpp
         ${BMX_QT}/QtProperties.cpp ${BMX_QT}/QtShortcuts.cpp ${BMX_QT}/QtScreenGL.cpp ${BMX_QT}/QtDebugger.cpp ${BMX_QT}/QtAgent.cpp
         ${BMX_QT}/QtTrainer.cpp ${BMX_QT}/QtTraceLog.cpp ${BMX_QT}/QtKeyEditor.cpp
-        ${BMX_QT}/QtMachineEditor.cpp)
+        ${BMX_QT}/QtMachineEditor.cpp ${BMX_QT}/QtStyle.cpp)
     set_target_properties(qbluemsx PROPERTIES AUTOMOC ON)
+    # JetBrains Mono (OFL) and Lucide line icons (ISC), built into the program.
+    file(GLOB BMX_QT_ICONS ${BMX_QT}/Resources/icons/*.svg)
+    qt_add_resources(qbluemsx qbluemsx_assets
+        PREFIX /
+        BASE ${BMX_QT}/Resources
+        FILES ${BMX_QT}/Resources/fonts/JetBrainsMono.ttf ${BMX_QT_ICONS})
     # The core has a field named "slots": keep Qt keywords as Q_SLOTS, Q_EMIT...
     target_compile_definitions(qbluemsx PRIVATE QT_NO_KEYWORDS)
-    target_link_libraries(qbluemsx PRIVATE bluemsx-theme bluemsx-tools Qt6::Widgets Qt6::OpenGLWidgets)
+    target_link_libraries(qbluemsx PRIVATE bluemsx-theme bluemsx-tools Qt6::Widgets Qt6::OpenGLWidgets Qt6::Svg)
 endif()
 
 # ---- Data -------------------------------------------------------------------

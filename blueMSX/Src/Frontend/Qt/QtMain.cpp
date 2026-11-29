@@ -541,6 +541,7 @@ int main(int argc, char** argv)
     QApplication::setApplicationName("QblueMSX");
     QApplication::setOrganizationName("bluemsx");
     QApplication app(argc, argv);
+    styleInit();
     /* Name the desktop entry only once it is installed: the portal
     ** complains about an app ID it cannot find. */
     if (!QStandardPaths::locate(QStandardPaths::ApplicationsLocation, "org.bluemsx.qbluemsx.desktop").isEmpty()) {
@@ -565,6 +566,7 @@ int main(int argc, char** argv)
     hooks.menuStripHeight = hookMenuStripHeight;
     hooks.agentWake      = agentWake;
     hooks.agentActivity  = agentActivityChanged;
+    hooks.defaultTheme   = "Qt";    /* the Qt window, not a skin, for new users */
     hooks.recordFrame    = []() {
         post([]() { if (theWindow) theWindow->screen()->shadeReplayFrames(); });
     };

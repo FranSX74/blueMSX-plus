@@ -23,6 +23,9 @@
 **   snap FILE      save the active window (dialog, popup or main) as an image
 **   snapgl FILE    save what the emulated screen widget shows
 **   render CAP MP4 render a replay to video (Create video clip, no file dialogs)
+**   scheme MODE    ask for the light, dark or system (auto) colour scheme
+**   icons FILE     save every bundled line icon, at 16, 24 and 48 px, normal
+**                  and disabled, on the window colour
 **   quit
 **
 ** This program is free software; you can redistribute it and/or modify
@@ -43,6 +46,9 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
+#include <QStyleHints>
+#include <QDir>
+#include <QPainter>
 #include <QTabBar>
 #include <QTimer>
 #include <QLineEdit>
@@ -132,6 +138,33 @@ static void run(const Step& st)
     }
     else if (st.cmd == "dialog") {
         openDialog((FrontendDialog)st.arg.section(' ', 0, 0).toInt(), st.arg.section(' ', 1, 1).toInt());
+    }
+    else if (st.cmd == "icons") {
+        QStringList names = QDir(":/icons").entryList({ "*.svg" });
+        const int sizes[] = { 16, 24, 48 };
+        int cell = 2 * (16 + 24 + 48 + 3 * 8) + 16, rowH = 64;
+        qreal dpr = qApp->devicePixelRatio();
+        QImage sheet((QSizeF(cell * 4, rowH * ((names.size() + 3) / 4)) * dpr).toSize(), QImage::Format_ARGB32);
+        sheet.setDevicePixelRatio(dpr);
+        sheet.fill(qApp->palette().color(QPalette::Window));
+        QPainter p(&sheet);
+        for (int i = 0; i < names.size(); i++) {
+            QIcon icon = lineIcon(names[i].chopped(4).toLatin1().constData());
+            int x = (i % 4) * cell + 8, y = (i / 4) * rowH + 8;
+            for (QIcon::Mode m : { QIcon::Normal, QIcon::Disabled }) {
+                for (int sz : sizes) {
+                    icon.paint(&p, QRect(x, y + (48 - sz) / 2, sz, sz), Qt::AlignCenter, m);
+                    x += sz + 8;
+                }
+            }
+        }
+        p.end();
+        if (!sheet.save(st.arg)) std::fprintf(stderr, "test: cannot save %s\n", st.arg.toUtf8().constData());
+    }
+    else if (st.cmd == "scheme") {
+        QGuiApplication::styleHints()->setColorScheme(
+            st.arg == "dark" ? Qt::ColorScheme::Dark :
+            st.arg == "light" ? Qt::ColorScheme::Light : Qt::ColorScheme::Unknown);
     }
     else if (st.cmd == "key") {
         SDL_Scancode sc = SDL_GetScancodeFromName(st.arg.toUtf8().constData());

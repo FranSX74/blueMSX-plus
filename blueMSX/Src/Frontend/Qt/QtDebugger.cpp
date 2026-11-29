@@ -69,12 +69,6 @@ QString hex(uint32_t v, int digits)
     return QString("%1").arg(v, digits, 16, QChar('0')).toUpper();
 }
 
-QFont monoFont()
-{
-    QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    return f;
-}
-
 QColor changedColor(const QWidget* w)
 {
     return w->palette().color(QPalette::Base).lightness() < 128 ? QColor(255, 110, 110) : QColor(200, 0, 0);

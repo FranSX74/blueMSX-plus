@@ -15,7 +15,10 @@ extern "C" {
 #include "Properties.h"
 }
 
+#include <QFont>
+#include <QIcon>
 #include <QImage>
+#include <QPalette>
 #include <QMainWindow>
 #include <QOpenGLFunctions>
 #include <QOpenGLWidget>
@@ -193,6 +196,21 @@ void refreshDialogs();
 void openProperties(int page);
 void refreshProperties();
 void openShortcutEditor();
+
+/* ---- Shared look (QtStyle.cpp) ------------------------------------------------ */
+
+/* The desktop's style and palette with QblueMSX's accent; call once, after
+** QApplication exists. Follows the desktop between light and dark. */
+void   styleInit();
+bool   isDarkPalette(const QPalette& pal);
+/* The accent as ink (text, marks, lit indicators) for the current palette. */
+QColor accentColor();
+/* JetBrains Mono (bundled) for numbers, registers and addresses; pointSize
+** <= 0 keeps the system fixed font's size. */
+QFont  monoFont(qreal pointSize = -1);
+/* A bundled line icon (Resources/icons/NAME.svg) drawn in the palette's
+** text colour, sharp at any size and pixel density. */
+QIcon  lineIcon(const char* name);
 
 /* ---- Scripted checks (QtTest.cpp) --------------------------------------------- */
 

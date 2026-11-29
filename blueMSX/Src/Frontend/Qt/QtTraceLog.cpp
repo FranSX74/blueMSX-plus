@@ -53,7 +53,7 @@ public:
         view = new QPlainTextEdit;
         view->setReadOnly(true);
         view->setLineWrapMode(QPlainTextEdit::NoWrap);
-        view->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        view->setFont(monoFont());
         l->addWidget(view);
         resize(600, 400);
     }

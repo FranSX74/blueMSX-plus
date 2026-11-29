@@ -178,7 +178,7 @@ private:
     void setFontPoints(int p)
     {
         points = qBound(6, p, 24);
-        QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+        QFont f = monoFont();
         f.setPointSize(points);
         table->setFont(f);
         status->setFont(f);

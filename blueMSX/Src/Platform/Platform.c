@@ -222,7 +222,8 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
 
     resetProperties = emuCheckResetArgument(cmdLine);
     /* As on Windows: a new configuration syncs to the PC vblank. */
-    properties = propCreate(resetProperties, 0, P_KBD_EUROPEAN, 1, "");
+    properties = propCreate(resetProperties, 0, P_KBD_EUROPEAN, 1,
+                            hooks.defaultTheme != NULL ? hooks.defaultTheme : "");
     if (resetProperties == 2) {
         propDestroy(properties);
         properties = NULL;

@@ -167,6 +167,10 @@ typedef struct FrontendHooks {
     ** is the button Enter presses. NULL: an SDL message box asks. */
     int  (*ask)(FrontendMessageKind kind, const char* title, const char* text,
                 const char* const* buttons, int count, int defaultIndex, int cancelIndex);
+
+    /* Window theme of a new configuration (settings.themeName); a saved
+    ** bluemsx.ini keeps its own. NULL or "": the first built-in theme. */
+    const char* defaultTheme;
 } FrontendHooks;
 
 #ifdef __cplusplus
