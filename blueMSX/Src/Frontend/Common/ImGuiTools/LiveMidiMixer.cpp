@@ -33,6 +33,7 @@ extern "C" {
 #include <stdio.h>
 #include <map>
 #include <string>
+#include <vector>
 
 /* Sizes are in pixels at 96 DPI and scaled when drawn. */
 #define SEGS        18
@@ -100,6 +101,7 @@ static unsigned seenHits[3][10];
 static inline float px(float v) { return v * S; }
 template <class T> static inline T maxOf(T a, T b) { return a > b ? a : b; }
 template <class T> static inline T minOf(T a, T b) { return a < b ? a : b; }
+template <class T> static inline T clampOf(T v, T lo, T hi) { return v < lo ? lo : v > hi ? hi : v; }
 
 static ImU32 rgb(unsigned int hex, int alpha = 255)
 {
@@ -476,24 +478,60 @@ static void drawTempo(ImDrawList* dl, ImVec2 a, float w)
     float cx = (wa.x + wb.x) / 2, inner = w - 14 - 12;
     bool known = on && state >= 1;
 
-    /* what the music says, at the top third */
-    float y = wa.y + px(12);
+    /* the clock's state, in as many lines as it takes, at the bottom */
+    const char* what;
+    if (!on) what = tx("The live MIDI output is off: choose a device in Properties > Ports");
+    else if (state < 0) what = tx("MIDI clock off (Properties > Ports)");
+    else if (state == 0) what = tx("Looking for the beat");
+    else if (state == 1) what = tx("Found: the clock starts on the next downbeat");
+    else what = tx("MIDI clock running");
+    std::vector<std::string> lines;
+    {
+        std::string words(what), line;
+        size_t at = 0;
+        while (at < words.size()) {
+            size_t end = words.find(' ', at);
+            if (end == std::string::npos) end = words.size();
+            std::string word = words.substr(at, end - at);
+            std::string tryLine = line.empty() ? word : line + " " + word;
+            if (!line.empty() && textWidth(tryLine.c_str(), F_MARK) > inner) {
+                lines.push_back(line);
+                line = word;
+            }
+            else {
+                line = tryLine;
+            }
+            at = end + 1;
+        }
+        if (!line.empty()) lines.push_back(line);
+    }
+    float lineH = F_MARK + 3;
+    float textTop = (wb.y - wa.y) / S - 6 - lines.size() * lineH;     /* from the well's top */
+
+    /* Above it: BPM, its label, the bar and the lights. The gaps give way
+    ** first when the well is short, then the size of the BPM. */
     if (known) snprintf(buf, sizeof(buf), "%.1f", bpm);
     else snprintf(buf, sizeof(buf), "---");
     float size = minOf(F_BPM, F_BPM * inner / maxOf(1.0f, textWidth(buf, F_BPM)));
-    unsigned color = !known ? 0x6c7480 : state == 2 ? 0x5fe39a : 0xffd34e;
-    textCentered(dl, cx, y, size, rgb(color), buf);
-    y += px(size + 2);
+    int n = known ? beats : 4;
+    float r = minOf(9.0f, (inner - 6 * (n - 1)) / (2.0f * n)), gap = 6;
+    const float gaps = 12 + 2 + 14 + 14 + 10;
+    float fixed = F_HEAD + F_METER + 2 * r;
+    float room = textTop - fixed - size;
+    float g = clampOf(room / gaps, 0.3f, 1.0f);
+    if (room < gaps * g) size = maxOf(F_HEAD, textTop - fixed - gaps * g);
+
+    float y = wa.y + px(12 * g);
+    textCentered(dl, cx, y, size, rgb(!known ? 0x6c7480 : state == 2 ? 0x5fe39a : 0xffd34e), buf);
+    y += px(size + 2 * g);
     textCentered(dl, cx, y, F_HEAD, rgb(0xaab3be), "BPM");
-    y += px(F_HEAD + 14);
+    y += px(F_HEAD + 14 * g);
     if (known) snprintf(buf, sizeof(buf), "%d/4", beats);
     else snprintf(buf, sizeof(buf), "-/-");
     textCentered(dl, cx, y, F_METER, rgb(known ? 0xe8ecf1 : 0x6c7480), buf);
-    y += px(F_METER + 14);
+    y += px(F_METER + 14 * g);
 
     /* a light per beat of the bar: the downbeat in red, the others green */
-    int n = known ? beats : 4;
-    float r = minOf(9.0f, (inner - 6 * (n - 1)) / (2.0f * n)), gap = 6;
     float x = cx - px(n * 2 * r + (n - 1) * gap) / 2;
     for (int i = 0; i < n; i++) {
         ImVec2 c(x + px(r), y + px(r));
@@ -504,39 +542,14 @@ static void drawTempo(ImDrawList* dl, ImVec2 a, float w)
         dl->AddCircle(c, px(r), rgb(0x22272c), 0, px(1));
         x += px(2 * r + gap);
     }
-    y += px(2 * r + 16);
+    y += px(2 * r + 10 * g);
 
-    /* the clock's state, in as many lines as it takes */
-    const char* what;
-    if (!on) what = tx("The live MIDI output is off: choose a device in Properties > Ports");
-    else if (state < 0) what = tx("MIDI clock off (Properties > Ports)");
-    else if (state == 0) what = tx("Looking for the beat");
-    else if (state == 1) what = tx("Found: the clock starts on the next downbeat");
-    else what = tx("MIDI clock running");
-    /* word by word, as many as fit a line */
-    float lineH = px(F_MARK + 3);
-    std::string words(what), line;
-    size_t at = 0;
-    auto put = [&]() {
-        if (!line.empty() && y + lineH <= wb.y - px(4)) textCentered(dl, cx, y, F_MARK, rgb(0xaab3be), line.c_str());
-        y += lineH;
-        line.clear();
-    };
-    while (at < words.size()) {
-        size_t end = words.find(' ', at);
-        if (end == std::string::npos) end = words.size();
-        std::string word = words.substr(at, end - at);
-        std::string tryLine = line.empty() ? word : line + " " + word;
-        if (!line.empty() && textWidth(tryLine.c_str(), F_MARK) > inner) {
-            put();
-            line = word;
-        }
-        else {
-            line = tryLine;
-        }
-        at = end + 1;
+    /* the state under the lights */
+    for (const std::string& line : lines) {
+        if (y + px(lineH) > wb.y) break;
+        textCentered(dl, cx, y, F_MARK, rgb(0xaab3be), line.c_str());
+        y += px(lineH);
     }
-    put();
 }
 
 static void draw(ImGuiToolWindow*, void*)
