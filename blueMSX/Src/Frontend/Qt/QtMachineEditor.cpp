@@ -64,7 +64,7 @@ public:
 
     QCheckBox* check(MeId id, const char* text)
     {
-        auto* c = new QCheckBox(u8(text));
+        auto* c = new QCheckBox(cleanTitle(text));
         QObject::connect(c, &QCheckBox::clicked, [this, id](bool on) {
             meSet(id, on ? 1 : 0);
             changed();
@@ -142,7 +142,7 @@ private:
 
 QGroupBox* group(const char* title, QLayout* layout)
 {
-    auto* g = new QGroupBox(u8(title));
+    auto* g = new QGroupBox(cleanTitle(title));
     g->setLayout(layout);
     return g;
 }

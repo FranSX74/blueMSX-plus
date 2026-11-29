@@ -906,8 +906,23 @@ private:
     /* Toolbar pictures drawn here, so they read the same on every style. */
     enum { G_PLAY, G_PAUSE, G_STOP, G_RESTART, G_NEXT, G_BACK, G_INTO, G_OVER, G_OUT, G_RUNTO, G_BP, G_BP_OFF, G_BP_CLEAR };
 
+    /* Line icons for the commands, in the palette's text colour; the
+    ** breakpoint marks keep their red. */
     static QIcon glyph(int g)
     {
+        switch (g) {
+        case G_PLAY:    return lineIcon("play");
+        case G_PAUSE:   return lineIcon("pause");
+        case G_STOP:    return lineIcon("square");
+        case G_RESTART: return lineIcon("rotate-ccw");
+        case G_NEXT:    return lineIcon("arrow-right");
+        case G_BACK:    return lineIcon("undo-dot");
+        case G_INTO:    return lineIcon("arrow-down-to-line");
+        case G_OVER:    return lineIcon("redo-dot");
+        case G_OUT:     return lineIcon("arrow-up-from-line");
+        case G_RUNTO:   return lineIcon("arrow-right-to-line");
+        default:        break;
+        }
         QIcon icon;
         for (int disabled = 0; disabled < 2; disabled++) {
             QPixmap pm(32, 32);
@@ -919,93 +934,13 @@ private:
                 int grey = (r * 30 + g * 59 + b * 11) / 100;
                 return QColor(grey, grey, grey, 110);
             };
-            QColor blue = col(40, 110, 200), green = col(30, 150, 50), red = col(210, 40, 40);
-            QColor yellow = col(240, 190, 0), dark = col(60, 60, 60);
-            QPen line(blue, 3.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
-            auto arrowHead = [&p](QPointF tip, QPointF dir, QColor c) {
-                QPointF n(-dir.y(), dir.x());
-                QPolygonF tri;
-                tri << tip << tip - dir * 8 + n * 6 << tip - dir * 8 - n * 6;
-                p.setPen(Qt::NoPen);
-                p.setBrush(c);
-                p.drawPolygon(tri);
-            };
-            auto dot = [&p, dark](qreal x, qreal y) {
-                p.setPen(Qt::NoPen);
-                p.setBrush(dark);
-                p.drawEllipse(QPointF(x, y), 3.2, 3.2);
-            };
-            switch (g) {
-            case G_PLAY:
-                p.setPen(Qt::NoPen);
-                p.setBrush(green);
-                p.drawPolygon(QPolygonF({ QPointF(8, 5), QPointF(27, 16), QPointF(8, 27) }));
-                break;
-            case G_PAUSE:
-                p.setPen(Qt::NoPen);
-                p.setBrush(blue);
-                p.drawRect(QRectF(7, 6, 6, 20));
-                p.drawRect(QRectF(19, 6, 6, 20));
-                break;
-            case G_STOP:
-                p.setPen(Qt::NoPen);
-                p.setBrush(red);
-                p.drawRect(QRectF(7, 7, 18, 18));
-                break;
-            case G_RESTART:
-                p.setPen(line);
-                p.drawArc(QRectF(6, 6, 20, 20), 100 * 16, 290 * 16);
-                arrowHead(QPointF(20, 5), QPointF(1, 0), blue);
-                break;
-            case G_NEXT:
-                p.setPen(QPen(col(140, 100, 0), 1.5));
-                p.setBrush(yellow);
-                p.drawPolygon(QPolygonF({ QPointF(4, 11), QPointF(16, 11), QPointF(16, 5), QPointF(28, 16),
-                                          QPointF(16, 27), QPointF(16, 21), QPointF(4, 21) }));
-                break;
-            case G_BACK:
-                p.setPen(line);
-                p.drawArc(QRectF(8, 4, 18, 18), 270 * 16, 270 * 16);
-                arrowHead(QPointF(9, 21), QPointF(0, 1), blue);
-                dot(17, 27);
-                break;
-            case G_INTO:
-                p.setPen(line);
-                p.drawLine(QPointF(16, 3), QPointF(16, 16));
-                arrowHead(QPointF(16, 22), QPointF(0, 1), blue);
-                dot(16, 27);
-                break;
-            case G_OVER:
-                p.setPen(line);
-                p.drawArc(QRectF(6, 6, 20, 20), 0, 180 * 16);
-                arrowHead(QPointF(26, 22), QPointF(0, 1), blue);
-                dot(16, 26);
-                break;
-            case G_OUT:
-                p.setPen(line);
-                p.drawLine(QPointF(16, 29), QPointF(16, 14));
-                arrowHead(QPointF(16, 6), QPointF(0, -1), blue);
-                dot(16, 29);
-                break;
-            case G_RUNTO:
-                p.setPen(line);
-                p.drawLine(QPointF(4, 16), QPointF(18, 16));
-                arrowHead(QPointF(25, 16), QPointF(1, 0), blue);
-                p.setPen(QPen(dark, 2.5));
-                p.drawLine(QPointF(28, 6), QPointF(28, 26));
-                break;
-            case G_BP:
-            case G_BP_OFF:
-            case G_BP_CLEAR:
-                p.setPen(QPen(col(160, 0, 0), 2));
-                p.setBrush(g == G_BP_OFF ? QBrush(Qt::NoBrush) : QBrush(red));
-                p.drawEllipse(QRectF(5, 5, 22, 22));
-                if (g == G_BP_CLEAR) {
-                    p.setPen(QPen(col(255, 255, 255), 3, Qt::SolidLine, Qt::RoundCap));
-                    p.drawLine(QPointF(11, 11), QPointF(21, 21));
-                    p.drawLine(QPointF(21, 11), QPointF(11, 21));
-                }
-                break;
+            p.setPen(QPen(col(160, 0, 0), 2));
+            p.setBrush(g == G_BP_OFF ? QBrush(Qt::NoBrush) : QBrush(col(210, 40, 40)));
+            p.drawEllipse(QRectF(5, 5, 22, 22));
+            if (g == G_BP_CLEAR) {
+                p.setPen(QPen(col(255, 255, 255), 3, Qt::SolidLine, Qt::RoundCap));
+                p.drawLine(QPointF(11, 11), QPointF(21, 21));
+                p.drawLine(QPointF(21, 11), QPointF(11, 21));
             }
             p.end();
             icon.addPixmap(pm, disabled ? QIcon::Disabled : QIcon::Normal);

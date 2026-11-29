@@ -751,7 +751,7 @@ void langInitSpanish(LanguageStrings* ls)
     ls->confBoardGB             = "Sistema "; 
     ls->confBoardText           = "Sistema tipo:"; 
     ls->confSlotPrimary          = "Primario";
-    ls->confSlotExpanded         = "Expandido (cuator subslots)";
+    ls->confSlotExpanded         = "Expandido (cuatro subslots)";
 
     ls->confSlotCart             = "Cartucho";
     ls->confSlot                = "Slot"; 

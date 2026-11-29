@@ -211,3 +211,5 @@
 { "Status bar", "狀態列" },
 { "Emulation speed (click: normal)", "模擬速度（按一下：正常）" },
 { "Host CPU use", "主機 CPU 使用率" },
+{ "Fit to window", "符合視窗大小" },
+{ "Volume", "音量" },

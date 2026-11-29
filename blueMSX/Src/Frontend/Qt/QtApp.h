@@ -146,6 +146,12 @@ private:
 bool toolbarWanted();
 bool statusBarWanted();
 void setChromeWanted(bool toolbar, bool statusBar);
+/* Window > Fit to window: the picture stretched to the window instead of
+** the zoom's whole pixels (window/fit). */
+bool fitWanted();
+void setFitWanted(bool fit);
+/* Pixels per MSX pixel for the screen, 0: fill the window. */
+int  screenZoom();
 
 /* ---- Skinned window body (QtTheme.cpp) ------------------------------------------ */
 
@@ -264,6 +270,9 @@ QFont  monoFont(qreal pointSize = -1);
 /* A bundled line icon (Resources/icons/NAME.svg) drawn in the palette's
 ** text colour, sharp at any size and pixel density. */
 QIcon  lineIcon(const char* name);
+/* A blueMSX text for a check box or group title: the Win32 dialogs' leading
+** spaces and trailing colon removed. */
+QString cleanTitle(const char* text);
 
 /* ---- Scripted checks (QtTest.cpp) --------------------------------------------- */
 

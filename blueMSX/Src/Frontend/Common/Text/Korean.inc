@@ -211,3 +211,5 @@
 { "Status bar", "상태 표시줄" },
 { "Emulation speed (click: normal)", "에뮬레이션 속도 (클릭: 보통)" },
 { "Host CPU use", "호스트 CPU 사용률" },
+{ "Fit to window", "창에 맞추기" },
+{ "Volume", "음량" },

@@ -211,3 +211,5 @@
 { "Status bar", "Tilarivi" },
 { "Emulation speed (click: normal)", "Emuloinnin nopeus (napsautus: normaali)" },
 { "Host CPU use", "Isäntäkoneen suoritinkäyttö" },
+{ "Fit to window", "Sovita ikkunaan" },
+{ "Volume", "Äänenvoimakkuus" },

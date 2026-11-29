@@ -211,3 +211,5 @@
 { "Status bar", "Barra de estado" },
 { "Emulation speed (click: normal)", "Velocidade da emulação (clique: normal)" },
 { "Host CPU use", "Uso de CPU do anfitrião" },
+{ "Fit to window", "Ajustar à janela" },
+{ "Volume", "Volume" },

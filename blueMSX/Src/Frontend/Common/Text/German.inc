@@ -211,3 +211,5 @@
 { "Status bar", "Statusleiste" },
 { "Emulation speed (click: normal)", "Emulationsgeschwindigkeit (Klick: normal)" },
 { "Host CPU use", "CPU-Last des Hosts" },
+{ "Fit to window", "An Fenster anpassen" },
+{ "Volume", "Lautstärke" },

@@ -101,7 +101,7 @@ public:
 
     QFormLayout* group(const char* title)
     {
-        auto* box = new QGroupBox(u8(title));
+        auto* box = new QGroupBox(cleanTitle(title));
         form = new QFormLayout(box);
         form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
         form->setRowWrapPolicy(QFormLayout::WrapLongRows);
@@ -117,7 +117,7 @@ public:
 
     QCheckBox* check(const char* label, int* value, std::function<bool()> enabled = nullptr)
     {
-        auto* box = new QCheckBox(u8(label));
+        auto* box = new QCheckBox(cleanTitle(label));
         form->addRow(box);
         QObject::connect(box, &QCheckBox::toggled, [value](bool on) {
             change([value, on](Properties*) { *value = on ? 1 : 0; });

@@ -21,6 +21,7 @@ extern "C" {
 #include "Emulator.h"
 #include "Language.h"
 #include "ThemeTriggers.h"
+#include "Properties.h"
 }
 
 #include <QLabel>
@@ -363,6 +364,16 @@ static bool chromeSetting(const char* key)
 
 bool toolbarWanted()   { return chromeSetting("toolbar"); }
 bool statusBarWanted() { return chromeSetting("statusbar"); }
+
+bool fitWanted() { return QSettings().value("window/fit", false).toBool(); }
+void setFitWanted(bool fit) { QSettings().setValue("window/fit", fit); }
+
+int screenZoom()
+{
+    Properties* p = platformGetProperties();
+    if (p == NULL || p->video.windowSize == P_VIDEO_SIZEFULLSCREEN || fitWanted()) return 0;
+    return qBound(1, p->video.windowSize - P_VIDEO_SIZEX1 + 1, 8);
+}
 
 void setChromeWanted(bool toolbar, bool statusBar)
 {

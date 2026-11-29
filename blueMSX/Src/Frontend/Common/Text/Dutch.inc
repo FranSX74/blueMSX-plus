@@ -211,3 +211,5 @@
 { "Status bar", "Statusbalk" },
 { "Emulation speed (click: normal)", "Emulatiesnelheid (klik: normaal)" },
 { "Host CPU use", "CPU-gebruik van de host" },
+{ "Fit to window", "Aanpassen aan venster" },
+{ "Volume", "Volume" },

@@ -211,3 +211,5 @@
 { "Status bar", "Statusfält" },
 { "Emulation speed (click: normal)", "Emuleringshastighet (klick: normal)" },
 { "Host CPU use", "Värddatorns CPU-användning" },
+{ "Fit to window", "Anpassa till fönstret" },
+{ "Volume", "Volym" },

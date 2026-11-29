@@ -227,6 +227,17 @@ void ScreenWidget::paintGL()
         sh = h;
         sw = h * 4 / 3;
     }
+    /* The window's zoom as a whole number of pixels per MSX pixel, centred:
+    ** a tiling desktop sizes the window itself. Smaller when the window is
+    ** too small for it; stretched in fullscreen or with "Fit to window". */
+    int zoom = screenZoom();
+    if (zoom > 0) {
+        int z = qMin(zoom, qMin(w / PLATFORM_SCREEN_WIDTH, h / PLATFORM_SCREEN_HEIGHT));
+        if (z >= 1) {
+            sw = PLATFORM_SCREEN_WIDTH * z;
+            sh = PLATFORM_SCREEN_HEIGHT * z;
+        }
+    }
     screenArea = QRect((w - sw) / 2, (h - sh) / 2, sw, sh);
 
     if (!drawWithShader()) drawWithPainter();

@@ -211,3 +211,5 @@
 { "Status bar", "状态栏" },
 { "Emulation speed (click: normal)", "模拟速度（单击：正常）" },
 { "Host CPU use", "主机 CPU 占用" },
+{ "Fit to window", "适应窗口" },
+{ "Volume", "音量" },

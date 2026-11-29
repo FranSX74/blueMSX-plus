@@ -126,6 +126,13 @@ void styleInit()
     qApp->installEventFilter(new PaletteWatcher(qApp));
 }
 
+QString cleanTitle(const char* text)
+{
+    QString s = QString::fromUtf8(text ? text : "").trimmed();
+    while (s.endsWith(':')) s.chop(1);
+    return s.trimmed();
+}
+
 /* ---- Icons --------------------------------------------------------------------- */
 
 class LineIconEngine : public QIconEngine {

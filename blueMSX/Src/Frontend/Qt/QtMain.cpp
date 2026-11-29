@@ -142,14 +142,20 @@ void fillMenu(QMenu* menu, FrontendMenu which)
 
         /* The plain window's toolbar and status bar. */
         bool plain = p != NULL && strcmp(p->settings.themeName, "Qt") == 0;
+        QAction* fit = menu->addAction(menuText(tx("Fit to window")));
         QAction* tools = menu->addAction(menuText(tx("Toolbar")));
         QAction* status = menu->addAction(menuText(tx("Status bar")));
-        for (QAction* a : { tools, status }) {
+        for (QAction* a : { fit, tools, status }) {
             a->setCheckable(true);
             a->setEnabled(plain);
         }
+        fit->setChecked(fitWanted());
         tools->setChecked(toolbarWanted());
         status->setChecked(statusBarWanted());
+        QObject::connect(fit, &QAction::triggered, [](bool on) {
+            setFitWanted(on);
+            if (theWindow) theWindow->screen()->update();
+        });
         QObject::connect(tools, &QAction::triggered, [](bool on) {
             setChromeWanted(on, statusBarWanted());
             if (theWindow) theWindow->applyWindowSettings();
@@ -214,9 +220,13 @@ ScreenWidget::ScreenWidget(QWidget* parent)
     });
     setMinimumSize(PLATFORM_SCREEN_WIDTH, PLATFORM_SCREEN_HEIGHT);
 
+    /* The desktop's tooltip colours, slightly see-through over the picture. */
     notice = new QLabel(this);
-    notice->setStyleSheet("QLabel { background: rgba(20, 30, 50, 220); color: white;"
-                          " border-radius: 4px; padding: 6px 10px; }");
+    QColor bg = palette().color(QPalette::ToolTipBase);
+    QColor fg = palette().color(QPalette::ToolTipText);
+    notice->setStyleSheet(QString("QLabel { background: rgba(%1, %2, %3, 235); color: %4;"
+                                  " border-radius: 6px; padding: 6px 12px; }")
+                          .arg(bg.red()).arg(bg.green()).arg(bg.blue()).arg(fg.name()));
     notice->hide();
     noticeTimer = new QTimer(this);
     noticeTimer->setSingleShot(true);
@@ -410,7 +420,8 @@ void MainWindow::applyWindowSettings()
     view->setPage(page);
     if (page == NULL) {
         view->layoutPlain();
-        resize(sizeForZoom(zoom));
+        resize(sizeForZoom(zoom));      /* a tiling desktop keeps its own size */
+        screen()->update();             /* the zoom's scale, inside the window */
         return;
     }
     /* The page fixes the window: artwork, menu strip and screen. */

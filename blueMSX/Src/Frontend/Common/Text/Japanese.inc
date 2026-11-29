@@ -211,3 +211,5 @@
 { "Status bar", "ステータスバー" },
 { "Emulation speed (click: normal)", "エミュレーション速度（クリック：標準）" },
 { "Host CPU use", "ホストの CPU 使用率" },
+{ "Fit to window", "ウィンドウに合わせる" },
+{ "Volume", "音量" },
