@@ -288,6 +288,7 @@ if(BLUEMSX_FRONTEND_IMGUI OR BLUEMSX_FRONTEND_QT)
         ${BMX}/Src/Frontend/Common/ImGuiTools/ToolHost.cpp
         ${BMX_WIMGUI}/ToolText.cpp ${BMX_WIMGUI}/ImGuiTheme.cpp
         ${BMX}/Src/Frontend/Common/ImGuiTools/DeckPlatform.cpp
+        ${BMX}/Src/Frontend/Common/ImGuiTools/LiveMidiMixer.cpp
         ${BMX_WIMGUI}/ImGuiWidgets.cpp
         ${BMX_WIMGUI}/DetailedMixer/DetailedMixer.cpp
         ${BMX_WIMGUI}/ControlDeck/ControlDeck.cpp

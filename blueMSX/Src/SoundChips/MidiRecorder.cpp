@@ -62,7 +62,9 @@ bool recording = false;
 bool simple = false;
 bool arpeggioChords = true;
 bool percussion = false;
-std::array<uint8_t, 3> volumes = DEFAULT_CHANNEL_VOLUME;
+/* Written by the frontends too (the Live MIDI Mixer), read on the emulator thread. */
+std::array<std::atomic<uint8_t>, 3> volumes = { DEFAULT_CHANNEL_VOLUME[0], DEFAULT_CHANNEL_VOLUME[1],
+                                                DEFAULT_CHANNEL_VOLUME[2] };
 double recStart = 0.0;      /* the emulated time the recording started */
 
 /* Emulated time. boardSystemTime64() counts HIRES units per CPU cycle and
@@ -315,6 +317,35 @@ bool convertAndWrite(double duration, MidiRecResult* result)
 
 constexpr int PENDING = -2;     /* the chip has no MIDI channels yet */
 
+/* The Live MIDI Mixer, per chip kind and voice (bit/index i is track i, the
+** one after the tracks the drums): what the frontends ask, from any thread,
+** and what the emulator thread applies on its next tick. */
+constexpr unsigned MAX_VOICES = 10;     /* MSX-MUSIC: 9 and the rhythm */
+template <class T> using PerVoice = std::array<std::array<std::atomic<T>, MAX_VOICES>, 3>;
+std::array<std::atomic<unsigned>, 3> wantMuted{}, wantSolo{};
+PerVoice<uint8_t> cut;          /* 100 - the voice's level (0-100): 0 is full */
+PerVoice<uint8_t> activity;     /* the velocity that sounds now, 0 when none */
+PerVoice<unsigned> hits;        /* note ons sent */
+PerVoice<int8_t> voiceChannel;  /* of the first chip of the kind */
+std::array<std::atomic<bool>, 3> present{};
+std::array<unsigned, 3> muted = { 0, 0, 0 };    /* applied: mute and solo */
+
+int kindIndex(MidiRecChip kind)
+{
+    return kind == MIDIREC_PSG ? 0 : kind == MIDIREC_SCC ? 1 : 2;
+}
+
+int levelOf(MidiRecChip kind, size_t i)
+{
+    return i < MAX_VOICES ? 100 - cut[kindIndex(kind)][i] : 100;
+}
+
+/* The channel volume of a melodic voice: the chip's times the voice's. */
+uint8_t wantCc(MidiRecChip kind, size_t i)
+{
+    return uint8_t((volumes[kindIndex(kind)] * levelOf(kind, i) + 50) / 100);
+}
+
 struct LiveChip {
     int id;
     MidiRecChip kind;
@@ -335,6 +366,8 @@ struct LiveChip {
     std::unique_ptr<PsgConverter> psg;
     std::unique_ptr<SccConverter> scc;
     std::unique_ptr<OpllConverter> opll;
+    std::vector<uint8_t> sentCc;    /* per track: the CC 7 it was given last */
+    std::vector<int> sounding;      /* per voice (the drums last): notes on */
 
     bool pending() const { return !channels.empty() && channels[0] == PENDING; }
 
@@ -397,7 +430,7 @@ LiveChip* createLive(int id, const std::vector<int>& channels)
         static const uint8_t pan[3] = { 40, 64, 88 };
         for (unsigned v = 0; v < 3; ++v) {
             chip->tracks.emplace_back(name[v], Group::PSG_SCC, true);
-            chip->tracks.back().setup(PROGRAM_SQUARE_LEAD, pan[v], volumes[0]);
+            chip->tracks.back().setup(PROGRAM_SQUARE_LEAD, pan[v], wantCc(MIDIREC_PSG, v));
         }
         chip->drums = std::make_unique<Track>("noise", Group::PSG_SCC, false);
         chip->psg = std::make_unique<PsgConverter>(true);
@@ -407,7 +440,7 @@ LiveChip* createLive(int id, const std::vector<int>& channels)
     case MIDIREC_SCC:
         for (unsigned c = 0; c < 5; ++c) {
             chip->tracks.emplace_back("SCC", Group::PSG_SCC, true);
-            chip->tracks.back().setup(PROGRAM_SQUARE_LEAD, 64, volumes[1]);
+            chip->tracks.back().setup(PROGRAM_SQUARE_LEAD, 64, wantCc(MIDIREC_SCC, c));
         }
         chip->scc = std::make_unique<SccConverter>(true);
         n = 5;
@@ -415,7 +448,7 @@ LiveChip* createLive(int id, const std::vector<int>& channels)
     case MIDIREC_OPLL:
         for (unsigned c = 0; c < 9; ++c) {
             chip->tracks.emplace_back("FM", Group::MSX_MUSIC, true);
-            chip->tracks.back().setup(OPLL_PROGRAMS[0], 64, volumes[2]);
+            chip->tracks.back().setup(OPLL_PROGRAMS[0], 64, wantCc(MIDIREC_OPLL, c));
         }
         chip->drums = std::make_unique<Track>("rhythm", Group::MSX_MUSIC, false);
         chip->opll = std::make_unique<OpllConverter>(true);
@@ -423,6 +456,8 @@ LiveChip* createLive(int id, const std::vector<int>& channels)
         break;
     }
     chip->channels = channels.empty() ? std::vector<int>(n, PENDING) : channels;
+    for (unsigned i = 0; i < n; ++i) chip->sentCc.push_back(wantCc(chip->kind, i));
+    chip->sounding.assign(n + 1, 0);
     liveChips.push_back(std::move(chip));
     return liveChips.back().get();
 }
@@ -453,15 +488,6 @@ void liveWrite(int id, unsigned reg, uint8_t value, double time)
     if (chip->psg) chip->psg->write(reg, value, time - liveStart);
     else if (chip->scc) chip->scc->write(reg, value);
     else chip->opll->write(reg, value);
-}
-
-/* Voices left out of the live output (and of the tempo), per chip kind:
-** bit i is track i, the bit after the tracks the drums. */
-std::array<unsigned, 3> muted = { 0, 0, 0 };
-
-int kindIndex(MidiRecChip kind)
-{
-    return kind == MIDIREC_PSG ? 0 : kind == MIDIREC_SCC ? 1 : 2;
 }
 
 bool isMuted(const LiveChip& chip, size_t i)
@@ -517,11 +543,48 @@ void holdEvent(std::vector<Event>& held, const Event& e)
     else held.push_back(e);
 }
 
+/* What the mixer shows of voice `i`: e went out. */
+void noteSent(LiveChip& chip, size_t i, const Event& e, int shown)
+{
+    uint8_t type = e.data[0] & 0xF0;
+    if (type != 0x80 && type != 0x90) return;
+    int k = kindIndex(chip.kind);
+    if (i >= chip.sounding.size() || i >= MAX_VOICES) return;
+    if (isNoteOn(e)) {
+        ++chip.sounding[i];
+        activity[k][i] = uint8_t(std::clamp(shown, 1, 127));
+        ++hits[k][i];
+    }
+    else if (chip.sounding[i] > 0 && --chip.sounding[i] == 0) {
+        activity[k][i] = 0;
+    }
+}
+
+/* An event of the drums of `chip`: their level scales the velocity (the
+** drum channel is shared by the chips). */
+void sendDrum(LiveChip& chip, const Event& e)
+{
+    size_t i = chip.tracks.size();
+    if (isNoteOn(e)) {
+        int level = levelOf(chip.kind, i);
+        if (isMuted(chip, i) || level == 0) return;
+        Event out = e;
+        out.data[2] = uint8_t(std::max(1, (e.data[2] * level + 50) / 100));
+        sendEvent(out, int(DRUM_CHANNEL));
+        noteSent(chip, i, out, out.data[2]);
+        return;
+    }
+    sendEvent(e, int(DRUM_CHANNEL));
+    noteSent(chip, i, e, 0);
+}
+
 /* An event of melodic track `i` of `chip`. */
-void deliver(LiveChip& chip, size_t i, const Event& e)
+void deliver(LiveChip& chip, size_t i, const Event& in)
 {
     /* A muted voice keeps its program and controllers, without notes. */
-    if (isNoteOn(e) && isMuted(chip, i)) return;
+    if (isNoteOn(in) && isMuted(chip, i)) return;
+    Event e = in;
+    if ((e.data[0] & 0xF0) == 0xB0 && e.data[1] == 7) e.data[2] = wantCc(chip.kind, i);
     if (chip.pending()) {
         chip.held.resize(chip.tracks.size());
         bool noteOn = (e.data[0] & 0xF0) == 0x90 && e.data[2] != 0;
@@ -537,6 +600,7 @@ void deliver(LiveChip& chip, size_t i, const Event& e)
         chip.held.clear();
     }
     sendEvent(e, chip.channels[i]);
+    if (chip.channels[i] >= 0) noteSent(chip, i, e, e.data[2] * wantCc(chip.kind, i) / 127);
 }
 
 /* Clean mode. `all`: send everything that is waiting. */
@@ -557,11 +621,7 @@ void flushClean(uint32_t now, bool all)
             if (all) lane.cleaner.drain(lane.ready);
             else lane.cleaner.process(now, lane.ready);
             while (!lane.ready.empty() && (all || lane.ready.front().tick + LIVE_LATENCY_TICKS <= now)) {
-                if (isDrums) {
-                    if (!(isNoteOn(lane.ready.front()) && isMuted(*chip, i))) {
-                        sendEvent(lane.ready.front(), int(DRUM_CHANNEL));
-                    }
-                }
+                if (isDrums) sendDrum(*chip, lane.ready.front());
                 else deliver(*chip, i, lane.ready.front());
                 lane.ready.pop_front();
             }
@@ -591,10 +651,7 @@ void flush(uint32_t now)
             track.events.clear();
         }
         if (chip->drums) {
-            bool mute = isMuted(*chip, chip->tracks.size());
-            for (const auto& e : chip->drums->events) {
-                if (!(mute && isNoteOn(e))) sendEvent(e, int(DRUM_CHANNEL));
-            }
+            for (const auto& e : chip->drums->events) sendDrum(*chip, e);
             chip->drums->events.clear();
         }
     }
@@ -630,6 +687,7 @@ void allNotesOff(double time)
 void restartLive(double time)
 {
     allNotesOff(time);
+    for (auto& kind : activity) for (auto& a : kind) a = 0;
     std::vector<std::pair<int, std::vector<int>>> had;
     for (const auto& c : liveChips) {
         if (valid(c->id) && chips[c->id].kind == c->kind) {
@@ -657,6 +715,7 @@ std::atomic<bool> clockRunning{false};
 std::atomic<int> clockState{0};         /* for the frontends, see midiRecClockStatus */
 std::atomic<double> clockBpm{0.0};
 std::atomic<int> clockBeats{4};
+std::atomic<long> clockBeatNow{-1};    /* beats since the Start, -1 not running */
 bool clockStarting = false;     /* a Start waits for the downbeat `startBeat` */
 bool clockPaused = false;       /* stopped by a pause: Continue at the next pulse */
 long startBeat = 0;
@@ -736,6 +795,7 @@ void clockTick(double time)
     clockState = !tempo.locked() ? 0 : clockRunning ? 2 : 1;
     clockBpm = tempo.locked() ? tempo.bpm() : 0.0;
     clockBeats = tempo.beatsPerBar();
+    clockBeatNow = clockRunning && pulse > 0 ? long((pulse - 1) / 24) : -1;
     /* what goes out now: in the clean mode the music is late */
     double out = time - (liveClean ? LIVE_LATENCY_TICKS / double(TICKS_PER_SECOND) : 0.0);
     if (!tempo.locked()) {
@@ -907,37 +967,51 @@ int midiRecStop(MidiRecResult* result)
 void midiRecSetVolume(MidiRecChip kind, int volume)
 {
     uint8_t v = uint8_t(std::clamp(volume, 0, 127));
-    if (volumes[kindIndex(kind)] == v) return;
-    volumes[kindIndex(kind)] = v;
-    if (!live) return;
-    uint32_t tick = liveTick(now());
-    for (auto& chip : liveChips) {
-        if (chip->kind != kind) continue;
-        for (auto& t : chip->tracks) t.add(tick, 0xB0, 7, v);
-    }
-    flush(tick);
+    volumes[kindIndex(kind)] = v;     /* the live output: on the next tick */
 }
 
 void midiRecSetMuted(MidiRecChip kind, unsigned mask)
 {
-    unsigned before = muted[kindIndex(kind)];
-    muted[kindIndex(kind)] = mask;
-    /* the notes of the voices muted now end */
-    for (auto& chip : liveChips) {
-        if (chip->kind != kind) continue;
-        for (size_t i = 0; i < chip->tracks.size() && i < chip->channels.size(); ++i) {
-            int channel = chip->channels[i];
-            if ((mask & ~before) >> i & 1 && channel >= 0) {
-                UInt8 msg[3] = { UInt8(0xB0 | channel), 123, 0 };
-                if (liveSend) liveSend(msg, 3);
-            }
-        }
-    }
+    wantMuted[kindIndex(kind)] = mask;
 }
 
 unsigned midiRecGetMuted(MidiRecChip kind)
 {
-    return muted[kindIndex(kind)];
+    return wantMuted[kindIndex(kind)];
+}
+
+void midiRecSetSolo(MidiRecChip kind, unsigned mask)
+{
+    wantSolo[kindIndex(kind)] = mask;
+}
+
+unsigned midiRecGetSolo(MidiRecChip kind)
+{
+    return wantSolo[kindIndex(kind)];
+}
+
+void midiRecSetVoiceLevel(MidiRecChip kind, int voice, int level)
+{
+    if (voice < 0 || voice >= int(MAX_VOICES)) return;
+    cut[kindIndex(kind)][voice] = uint8_t(100 - std::clamp(level, 0, 100));
+}
+
+int midiRecGetVoiceLevel(MidiRecChip kind, int voice)
+{
+    return voice >= 0 && voice < int(MAX_VOICES) ? levelOf(kind, size_t(voice)) : 100;
+}
+
+int midiRecLiveVoices(MidiRecChip kind, MidiRecVoice* voices, int max)
+{
+    int k = kindIndex(kind);
+    if (!live || !present[k]) return 0;
+    int n = kind == MIDIREC_PSG ? 4 : kind == MIDIREC_SCC ? 5 : 10;
+    for (int i = 0; i < n && i < max; ++i) {
+        voices[i].channel = voiceChannel[k][i];
+        voices[i].activity = activity[k][i];
+        voices[i].hits = hits[k][i];
+    }
+    return n;
 }
 
 int midiRecGetVolume(MidiRecChip kind)
@@ -969,6 +1043,7 @@ void midiRecLiveStop(void)
     allNotesOff(now());
     liveChips.clear();
     nextChannel = 0;
+    for (auto& p : present) p = false;
     live = false;
     liveSend = nullptr;
 }
@@ -997,6 +1072,51 @@ void midiRecLiveResync(void)
     liveResync = true;
 }
 
+/* What the Live MIDI Mixer asked: mute and solo (the notes of the voices
+** muted now end), channel volumes, and what it shows. */
+void applyMixer(uint32_t tick)
+{
+    bool anySolo = std::any_of(wantSolo.begin(), wantSolo.end(), [](const auto& m) { return m != 0; });
+    for (int k = 0; k < 3; ++k) {
+        unsigned want = wantMuted[k] | (anySolo ? ~wantSolo[k] & ((1u << MAX_VOICES) - 1) : 0);
+        unsigned now = want & ~muted[k];
+        muted[k] = want;
+        present[k] = false;
+        if (now == 0) continue;
+        for (auto& chip : liveChips) {
+            if (kindIndex(chip->kind) != k) continue;
+            for (size_t i = 0; i < chip->sounding.size() && i < MAX_VOICES; ++i) {
+                if (!(now >> i & 1)) continue;
+                int channel = i < chip->channels.size() ? chip->channels[i] : -1;
+                if (channel >= 0 && liveSend) {
+                    UInt8 msg[3] = { UInt8(0xB0 | channel), 123, 0 };
+                    liveSend(msg, 3);
+                }
+                chip->sounding[i] = 0;
+                activity[k][i] = 0;
+            }
+        }
+    }
+    std::array<bool, 3> first = { true, true, true };
+    for (auto& chip : liveChips) {
+        int k = kindIndex(chip->kind);
+        for (size_t i = 0; i < chip->tracks.size(); ++i) {
+            uint8_t cc = wantCc(chip->kind, i);
+            if (cc != chip->sentCc[i]) {
+                chip->tracks[i].add(tick, 0xB0, 7, cc);
+                chip->sentCc[i] = cc;
+            }
+        }
+        if (!first[k]) continue;
+        first[k] = false;
+        present[k] = true;
+        for (size_t i = 0; i < MAX_VOICES; ++i) {
+            int channel = i < chip->channels.size() ? chip->channels[i] : i == chip->tracks.size() && chip->drums ? int(DRUM_CHANNEL) : -1;
+            voiceChannel[k][i] = int8_t(channel);
+        }
+    }
+}
+
 void midiRecTick(void)
 {
     if (!live) return;
@@ -1009,6 +1129,7 @@ void midiRecTick(void)
     double g = time - liveStart;
     uint32_t tick = liveTick(time);
     for (auto& chip : liveChips) chip->step(g, tick);
+    applyMixer(tick);
     flush(tick);
     clockTick(time);
 }
@@ -1027,6 +1148,13 @@ void midiRecLiveSetClock(int on)
 int midiRecClockRunning(void)
 {
     return clockRunning;
+}
+
+int midiRecClockBeat(void)
+{
+    if (!clockRunning) return -1;
+    long beat = clockBeatNow;
+    return beat < 0 ? -1 : int(beat % std::max(1, clockBeats.load()));
 }
 
 int midiRecClockStatus(double* bpm, int* beatsPerBar)
