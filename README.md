@@ -214,6 +214,14 @@ On Linux an absolute path also starts with `/`: an argument is read as an option
   - **Live MIDI Mixer** (Tools menu), in the style of the Detailed Mixer: a strip per chip voice (PSG A-C and noise, SCC 1-5, MSX-MUSIC 1-9 and rhythm) with what it plays, its MIDI channel, a level (of the chip's channel volume; of the velocity for the drums), Mute and Solo; an ALL strip per chip with its channel volume (the one in Properties); All Voices On/Off and Clear Solo; and a Tempo panel with the tempo found (BPM, bar, a light per beat as the MIDI clock sends it). The window takes the size the window manager gives it. Mute the voices that get in the way, such as a PSG channel with the shots and explosions: a muted voice sends no notes and is left out of the tempo, and keeps its channel. The voice settings last the session, and change without stopping the emulator.
 - **UnapiNet** (File > Cartridge Slot > Insert Special > UnapiNet): openMSX's MSX-UNAPI TCP/IP bridge, which gives MSX programs the PC's own network (TCP, UDP, DNS) on I/O ports 28h-29h, with nothing to set up on the PC. On the MSX side, under Nextor or MSX-DOS 2 with a memory mapper, run `RAMHELPR.COM I` and then `UNAPINET.COM`, the protocol v2 driver from [antxiko/openMSXnet](https://github.com/antxiko/openMSXnet) (`msx/unapinet.asm`, assembled with Nestor80); UNAPI TCP/IP programs (hget, telnet, sntp...) then work. Connections do not survive a savestate.
 
+#### V9968 and geo3d
+
+The experimental support for HRA!'s [V9968](https://github.com/hra1129/V9968_Cartridge) VDP and for Alex Moncks' [geo3d v2.0](https://github.com/alexmoncks/V9968_Cartridge/tree/main/geo3d) 3D coprocessor, from Hesoten's `experimental/v9968-geo3d-v2.0` branch (now part of `develop`), is in this port too. Only replacing the built-in V9958 is supported, not the V9968 cartridge; a V9968 always brings geo3d v2.0 with it (ports 9Dh/9Fh).
+
+- Two ready-made machines: `MSX2+ - Panasonic FS-A1WSX V9968` and `MSXturboR - Panasonic FS-A1GT V9968` (the original machine with the video chip set to V9968 and 256 kB of VRAM). Other machines can be made in Tools > Machine Editor > Chip Emulation > Video Chip.
+- The VDP Viewer (Tools menu) shows the V9968 VRAM banks and a geo3d tab with what geo3d drew.
+- Confirmed on Linux and FreeBSD (GhostBSD) with QblueMSX and blueMSX-ImGui: [kanon-ai/V9968_SampleDemo](https://github.com/kanon-ai/V9968_SampleDemo) v2.0.0 (open as ASCII8), and the geo3d v2.0 editions of [kanon-ai/V9968_Geo3D_SampleDemo](https://github.com/kanon-ai/V9968_Geo3D_SampleDemo/releases) (NIGHT RAVEN, BULLRUSH, SKYBOUND, ORBITAL...; open as ASCII16), at full speed and with savestates. For example: `qbluemsx /machine "MSXturboR - Panasonic FS-A1GT V9968" /rom1 NIGHT_RAVEN_GEO3D_V2.ROM /romtype1 ASCII16`.
+
 
 ## Ideas for future releases
 
