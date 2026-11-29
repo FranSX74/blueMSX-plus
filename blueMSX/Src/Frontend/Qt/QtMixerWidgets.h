@@ -287,15 +287,33 @@ protected:
         int y = e->position().toPoint().y();
         int cy = yFor(value);
         grabOffset = qAbs(y - cy) <= capH() ? y - cy : 0;
-        if (grabOffset == 0) set(valueAt(y));
+        if (grabOffset == 0 && !(e->modifiers() & Qt::ShiftModifier)) set(valueAt(y));
         dragging = true;
+        fine = -1;
         QToolTip::showText(e->globalPosition().toPoint(), tip(), this);
     }
 
+    /* Shift: a tenth of the speed, from where the drag is now. */
     void mouseMoveEvent(QMouseEvent* e) override
     {
         if (!dragging) return;
-        int v = valueAt(e->position().toPoint().y() - grabOffset);
+        qreal y = e->position().y();
+        int shift = (e->modifiers() & Qt::ShiftModifier) ? 1 : 0;
+        if (shift != fine) {
+            /* from here on, the cap keeps its place under the pointer */
+            if (fine == 1) grabOffset = (int)y - yFor(value);
+            fine = shift;
+            anchorPos = y;
+            anchorValue = value;
+        }
+        int v;
+        if (fine) {
+            qreal perPx = (qreal)top / qMax(1, height() - capH());
+            v = (int)lround(anchorValue - (y - anchorPos) * perPx / 10);
+        }
+        else {
+            v = valueAt((int)y - grabOffset);
+        }
         dragging = false;
         set(v);
         dragging = true;
@@ -307,9 +325,11 @@ protected:
 
     void wheelEvent(QWheelEvent* e) override
     {
-        int steps = e->angleDelta().y() / 120;
-        if (steps == 0) steps = e->angleDelta().y() > 0 ? 1 : e->angleDelta().y() < 0 ? -1 : 0;
-        set(value + steps * step(3));
+        /* Shift may turn the wheel sideways */
+        int d = e->angleDelta().y() != 0 ? e->angleDelta().y() : e->angleDelta().x();
+        int steps = d / 120;
+        if (steps == 0) steps = d > 0 ? 1 : d < 0 ? -1 : 0;
+        set(value + steps * ((e->modifiers() & Qt::ShiftModifier) ? 1 : step(3)));
         e->accept();
     }
 
@@ -333,10 +353,153 @@ private:
     bool marks, dragging = false;
     int grabOffset = 0;
     int top = 100, unity = 100;
+    int fine = -1;                  /* the drag's mode: -1 not yet, 0 normal, 1 Shift */
+    qreal anchorPos = 0, anchorValue = 0;
     std::vector<std::pair<QString, int>> markList {
         { "0", volumeForDb(0) }, { "-6", volumeForDb(-6) }, { "-12", volumeForDb(-12) }, { "-24", volumeForDb(-24) }
     };
     std::function<QString(int)> tipText;
+};
+
+/* A horizontal pan 0..100, lit from the centre towards the side it leans
+** to; drag, wheel or arrow keys move it, a double (or right) click centres
+** it; its figure shows in the tooltip in the mono font. */
+class PanBar : public QWidget {
+public:
+    PanBar(QWidget* parent = nullptr) : QWidget(parent)
+    {
+        setFocusPolicy(Qt::WheelFocus);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    }
+
+    std::function<void(int)> changed;
+
+    void setValue(int v)
+    {
+        v = qBound(0, v, 100);
+        if (v == value || dragging) return;
+        value = v;
+        setToolTip(figureTip(panText(value), 3));
+        update();
+    }
+    int current() const { return value; }
+
+    QSize sizeHint() const override { return QSize(fontMetrics().height() * 4, capH() + 4); }
+    QSize minimumSizeHint() const override { return QSize(fontMetrics().height() * 2, capH() + 4); }
+
+protected:
+    int capW() const { return qMax(8, fontMetrics().height() / 2); }
+    int capH() const { return qMax(12, fontMetrics().height() * 3 / 4); }
+    /* room for L and R at the ends */
+    QFont sideFont() const { QFont f = font(); f.setPointSizeF(f.pointSizeF() * 0.75); return f; }
+    int side() const { return QFontMetrics(sideFont()).horizontalAdvance("R") + 4; }
+    int left() const { return side() + capW() / 2; }
+    int span() const { return qMax(1, width() - 2 * left()); }
+    int xFor(int v) const { return left() + v * span() / 100; }
+    int valueAt(int x) const { return qBound(0, (int)lround((x - left()) * 100.0 / span()), 100); }
+
+    void set(int v)
+    {
+        v = qBound(0, v, 100);
+        if (v == value) return;
+        value = v;
+        setToolTip(figureTip(panText(value), 3));
+        update();
+        if (changed) changed(value);
+    }
+
+    void paintEvent(QPaintEvent*) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QPalette& pal = palette();
+        bool on = isEnabled();
+        int cy = height() / 2, x0 = left() - capW() / 2, x1 = width() - left() + capW() / 2;
+        p.setFont(sideFont());
+        p.setPen(pal.color(QPalette::PlaceholderText));
+        p.drawText(QRect(0, 0, side(), height()), Qt::AlignLeft | Qt::AlignVCenter, "L");
+        p.drawText(QRect(width() - side(), 0, side(), height()), Qt::AlignRight | Qt::AlignVCenter, "R");
+        int mid = xFor(50), at = xFor(value);
+        p.setPen(Qt::NoPen);
+        p.setBrush(isDarkPalette(pal) ? QColor(0x14, 0x16, 0x19) : pal.color(QPalette::Window).darker(122));
+        p.drawRoundedRect(QRectF(x0, cy - 2, x1 - x0, 4), 2, 2);
+        QColor fill = accentColor();
+        if (!on) fill.setAlphaF(0.35);
+        p.setBrush(fill);
+        p.drawRoundedRect(QRectF(qMin(mid, at), cy - 2, qAbs(at - mid), 4), 2, 2);
+        /* the centre */
+        p.setPen(QPen(pal.color(QPalette::PlaceholderText), 1));
+        p.drawLine(mid, cy - capH() / 2, mid, cy - 4);
+        p.drawLine(mid, cy + 4, mid, cy + capH() / 2);
+        /* cap */
+        QRectF cap(at - capW() / 2.0 + 0.5, cy - capH() / 2.0 + 0.5, capW() - 1, capH() - 1);
+        QLinearGradient g(cap.topLeft(), cap.bottomLeft());
+        g.setColorAt(0, pal.color(QPalette::Button).lighter(isDarkPalette(pal) ? 160 : 105));
+        g.setColorAt(1, pal.color(QPalette::Button));
+        p.setBrush(g);
+        p.setPen(QPen(hasFocus() ? accentColor() : pal.color(QPalette::Shadow), 1));
+        p.setOpacity(on ? 1.0 : 0.5);
+        p.drawRoundedRect(cap, 3, 3);
+        p.setPen(QPen(pal.color(QPalette::ButtonText), 1.5));
+        p.drawLine(QPointF(at, cap.top() + 3), QPointF(at, cap.bottom() - 3));
+    }
+
+    void mousePressEvent(QMouseEvent* e) override
+    {
+        if (e->button() == Qt::RightButton) { set(50); return; }
+        if (e->button() != Qt::LeftButton) return;
+        int x = e->position().toPoint().x(), cx = xFor(value);
+        grabOffset = qAbs(x - cx) <= capW() ? x - cx : 0;
+        if (grabOffset == 0 && !(e->modifiers() & Qt::ShiftModifier)) set(valueAt(x));
+        dragging = true;
+        fine = -1;
+        QToolTip::showText(e->globalPosition().toPoint(), figureTip(panText(value), 3), this);
+    }
+    void mouseMoveEvent(QMouseEvent* e) override
+    {
+        if (!dragging) return;
+        /* Shift: a tenth of the speed, from where the drag is now */
+        qreal x = e->position().x();
+        int shift = (e->modifiers() & Qt::ShiftModifier) ? 1 : 0;
+        if (shift != fine) {
+            if (fine == 1) grabOffset = (int)x - xFor(value);
+            fine = shift;
+            anchorPos = x;
+            anchorValue = value;
+        }
+        int v = fine ? (int)lround(anchorValue + (x - anchorPos) * 100.0 / span() / 10)
+                     : valueAt((int)x - grabOffset);
+        dragging = false;
+        set(v);
+        dragging = true;
+        QToolTip::showText(e->globalPosition().toPoint(), figureTip(panText(value), 3), this);
+    }
+    void mouseReleaseEvent(QMouseEvent*) override { dragging = false; }
+    void mouseDoubleClickEvent(QMouseEvent*) override { set(50); }
+    void wheelEvent(QWheelEvent* e) override
+    {
+        int d = e->angleDelta().y() != 0 ? e->angleDelta().y() : e->angleDelta().x();
+        int n = (e->modifiers() & Qt::ShiftModifier) ? 1 : 2;
+        set(value + (d > 0 ? n : d < 0 ? -n : 0));
+        e->accept();
+    }
+    void keyPressEvent(QKeyEvent* e) override
+    {
+        switch (e->key()) {
+        case Qt::Key_Left:  set(value - 1); break;
+        case Qt::Key_Right: set(value + 1); break;
+        case Qt::Key_Home:  set(50); break;
+        default: QWidget::keyPressEvent(e);
+        }
+    }
+    void focusInEvent(QFocusEvent*) override { update(); }
+    void focusOutEvent(QFocusEvent*) override { update(); }
+
+private:
+    int value = -1, grabOffset = 0;
+    bool dragging = false;
+    int fine = -1;
+    qreal anchorPos = 0, anchorValue = 0;
 };
 
 /* A small pan knob 0..100; double click centres it. */

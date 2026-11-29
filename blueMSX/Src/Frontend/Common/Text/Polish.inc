@@ -254,3 +254,4 @@
 { "Wheel", "Pokrętło" },
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Kliknij klawisz, a potem naciśnij klawisz lub przycisk pada, który ma mu odpowiadać. Prawy przycisk myszy czyści przypisanie." },
 { "This device has no controls to assign", "To urządzenie nie ma elementów do przypisania" },
+{ "-100 to 100: negative to the left; 0 or C the centre", "Od -100 do 100: ujemne w lewo; 0 lub C to środek" },

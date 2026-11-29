@@ -254,3 +254,4 @@
 { "Wheel", "Pyörä" },
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Napsauta näppäintä ja paina sitten sille haluamaasi näppäintä tai ohjaimen painiketta. Oikea napsautus tyhjentää sen." },
 { "This device has no controls to assign", "Tällä laitteella ei ole määritettäviä ohjaimia" },
+{ "-100 to 100: negative to the left; 0 or C the centre", "-100–100: negatiivinen vasemmalle; 0 tai C keskellä" },

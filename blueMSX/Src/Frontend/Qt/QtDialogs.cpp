@@ -10,6 +10,7 @@
 #include "ToolHost.h"
 #include "FrontendText.h"
 #include "QtApp.h"
+#include "QtMixerWidgets.h"
 #include "FrontendMenus.h"
 
 extern "C" {
@@ -317,6 +318,9 @@ static void openTape()
 
 /* ---- Mixer ------------------------------------------------------------------------ */
 
+/* Options > Sound mixer: a strip per kind of sound, as the detailed mixer's
+** compact panels: name, meter beside the volume fader, pan under it, mute;
+** the master on the right with the stereo switch. */
 class MixerDialog : public QDialog {
 public:
     MixerDialog() : QDialog(mainWindow())
@@ -326,134 +330,201 @@ public:
             "MIDI", tx("Cassette"),
         };
         setWindowTitle(u8(langMenuToolsMixer()));
-        auto* grid = new QGridLayout(this);
         Properties* p = platformGetProperties();
+        auto* row = new QHBoxLayout(this);
+        int pad = fontMetrics().height() / 3;
+        row->setContentsMargins(pad * 2, pad * 2, pad * 2, pad * 2);
+        row->setSpacing(pad);
+        const QColor red(0xe5, 0x48, 0x4d);
 
-        /* Columns: channel, volume, its value, pan, its value. Figures in the
-        ** mono font so they keep their width while they change. */
-        QFont mono = monoFont(font().pointSizeF());
-        auto figure = [&mono](int width) {
-            auto* l = new QLabel;
-            l->setFont(mono);
-            l->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-            l->setMinimumWidth(QFontMetrics(mono).horizontalAdvance(QString(width, '0')));
-            return l;
-        };
-        auto panText = [](int v) {
-            return v == 50 ? QStringLiteral("0") : QString::asprintf("%+d", v - 50);
-        };
-        auto heading = [this](const char* text) {
-            auto* l = new QLabel(u8(text));
-            QFont f = l->font();
-            f.setPointSizeF(f.pointSizeF() * 0.9);
-            l->setFont(f);
-            l->setForegroundRole(QPalette::PlaceholderText);
-            return l;
-        };
-        grid->setHorizontalSpacing(fontMetrics().height() * 2 / 3);
-
-        auto* master = new QCheckBox(tx("Master"));
-        auto* masterVol = new QSlider(Qt::Horizontal);
-        masterVol->setRange(0, 100);
-        auto* masterVal = figure(3);
-        auto* stereo = new QCheckBox(tx("Stereo"));
-        QFont strong = master->font();
-        strong.setBold(true);
-        master->setFont(strong);
-        grid->addWidget(master, 0, 0);
-        grid->addWidget(masterVol, 0, 1);
-        grid->addWidget(masterVal, 0, 2);
-        grid->addWidget(stereo, 0, 3, 1, 2);
-        connect(master, &QCheckBox::toggled, [p](bool on) {
-            p->sound.masterEnable = on;
-            mixerEnableMaster(platformGetMixer(), on);
-        });
-        connect(masterVol, &QSlider::valueChanged, [p, masterVal](int v) {
-            p->sound.masterVolume = v;
-            mixerSetMasterVolume(platformGetMixer(), v);
-            masterVal->setNum(v);
-        });
-        connect(stereo, &QCheckBox::toggled, []() { post([]() { actionVolumeToggleStereo(); refreshDialogs(); }); });
-        syncs.push_back([=]() {
-            QSignalBlocker a(master), b(masterVol), c(stereo);
-            master->setChecked(p->sound.masterEnable != 0);
-            masterVol->setValue(p->sound.masterVolume);
-            masterVal->setNum(p->sound.masterVolume);
-            stereo->setChecked(p->sound.stereo != 0);
-        });
-
-        auto* rule = new QFrame;
-        rule->setFrameShape(QFrame::HLine);
-        rule->setFrameShadow(QFrame::Sunken);
-        grid->addWidget(rule, 1, 0, 1, 5);
-        grid->addWidget(heading(tx("Volume")), 2, 1);
-        grid->addWidget(heading(tx("Pan")), 2, 3);
-        int row = 3;
         for (int i = 0; i < MIXER_CHANNEL_TYPE_COUNT; i++) {
             if (names[i] == NULL) continue;
             MixerChannel* ch = &p->sound.mixerChannel[i];
-            auto* on = new QCheckBox(names[i]);
-            auto* vol = new QSlider(Qt::Horizontal);
-            vol->setRange(0, 100);
-            auto* volVal = figure(3);
-            auto* bal = new QSlider(Qt::Horizontal);
-            bal->setRange(0, 100);
-            bal->setToolTip(tx("Double click to centre"));
-            bal->installEventFilter(this);
-            auto* balVal = figure(3);
-            grid->addWidget(on, row, 0);
-            grid->addWidget(vol, row, 1);
-            grid->addWidget(volVal, row, 2);
-            grid->addWidget(bal, row, 3);
-            grid->addWidget(balVal, row, 4);
-            row++;
-            connect(on, &QCheckBox::toggled, [ch, i, vol, bal](bool v) {
-                ch->enable = v;
-                mixerEnableChannelType(platformGetMixer(), i, v);
-                vol->setEnabled(v);
-                bal->setEnabled(v);
-            });
-            connect(vol, &QSlider::valueChanged, [ch, i, volVal](int v) {
-                ch->volume = v;
-                mixerSetChannelTypeVolume(platformGetMixer(), i, v);
-                volVal->setNum(v);
-            });
-            connect(bal, &QSlider::valueChanged, [ch, i, balVal, panText](int v) {
+            QVBoxLayout* v;
+            QFrame* strip = makeStrip(u8(names[i]), v);
+            auto* meter = new Meter(2);
+            auto* fader = new Fader(100, true);
+            auto* mf = new QHBoxLayout;
+            mf->setSpacing(3);
+            mf->addStretch(1);
+            mf->addWidget(meter);
+            mf->addWidget(fader);
+            mf->addStretch(1);
+            v->addLayout(mf, 1);
+            auto* pan = new PanBar;
+            v->addWidget(pan);
+            /* the figure too: the bar alone shows a small lean poorly */
+            auto* panBox = new QLineEdit;
+            panBox->setFont(monoFont(font().pointSizeF() * 0.9));
+            panBox->setAlignment(Qt::AlignCenter);
+            panBox->setFixedWidth(QFontMetrics(panBox->font()).horizontalAdvance("-100") + 14);
+            panBox->setToolTip(u8(tx("-100 to 100: negative to the left; 0 or C the centre")));
+            panBox->setValidator(new QRegularExpressionValidator(
+                QRegularExpression("^\\s*([cC]|[lLrR]?\\s*\\d{0,3}|[-+]?\\d{0,3})\\s*$"), panBox));
+            auto* pb = new QHBoxLayout;
+            pb->addStretch(1);
+            pb->addWidget(panBox);
+            pb->addStretch(1);
+            v->addLayout(pb);
+            auto* mute = toggle("M", red, QString());
+            auto* mr = new QHBoxLayout;
+            mr->addStretch(1);
+            mr->addWidget(mute);
+            mr->addStretch(1);
+            v->addLayout(mr);
+            row->addWidget(strip);
+
+            fader->changed = [ch, i](int vol) {
+                ch->volume = vol;
+                mixerSetChannelTypeVolume(platformGetMixer(), i, vol);
+            };
+            pan->changed = [ch, i, panBox](int v) {
                 ch->pan = v;
                 mixerSetChannelTypePan(platformGetMixer(), i, v);
-                balVal->setText(panText(v));
+                if (!panBox->hasFocus()) panBox->setText(panText(v));
+            };
+            /* typed: -100..100 (negative left), C or 0 the centre, or L30 / R30 */
+            connect(panBox, &QLineEdit::editingFinished, [ch, i, pan, panBox]() {
+                QString t = panBox->text().trimmed().toUpper().remove(' ');
+                int lean = 0;
+                bool ok = true;
+                if (t.isEmpty() || t == "C") lean = 0;
+                else if (t.startsWith('L')) lean = -t.mid(1).toInt(&ok);
+                else if (t.startsWith('R')) lean = t.mid(1).toInt(&ok);
+                else lean = t.toInt(&ok);
+                if (ok) {
+                    /* the engine's pan steps by two of these */
+                    int v = 50 + qBound(-100, lean, 100) / 2;
+                    ch->pan = v;
+                    mixerSetChannelTypePan(platformGetMixer(), i, v);
+                    pan->setValue(v);
+                }
+                panBox->setText(panText(ch->pan));
+            });
+            connect(mute, &QToolButton::toggled, [ch, i, fader, pan, panBox, meter](bool muted) {
+                ch->enable = !muted;
+                mixerEnableChannelType(platformGetMixer(), i, !muted);
+                fader->setEnabled(!muted);
+                pan->setEnabled(!muted);
+                panBox->setEnabled(!muted);
+                meter->setDimmed(muted);
             });
             syncs.push_back([=]() {
-                QSignalBlocker a(on), b(vol), c(bal);
-                on->setChecked(ch->enable != 0);
-                vol->setValue(ch->volume);
-                volVal->setNum(ch->volume);
-                bal->setValue(ch->pan);
-                balVal->setText(panText(ch->pan));
-                vol->setEnabled(ch->enable != 0);
-                bal->setEnabled(ch->enable != 0);
+                QSignalBlocker a(mute);
+                mute->setChecked(ch->enable == 0);
+                fader->setValue(ch->volume);
+                pan->setValue(ch->pan);
+                if (!panBox->hasFocus()) panBox->setText(panText(ch->pan));
+                panBox->setEnabled(ch->enable != 0);
+                fader->setEnabled(ch->enable != 0);
+                pan->setEnabled(ch->enable != 0);
+                meter->setDimmed(ch->enable == 0);
+            });
+            meters.push_back([meter, i]() {
+                Mixer* m = platformGetMixer();
+                if (m) meter->setLevels(mixerMeterGetTypePercent(m, i, 0), mixerMeterGetTypePercent(m, i, 1));
             });
         }
-        grid->setColumnStretch(1, 3);
-        grid->setColumnStretch(3, 2);
-        connect(this, &QDialog::finished, []() { platformSaveProperties(); });
-        resize(560, 0);
+
+        /* the master */
+        row->addSpacing(pad);
+        QVBoxLayout* v;
+        QFrame* strip = makeStrip(u8(tx("Master")).toUpper(), v);
+        auto* meter = new Meter(2);
+        auto* fader = new Fader(75, true);
+        auto* mf = new QHBoxLayout;
+        mf->setSpacing(3);
+        mf->addStretch(1);
+        mf->addWidget(meter);
+        mf->addWidget(fader);
+        mf->addStretch(1);
+        v->addLayout(mf, 1);
+        auto* stereo = new QToolButton;
+        stereo->setCheckable(true);
+        stereo->setFocusPolicy(Qt::NoFocus);
+        stereo->setText(u8(tx("Stereo")));
+        stereo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        v->addWidget(stereo);
+        auto* mute = toggle("M", red, QString());
+        auto* mr = new QHBoxLayout;
+        mr->addStretch(1);
+        mr->addWidget(mute);
+        mr->addStretch(1);
+        v->addLayout(mr);
+        row->addWidget(strip);
+        fader->changed = [p](int vol) {
+            p->sound.masterVolume = vol;
+            mixerSetMasterVolume(platformGetMixer(), vol);
+        };
+        connect(mute, &QToolButton::toggled, [p, fader, meter](bool muted) {
+            p->sound.masterEnable = !muted;
+            mixerEnableMaster(platformGetMixer(), !muted);
+            fader->setEnabled(!muted);
+            meter->setDimmed(muted);
+        });
+        connect(stereo, &QToolButton::clicked, []() { post([]() { actionVolumeToggleStereo(); refreshDialogs(); }); });
+        syncs.push_back([=]() {
+            QSignalBlocker a(mute), b(stereo);
+            mute->setChecked(p->sound.masterEnable == 0);
+            fader->setValue(p->sound.masterVolume);
+            fader->setEnabled(p->sound.masterEnable != 0);
+            meter->setDimmed(p->sound.masterEnable == 0);
+            stereo->setChecked(p->sound.stereo != 0);
+        });
+        meters.push_back([meter]() {
+            Mixer* m = platformGetMixer();
+            if (m) meter->setLevels(mixerMeterGetMasterPercent(m, 0), mixerMeterGetMasterPercent(m, 1));
+        });
+
+        /* every strip as wide as the widest */
+        int w = 0;
+        for (QFrame* f : strips) w = qMax(w, f->minimumWidth());
+        for (QFrame* f : strips) f->setFixedWidth(w);
+
+        timer = new QTimer(this);
+        connect(timer, &QTimer::timeout, this, [this]() { for (auto& fn : meters) fn(); });
+        connect(this, &QDialog::finished, [this]() { timer->stop(); platformSaveProperties(); });
+        resize(sizeHint().width(), fontMetrics().height() * 17);
     }
 
     void sync() { for (auto& fn : syncs) fn(); }
 
 protected:
-    bool eventFilter(QObject* obj, QEvent* e) override
+    void showEvent(QShowEvent* e) override { timer->start(33); QDialog::showEvent(e); }
+    /* The toggles' style sheets keep the palette they were set with. */
+    void changeEvent(QEvent* e) override
     {
-        if (e->type() == QEvent::MouseButtonDblClick) {
-            static_cast<QSlider*>(obj)->setValue(50);
-            return true;
+        if (e->type() == QEvent::PaletteChange || e->type() == QEvent::StyleChange) {
+            for (QToolButton* b : findChildren<QToolButton*>()) {
+                QString ss = b->styleSheet();
+                if (ss.isEmpty()) continue;
+                b->setStyleSheet(QString());
+                b->setStyleSheet(ss);
+            }
         }
-        return QDialog::eventFilter(obj, e);
+        QDialog::changeEvent(e);
     }
+    void hideEvent(QHideEvent* e) override { timer->stop(); QDialog::hideEvent(e); }
 
 private:
-    std::vector<std::function<void()>> syncs;
+    QFrame* makeStrip(const QString& name, QVBoxLayout*& v)
+    {
+        auto* f = new QFrame;
+        f->setFrameShape(QFrame::StyledPanel);
+        v = new QVBoxLayout(f);
+        int pad = qMax(2, fontMetrics().height() / 5);
+        v->setContentsMargins(pad * 2, pad * 2, pad * 2, pad * 2);
+        v->setSpacing(pad * 2);
+        QLabel* title = caption(name, QColor(), 0.8, true);
+        v->addWidget(title);
+        f->setMinimumWidth(qMax(fontMetrics().height() * 4, title->sizeHint().width() + pad * 4));
+        strips.push_back(f);
+        return f;
+    }
+
+    std::vector<std::function<void()>> syncs, meters;
+    std::vector<QFrame*> strips;
+    QTimer* timer;
 };
 
 static MixerDialog* mixerDialog;

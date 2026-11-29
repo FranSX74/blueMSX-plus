@@ -254,3 +254,4 @@
 { "Wheel", "Hjul" },
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Klicka på en tangent och tryck sedan på tangenten eller handkontrollknappen som ska kopplas till den. Högerklicka för att rensa den." },
 { "This device has no controls to assign", "Den här enheten har inga kontroller att tilldela" },
+{ "-100 to 100: negative to the left; 0 or C the centre", "-100 till 100: negativt åt vänster; 0 eller C mitten" },

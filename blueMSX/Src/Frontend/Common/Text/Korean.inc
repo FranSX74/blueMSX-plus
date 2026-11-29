@@ -254,3 +254,4 @@
 { "Wheel", "휠" },
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "키를 클릭한 다음 할당할 키나 패드 버튼을 누르세요. 오른쪽 클릭하면 할당이 지워집니다." },
 { "This device has no controls to assign", "이 장치에는 할당할 조작이 없습니다" },
+{ "-100 to 100: negative to the left; 0 or C the centre", "-100~100: 음수는 왼쪽, 0 또는 C는 가운데" },

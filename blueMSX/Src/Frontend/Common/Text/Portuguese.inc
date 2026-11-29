@@ -254,3 +254,4 @@
 { "Wheel", "Roda" },
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Clique numa tecla e depois prima a tecla ou o controlo do comando a atribuir-lhe. O clique direito limpa-a." },
 { "This device has no controls to assign", "Este dispositivo não tem controlos para atribuir" },
+{ "-100 to 100: negative to the left; 0 or C the centre", "De -100 a 100: negativo à esquerda; 0 ou C o centro" },

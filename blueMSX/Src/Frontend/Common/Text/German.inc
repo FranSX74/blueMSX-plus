@@ -254,3 +254,4 @@
 { "Wheel", "Rad" },
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Klicke auf eine Taste und drücke dann die Taste oder den Pad-Knopf, der ihr zugeordnet werden soll. Rechtsklick löscht die Zuordnung." },
 { "This device has no controls to assign", "Dieses Gerät hat keine zuweisbaren Bedienelemente" },
+{ "-100 to 100: negative to the left; 0 or C the centre", "-100 bis 100: negativ nach links; 0 oder C die Mitte" },

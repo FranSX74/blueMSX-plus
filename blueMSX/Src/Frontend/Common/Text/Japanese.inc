@@ -254,3 +254,4 @@
 { "Wheel", "ホイール" },
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "キーをクリックしてから、割り当てるキーまたはパッドのボタンを押してください。右クリックで割り当てを解除します。" },
 { "This device has no controls to assign", "このデバイスには割り当てる操作がありません" },
+{ "-100 to 100: negative to the left; 0 or C the centre", "-100〜100: 負の値は左、0 または C は中央" },

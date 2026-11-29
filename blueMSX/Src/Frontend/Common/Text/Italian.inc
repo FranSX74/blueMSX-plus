@@ -254,3 +254,4 @@
 { "Wheel", "Rotella" },
 { "Click a key, then press the host key or pad control for it. Right click a key to clear it.", "Fai clic su un tasto, poi premi il tasto o il comando del controller da assegnargli. Il clic destro lo cancella." },
 { "This device has no controls to assign", "Questo dispositivo non ha comandi da assegnare" },
+{ "-100 to 100: negative to the left; 0 or C the centre", "Da -100 a 100: negativo a sinistra; 0 o C il centro" },
