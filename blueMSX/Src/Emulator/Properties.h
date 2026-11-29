@@ -470,6 +470,7 @@ typedef struct {
         char name[256];
         char desc[256];
         int  clean;         /* 0.3 s late, without glitches */
+        int  clock;         /* MIDI clock with the tempo found in the music */
         int  volumePsg;
         int  volumeScc;
         int  volumeMsxMusic;

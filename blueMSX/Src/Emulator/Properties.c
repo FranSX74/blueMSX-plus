@@ -478,6 +478,7 @@ void propInitDefaults(Properties* properties, int langType, PropKeyboardLanguage
     properties->sound.ChipMidi.name[0]        = 0;
     properties->sound.ChipMidi.desc[0]        = 0;
     properties->sound.ChipMidi.clean          = 0;
+    properties->sound.ChipMidi.clock          = 0;
     properties->sound.ChipMidi.volumePsg      = 85;   /* MidiConvert's DEFAULT_CHANNEL_VOLUME */
     properties->sound.ChipMidi.volumeScc      = 85;
     properties->sound.ChipMidi.volumeMsxMusic = 100;
@@ -903,6 +904,7 @@ static void propLoad(Properties* properties)
     GET_STR_VALUE_3(propFile, sound, ChipMidi, name);
     GET_STR_VALUE_3(propFile, sound, ChipMidi, desc);
     GET_ENUM_VALUE_3(propFile, sound, ChipMidi, clean, BoolPair);
+    GET_ENUM_VALUE_3(propFile, sound, ChipMidi, clock, BoolPair);
     GET_INT_VALUE_3(propFile, sound, ChipMidi, volumePsg);
     GET_INT_VALUE_3(propFile, sound, ChipMidi, volumeScc);
     GET_INT_VALUE_3(propFile, sound, ChipMidi, volumeMsxMusic);
@@ -1360,6 +1362,7 @@ void propSave(Properties* properties)
     SET_STR_VALUE_3(propFile, sound, ChipMidi, name);
     SET_STR_VALUE_3(propFile, sound, ChipMidi, desc);
     SET_ENUM_VALUE_3(propFile, sound, ChipMidi, clean, YesNoPair);
+    SET_ENUM_VALUE_3(propFile, sound, ChipMidi, clock, YesNoPair);
     SET_INT_VALUE_3(propFile, sound, ChipMidi, volumePsg);
     SET_INT_VALUE_3(propFile, sound, ChipMidi, volumeScc);
     SET_INT_VALUE_3(propFile, sound, ChipMidi, volumeMsxMusic);

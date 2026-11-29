@@ -86,8 +86,9 @@ foreach(_line IN LISTS _lines)
     endif()
     list(APPEND BMX_CORE_SOURCES ${BMX}/${_src})
 endforeach()
-# Our own, not in the VS project: MIDI capture of the sound chips.
+# Our own, not in the VS project: MIDI capture and live MIDI of the sound chips.
 list(APPEND BMX_CORE_SOURCES ${BMX}/Src/SoundChips/MidiRecorder.cpp
+    ${BMX}/Src/SoundChips/MidiTempo.cc
     ${BMX}/Src/SoundChips/MidiConvert/MidiConvert.cc)
 # And UnapiNet, openMSX's MSX-UNAPI TCP/IP bridge, as a special cartridge. Its
 # openMSX sources are kept unchanged: compat/ stands in for the openMSX

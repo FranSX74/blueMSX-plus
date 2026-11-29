@@ -598,6 +598,8 @@ static QWidget* pagePorts(std::vector<std::function<void()>>* syncs)
     midiCombo(page, &p->sound.ChipMidi.type, p->sound.ChipMidi.name, p->sound.ChipMidi.desc, true, false);
     page->check(tx("Clean (0.3 s late, without glitches)"), &p->sound.ChipMidi.clean,
                 [p]() { return p->sound.ChipMidi.type == P_MIDI_HOST; });
+    page->check(tx("Send MIDI clock (tempo found in the music)"), &p->sound.ChipMidi.clock,
+                [p]() { return p->sound.ChipMidi.type == P_MIDI_HOST; });
     page->slider(tx("PSG volume"), &p->sound.ChipMidi.volumePsg, 0, 127,
                  midiRecDefaultVolume(MIDIREC_PSG), num);
     page->slider(tx("SCC volume"), &p->sound.ChipMidi.volumeScc, 0, 127,
