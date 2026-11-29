@@ -71,6 +71,12 @@ void midiRecSetVolume(MidiRecChip kind, int volume);
 int  midiRecGetVolume(MidiRecChip kind);
 int  midiRecDefaultVolume(MidiRecChip kind);
 
+/* Voices left out of the live output and of its tempo, per chip kind: bit i
+** is voice i (PSG A-C, SCC 1-5, MSX-MUSIC 1-9), the next bit the drums (PSG
+** noise: bit 3, MSX-MUSIC rhythm: bit 9). They keep their channels. */
+void     midiRecSetMuted(MidiRecChip kind, unsigned mask);
+unsigned midiRecGetMuted(MidiRecChip kind);
+
 /* The live output: `send` gets every MIDI message (status byte included).
 ** Start again to change the mode; it keeps the channels the voices have. */
 typedef void (*MidiRecSend)(const UInt8* message, int length);
@@ -85,6 +91,15 @@ void midiRecLiveResync(void);
 ** machine that runs now, so its clock is good until then. */
 void midiRecLoadBegin(int running);
 void midiRecLoadEnd(void);
+/* MIDI clock on the live output (Start, 24 pulses per beat, Stop and
+** Continue), with the tempo found in the music (MidiTempo): it starts on a
+** downbeat once the beats are clear and stops when they are not. */
+void midiRecLiveSetClock(int on);
+/* A Start went out and no Stop since. Any thread. */
+int  midiRecClockRunning(void);
+/* -1 off, 0 looking for the beat, 1 found (waiting for a downbeat),
+** 2 running. Any thread. */
+int  midiRecClockStatus(double* bpm, int* beatsPerBar);
 /* The board calls it every 5 ms of emulated time. */
 void midiRecTick(void);
 

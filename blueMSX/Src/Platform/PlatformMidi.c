@@ -365,8 +365,17 @@ void archMidiEnable(int enable)
     pthread_mutex_lock(&midi.lock);
     initDevices();
     if (midi.enabled && !enable && midi.out.port >= 0) allSoundOff();
-    /* The sound chips' notes stop too; they start again when it runs. */
-    if (midi.enabled && !enable && midi.tapPort >= 0) allSoundOffFrom(&midi.tapPort);
+    /* The sound chips' notes stop too, and their MIDI clock; they start
+    ** again when it runs. */
+    if (midi.enabled && !enable && midi.tapPort >= 0) {
+        if (midiRecClockRunning()) {
+            snd_seq_event_t ev;
+            snd_seq_ev_clear(&ev);
+            ev.type = SND_SEQ_EVENT_STOP;
+            sendEventFrom(&midi.tapPort, &ev);
+        }
+        allSoundOffFrom(&midi.tapPort);
+    }
     resumed = !midi.enabled && enable;
     midi.enabled = enable;
     pthread_mutex_unlock(&midi.lock);

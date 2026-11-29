@@ -13,6 +13,7 @@
 */
 #include "MidiRecorder.h"
 #include "MidiConvert/MidiConvert.hh"
+#include "MidiTempo.hh"
 
 extern "C" {
 #include "Board.h"
@@ -27,6 +28,7 @@ extern UInt32* boardSysTime;
 #include <memory>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <optional>
 #include <string>
@@ -67,6 +69,7 @@ double recStart = 0.0;      /* the emulated time the recording started */
 ** goes back when a state is loaded: the recording only adds what went
 ** forwards, so a loaded state continues where the music was. */
 std::atomic<bool> liveResync{false};
+std::atomic<bool> tempoReset{false};    /* the music jumped: a state was loaded */
 
 constexpr double HIRES_PER_SECOND = 6.0 * 3579545 * 100000;
 UInt64 lastRaw = 0;
@@ -79,7 +82,7 @@ double now()
     if (loading || boardSysTime == NULL || emulatorGetState() == EMU_STOPPED) return elapsed;
     UInt64 raw = boardSystemTime64();
     if (raw > lastRaw) elapsed += double(raw - lastRaw) / HIRES_PER_SECOND;
-    else if (raw < lastRaw) liveResync = true;  /* a state was loaded */
+    else if (raw < lastRaw) { liveResync = true; tempoReset = true; }  /* a state was loaded */
     lastRaw = raw;
     return elapsed;
 }
@@ -452,6 +455,25 @@ void liveWrite(int id, unsigned reg, uint8_t value, double time)
     else chip->opll->write(reg, value);
 }
 
+/* Voices left out of the live output (and of the tempo), per chip kind:
+** bit i is track i, the bit after the tracks the drums. */
+std::array<unsigned, 3> muted = { 0, 0, 0 };
+
+int kindIndex(MidiRecChip kind)
+{
+    return kind == MIDIREC_PSG ? 0 : kind == MIDIREC_SCC ? 1 : 2;
+}
+
+bool isMuted(const LiveChip& chip, size_t i)
+{
+    return (muted[kindIndex(chip.kind)] >> i) & 1;
+}
+
+bool isNoteOn(const Event& e)
+{
+    return (e.data[0] & 0xF0) == 0x90 && e.data[2] != 0;
+}
+
 int allocateChannel()
 {
     if (nextChannel == int(DRUM_CHANNEL)) ++nextChannel;
@@ -498,6 +520,8 @@ void holdEvent(std::vector<Event>& held, const Event& e)
 /* An event of melodic track `i` of `chip`. */
 void deliver(LiveChip& chip, size_t i, const Event& e)
 {
+    /* A muted voice keeps its program and controllers, without notes. */
+    if (isNoteOn(e) && isMuted(chip, i)) return;
     if (chip.pending()) {
         chip.held.resize(chip.tracks.size());
         bool noteOn = (e.data[0] & 0xF0) == 0x90 && e.data[2] != 0;
@@ -533,7 +557,11 @@ void flushClean(uint32_t now, bool all)
             if (all) lane.cleaner.drain(lane.ready);
             else lane.cleaner.process(now, lane.ready);
             while (!lane.ready.empty() && (all || lane.ready.front().tick + LIVE_LATENCY_TICKS <= now)) {
-                if (isDrums) sendEvent(lane.ready.front(), int(DRUM_CHANNEL));
+                if (isDrums) {
+                    if (!(isNoteOn(lane.ready.front()) && isMuted(*chip, i))) {
+                        sendEvent(lane.ready.front(), int(DRUM_CHANNEL));
+                    }
+                }
                 else deliver(*chip, i, lane.ready.front());
                 lane.ready.pop_front();
             }
@@ -541,8 +569,11 @@ void flushClean(uint32_t now, bool all)
     }
 }
 
+void feedTempo();
+
 void flush(uint32_t now)
 {
+    feedTempo();
     if (liveClean) {
         flushClean(now, false);
         cleanActive = true;
@@ -560,7 +591,10 @@ void flush(uint32_t now)
             track.events.clear();
         }
         if (chip->drums) {
-            for (const auto& e : chip->drums->events) sendEvent(e, int(DRUM_CHANNEL));
+            bool mute = isMuted(*chip, chip->tracks.size());
+            for (const auto& e : chip->drums->events) {
+                if (!(mute && isNoteOn(e))) sendEvent(e, int(DRUM_CHANNEL));
+            }
             chip->drums->events.clear();
         }
     }
@@ -579,6 +613,8 @@ void soundOff()
 
 /* The notes the converters know of end, and then all sound off + all notes
 ** off for what they do not know about. */
+void clockStop();
+
 void allNotesOff(double time)
 {
     uint32_t tick = liveTick(time);
@@ -609,6 +645,136 @@ void restartLive(double time)
             if (h.first == int(id)) channels = h.second;
         }
         loadRegisters(*createLive(int(id), channels), time);
+    }
+}
+
+/* ---- MIDI clock: the tempo of the music (MidiTempo) --------------------- */
+
+TempoTracker tempo;
+bool clockOn = false;
+/* A Start went out and no Stop since: the platform sends a Stop at a pause. */
+std::atomic<bool> clockRunning{false};
+std::atomic<int> clockState{0};         /* for the frontends, see midiRecClockStatus */
+std::atomic<double> clockBpm{0.0};
+std::atomic<int> clockBeats{4};
+bool clockStarting = false;     /* a Start waits for the downbeat `startBeat` */
+bool clockPaused = false;       /* stopped by a pause: Continue at the next pulse */
+long startBeat = 0;
+long pulse = 0;                 /* pulses since the Start, 24 per beat */
+double nextPulse = 0.0;
+double nextAnalysis = 0.0;
+/* BLUEMSX_MIDI_METRONOME=1: wood blocks on the beats, to hear the clock. */
+const bool metronome = getenv("BLUEMSX_MIDI_METRONOME") != nullptr;
+int metronomeNote = -1;
+
+void sendBytes(std::initializer_list<UInt8> bytes)
+{
+    if (liveSend == nullptr) return;
+    UInt8 msg[3];
+    int n = 0;
+    for (UInt8 b : bytes) msg[n++] = b;
+    liveSend(msg, n);
+}
+
+void metronomeOff()
+{
+    if (metronomeNote < 0) return;
+    sendBytes({ 0x89, UInt8(metronomeNote), 0 });
+    metronomeNote = -1;
+}
+
+void metronomeBeat(long beat)
+{
+    if (!metronome) return;
+    metronomeOff();
+    bool down = beat % tempo.beatsPerBar() == 0;
+    metronomeNote = down ? 76 : 77;
+    sendBytes({ 0x99, UInt8(metronomeNote), UInt8(down ? 120 : 90) });
+}
+
+void clockStop()
+{
+    if (clockRunning) sendBytes({ 0xFC });
+    clockRunning = false;
+    clockStarting = false;
+    clockPaused = false;
+    metronomeOff();
+}
+
+/* The notes the converters made, before they are sent or cleaned. */
+void feedTempo()
+{
+    if (!clockOn) return;
+    for (auto& chip : liveChips) {
+        size_t n = chip->tracks.size();
+        for (size_t i = 0; i <= n; ++i) {
+            Track* t = i < n ? &chip->tracks[i] : chip->drums.get();
+            if (t == nullptr) continue;
+            if (isMuted(*chip, i)) continue;
+            for (const auto& e : t->events) {
+                if (!isNoteOn(e)) continue;
+                tempo.note(liveStart + e.tick / double(TICKS_PER_SECOND), chip->id * 16 + int(std::min<size_t>(i, 15)),
+                           e.data[1], e.data[2], i == n);
+            }
+        }
+    }
+}
+
+/* Every tick: the analysis, the Start on a downbeat, and the pulses that
+** are due, kept on the beats of the tempo with small corrections. */
+void clockTick(double time)
+{
+    if (!clockOn) return;
+    if (tempoReset.exchange(false)) {
+        clockStop();
+        tempo.reset();
+    }
+    if (time >= nextAnalysis || time < nextAnalysis - 1.0) {
+        tempo.update(time);
+        nextAnalysis = time + TempoTracker::ANALYSIS_PERIOD;
+    }
+    clockState = !tempo.locked() ? 0 : clockRunning ? 2 : 1;
+    clockBpm = tempo.locked() ? tempo.bpm() : 0.0;
+    clockBeats = tempo.beatsPerBar();
+    /* what goes out now: in the clean mode the music is late */
+    double out = time - (liveClean ? LIVE_LATENCY_TICKS / double(TICKS_PER_SECOND) : 0.0);
+    if (!tempo.locked()) {
+        clockStop();
+        return;
+    }
+    double step = tempo.beatPeriod() / 24;
+    if (!clockRunning && !clockStarting) {
+        startBeat = tempo.nextDownbeat(out + 0.02);
+        clockStarting = true;
+    }
+    if (clockStarting) {
+        if (out < tempo.beatTime(startBeat)) return;
+        clockStarting = false;
+        clockRunning = true;
+        clockPaused = false;
+        sendBytes({ 0xFA });
+        sendBytes({ 0xF8 });
+        metronomeBeat(0);
+        pulse = 1;
+        nextPulse = tempo.beatTime(startBeat) + step;
+    }
+    for (int sent = 0; out >= nextPulse && sent < 4; ++sent) {
+        if (clockPaused) {
+            sendBytes({ 0xFB });
+            clockPaused = false;
+        }
+        sendBytes({ 0xF8 });
+        if (pulse % 24 == 0) metronomeBeat(pulse / 24);
+        else if (pulse % 24 == 6) metronomeOff();
+        ++pulse;
+        /* towards where the tempo puts this pulse, a little at a time */
+        double want = tempo.beatTime(startBeat + pulse / 24.0);
+        double error = nextPulse + step - want;
+        if (std::fabs(error) > 6 * step) {      /* lost: start again on a downbeat */
+            clockStop();
+            return;
+        }
+        nextPulse += step - std::clamp(0.1 * error, -0.1 * step, 0.1 * step);
     }
 }
 
@@ -646,6 +812,8 @@ void midiRecUnregister(int id)
                         liveChips.end());
         /* The machine is gone: the next one starts with the channels free. */
         if (std::none_of(chips.begin(), chips.end(), [](const ChipState& c) { return c.alive; })) {
+            clockStop();
+            tempo.reset();
             soundOff();
             liveChips.clear();
             nextChannel = 0;
@@ -736,16 +904,11 @@ int midiRecStop(MidiRecResult* result)
     return ok;
 }
 
-static int chipIndex(MidiRecChip kind)
-{
-    return kind == MIDIREC_PSG ? 0 : kind == MIDIREC_SCC ? 1 : 2;
-}
-
 void midiRecSetVolume(MidiRecChip kind, int volume)
 {
     uint8_t v = uint8_t(std::clamp(volume, 0, 127));
-    if (volumes[chipIndex(kind)] == v) return;
-    volumes[chipIndex(kind)] = v;
+    if (volumes[kindIndex(kind)] == v) return;
+    volumes[kindIndex(kind)] = v;
     if (!live) return;
     uint32_t tick = liveTick(now());
     for (auto& chip : liveChips) {
@@ -755,14 +918,36 @@ void midiRecSetVolume(MidiRecChip kind, int volume)
     flush(tick);
 }
 
+void midiRecSetMuted(MidiRecChip kind, unsigned mask)
+{
+    unsigned before = muted[kindIndex(kind)];
+    muted[kindIndex(kind)] = mask;
+    /* the notes of the voices muted now end */
+    for (auto& chip : liveChips) {
+        if (chip->kind != kind) continue;
+        for (size_t i = 0; i < chip->tracks.size() && i < chip->channels.size(); ++i) {
+            int channel = chip->channels[i];
+            if ((mask & ~before) >> i & 1 && channel >= 0) {
+                UInt8 msg[3] = { UInt8(0xB0 | channel), 123, 0 };
+                if (liveSend) liveSend(msg, 3);
+            }
+        }
+    }
+}
+
+unsigned midiRecGetMuted(MidiRecChip kind)
+{
+    return muted[kindIndex(kind)];
+}
+
 int midiRecGetVolume(MidiRecChip kind)
 {
-    return volumes[chipIndex(kind)];
+    return volumes[kindIndex(kind)];
 }
 
 int midiRecDefaultVolume(MidiRecChip kind)
 {
-    return DEFAULT_CHANNEL_VOLUME[chipIndex(kind)];
+    return DEFAULT_CHANNEL_VOLUME[kindIndex(kind)];
 }
 
 void midiRecLiveStart(MidiRecSend send, int clean, int arpeggioChords)
@@ -780,6 +965,7 @@ void midiRecLiveStart(MidiRecSend send, int clean, int arpeggioChords)
 void midiRecLiveStop(void)
 {
     if (!live) return;
+    clockStop();
     allNotesOff(now());
     liveChips.clear();
     nextChannel = 0;
@@ -803,6 +989,7 @@ void midiRecLoadEnd(void)
     loading = false;
     if (boardSysTime != NULL) lastRaw = boardSystemTime64();
     liveResync = true;
+    tempoReset = true;
 }
 
 void midiRecLiveResync(void)
@@ -814,11 +1001,39 @@ void midiRecTick(void)
 {
     if (!live) return;
     double time = now();
-    if (liveResync.exchange(false)) restartLive(time);
+    if (liveResync.exchange(false)) {
+        /* after a pause, which sent a Stop: Continue */
+        if (clockRunning) clockPaused = true;
+        restartLive(time);
+    }
     double g = time - liveStart;
     uint32_t tick = liveTick(time);
     for (auto& chip : liveChips) chip->step(g, tick);
     flush(tick);
+    clockTick(time);
+}
+
+void midiRecLiveSetClock(int on)
+{
+    if (clockOn && !on) clockStop();
+    if (on && !clockOn) {
+        tempo.reset();
+        nextAnalysis = 0.0;
+    }
+    clockOn = on != 0;
+    if (!clockOn) clockState = 0;
+}
+
+int midiRecClockRunning(void)
+{
+    return clockRunning;
+}
+
+int midiRecClockStatus(double* bpm, int* beatsPerBar)
+{
+    if (bpm) *bpm = clockBpm;
+    if (beatsPerBar) *beatsPerBar = clockBeats;
+    return clockOn ? clockState.load() : -1;
 }
 
 }

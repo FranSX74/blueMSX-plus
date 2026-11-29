@@ -369,6 +369,7 @@ static void applyChipMidi(const Properties* p, const Properties* old)
     midiRecSetVolume(MIDIREC_PSG, p->sound.ChipMidi.volumePsg);
     midiRecSetVolume(MIDIREC_SCC, p->sound.ChipMidi.volumeScc);
     midiRecSetVolume(MIDIREC_OPLL, p->sound.ChipMidi.volumeMsxMusic);
+    midiRecLiveSetClock(p->sound.ChipMidi.clock);
     if (p->sound.ChipMidi.type != P_MIDI_HOST || p->sound.ChipMidi.name[0] == 0) {
         midiRecLiveStop();
         platformMidiTapClose();

@@ -377,6 +377,8 @@ static void pagePorts(Properties* p)
     if (p->sound.ChipMidi.type == P_MIDI_HOST) {
         bool on = p->sound.ChipMidi.clean != 0;
         if (ImGui::Checkbox(tx("Clean (0.3 s late, without glitches)"), &on)) p->sound.ChipMidi.clean = on ? 1 : 0;
+        bool clock = p->sound.ChipMidi.clock != 0;
+        if (ImGui::Checkbox(tx("Send MIDI clock (tempo found in the music)"), &clock)) p->sound.ChipMidi.clock = clock ? 1 : 0;
     }
     ImGui::SliderInt(tx("PSG volume"), &p->sound.ChipMidi.volumePsg, 0, 127);
     ImGui::SliderInt(tx("SCC volume"), &p->sound.ChipMidi.volumeScc, 0, 127);
