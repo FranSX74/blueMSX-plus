@@ -25,6 +25,7 @@
 #include "imgui_internal.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlrenderer3.h"
+#include <SDL3/SDL_vulkan.h>
 
 extern "C" {
 #include "Properties.h"
@@ -53,6 +54,7 @@ struct ImGuiToolWindow {
     ImGuiStyle      baseStyle;
     UiTokens        tokens;
     bool            dark;
+    bool            gl;             /* SDL's OpenGL renderer */
     float           dpiScale;
     float           zoom;
     float           appliedZoom;
@@ -80,6 +82,9 @@ static Uint64           lastFrame;
 static SDL_Window*      mainWindow;        /* the frontend's, when it is SDL's */
 static char             pendingSnap[1024];     /* the test harness's "toolsnap" */
 static int            (*modalQuery)(void);
+static void           (*glRestore)(void);   /* the frontend's GL context back */
+static int              glWindows;          /* tool windows drawn with OpenGL */
+static int              glDepth;
 static std::vector<std::function<void()>> deferred;
 
 static const float zoomSteps[] = { 0.5f, 0.67f, 0.75f, 0.8f, 0.9f, 1.0f, 1.1f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f };
@@ -401,6 +406,33 @@ static ImGuiToolWindow* findWindow(SDL_WindowID id)
     return NULL;
 }
 
+/* OpenGL tool windows share the thread with QblueMSX's screen, which is
+** OpenGL too: Qt and SDL each keep the context they believe is current, and
+** neither sees the other change it. Around everything that may reach SDL's
+** GL renderer, SDL is told that nothing is current (so its renderer binds
+** its own context) and afterwards the frontend binds its own again. */
+static void glEnter()
+{
+    if (glWindows > 0 && glDepth++ == 0) SDL_GL_MakeCurrent(NULL, NULL);
+}
+
+static void glLeave()
+{
+    if (glDepth > 0 && --glDepth == 0) {
+        SDL_GL_MakeCurrent(NULL, NULL);
+        if (glRestore) glRestore();
+    }
+}
+
+struct GlScope {
+    GlScope() { glEnter(); }
+    ~GlScope() { glLeave(); }
+};
+
+void toolHostGlEnter(void) { glEnter(); }
+void toolHostGlLeave(void) { glLeave(); }
+void toolHostSetGlRestore(void (*restore)(void)) { glRestore = restore; }
+
 static void destroyWindow(ImGuiToolWindow* w)
 {
     /* Its popups go first: SDL would take their windows with it. */
@@ -418,6 +450,7 @@ static void destroyWindow(ImGuiToolWindow* w)
     if (*link) *link = w->next;
 
     if (w->kind == KIND_TOOL) notePlacement(w);
+    GlScope gl;
     if (w->ctx) {
         ImGuiContext* prev = ImGui::GetCurrentContext();
         ImGui::SetCurrentContext(w->ctx);
@@ -429,6 +462,7 @@ static void destroyWindow(ImGuiToolWindow* w)
     if (w->renderer) SDL_DestroyRenderer(w->renderer);
     if (w->window) SDL_DestroyWindow(w->window);
     if (w->kind == KIND_TOOL && w->desc.closed) w->desc.closed(w->desc.ref);
+    if (w->gl) glWindows--;
     delete w;
 }
 
@@ -477,6 +511,7 @@ static void renderFrame(ImGuiToolWindow* w)
         return;
     }
     ImGuiContext* prev = ImGui::GetCurrentContext();
+    GlScope gl;
     w->inFrame = true;
     ImGui::SetCurrentContext(w->ctx);
 
@@ -527,15 +562,47 @@ static void renderFrame(ImGuiToolWindow* w)
     if ((w->desc.flags & IMGUI_TOOL_FIT_CONTENT) || w->kind != KIND_TOOL) fitWindow(w);
 }
 
+/* The Vulkan renderer runs on the CPU (lavapipe: a GPU without Vulkan,
+** like the Intel HD 3000). Its threads then take the CPU the emulator needs;
+** SDL's own software renderer costs far less for these windows. */
+static bool vulkanOnCpu(SDL_Renderer* renderer)
+{
+    typedef void (*GetProperties)(VkPhysicalDevice, void*);
+    typedef SDL_FunctionPointer (*GetProc)(VkInstance, const char*);
+    SDL_PropertiesID props = SDL_GetRendererProperties(renderer);
+    VkInstance instance = (VkInstance)SDL_GetPointerProperty(props, SDL_PROP_RENDERER_VULKAN_INSTANCE_POINTER, NULL);
+    VkPhysicalDevice device = (VkPhysicalDevice)SDL_GetPointerProperty(props, SDL_PROP_RENDERER_VULKAN_PHYSICAL_DEVICE_POINTER, NULL);
+    GetProc getProc = (GetProc)SDL_Vulkan_GetVkGetInstanceProcAddr();
+    if (instance == NULL || device == NULL || getProc == NULL) return false;
+    GetProperties getProperties = (GetProperties)getProc(instance, "vkGetPhysicalDeviceProperties");
+    if (getProperties == NULL) return false;
+    /* VkPhysicalDeviceProperties: apiVersion, driverVersion, vendorID,
+    ** deviceID, deviceType (VK_PHYSICAL_DEVICE_TYPE_CPU = 4), ... */
+    alignas(8) uint32_t properties[1024] = {};
+    getProperties(device, properties);
+    return properties[4] == 4;
+}
+
 /* Its renderer and ImGui context, and into the list; on failure w is gone. */
 static bool attach(ImGuiToolWindow* w)
 {
-    /* Not OpenGL: QblueMSX's screen changes the current GL context behind
-    ** SDL's back, and SDL's GL renderer would draw with the wrong one. */
-    static const char* const drivers[] = { "vulkan", "gpu", "software" };
+    /* Vulkan on the CPU is skipped, and then "gpu" too (Vulkan as well):
+    ** OpenGL on the GPU instead (old GPUs without Vulkan). */
+    static const char* const drivers[] = { "vulkan", "gpu", "opengl", "software" };
+    static bool cpuVulkan = false;
+    glWindows++;    /* while the renderer is made: it may be OpenGL */
+    GlScope gl;
     for (size_t i = 0; w->window != NULL && w->renderer == NULL && i < SDL_arraysize(drivers); i++) {
+        if (cpuVulkan && i < 2) continue;
         w->renderer = SDL_CreateRenderer(w->window, drivers[i]);
+        if (w->renderer != NULL && i == 0 && vulkanOnCpu(w->renderer)) {
+            SDL_DestroyRenderer(w->renderer);
+            w->renderer = NULL;
+            cpuVulkan = true;
+        }
     }
+    w->gl = w->renderer != NULL && strcmp(SDL_GetRendererName(w->renderer), "opengl") == 0;
+    if (!w->gl) glWindows--;
     if (w->renderer == NULL) {
         fprintf(stderr, "blueMSX+: no window for %s: %s\n", w->id, SDL_GetError());
         if (w->window) SDL_DestroyWindow(w->window);
