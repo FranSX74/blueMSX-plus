@@ -1,7 +1,8 @@
 /*****************************************************************************
 ** blueMSX+ - Platform layer: threads, events, timers and files
 **
-** Threads, synchronisation and timers use SDL3; files and globbing use POSIX.
+** Threads, synchronisation and timers use SDL3; files and globbing use POSIX
+** (Win32 on Windows).
 **
 ** This program is free software; you can redistribute it and/or modify
 ** it under the terms of the GNU General Public License as published by
@@ -17,12 +18,19 @@
 
 #include <SDL3/SDL.h>
 
-#include <glob.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <direct.h>
+#define mkdir(path, mode) _mkdir(path)
+#else
+#include <glob.h>
 #include <unistd.h>
+#endif
 
 /* ---- Threads -------------------------------------------------------------- */
 
@@ -73,7 +81,11 @@ void archThreadSleep(int milliseconds)
 
 void archMemoryBarrier(void)
 {
+#ifdef _MSC_VER
+    MemoryBarrier();
+#else
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
+#endif
 }
 
 void* archThreadBeginEmulationProfile(int enable) { return NULL; }
@@ -223,12 +235,22 @@ int archCreateDirectory(const char* pathname)
 const char* archGetCurrentDirectory(void)
 {
     static char buf[1024];
+#ifdef _WIN32
+    if (_getcwd(buf, sizeof(buf)) == NULL) return ".";
+    for (char* p = buf; *p; p++) if (*p == '\\') *p = '/';
+    return buf;
+#else
     return getcwd(buf, sizeof(buf)) ? buf : ".";
+#endif
 }
 
 void archSetCurrentDirectory(const char* pathname)
 {
+#ifdef _WIN32
+    if (_chdir(pathname) != 0) {
+#else
     if (chdir(pathname) != 0) {
+#endif
         /* Nothing sensible to do; callers do not check either. */
     }
 }
@@ -246,6 +268,47 @@ int archFileDelete(const char* fileName)
 
 /* ---- Glob ----------------------------------------------------------------- */
 
+#ifdef _WIN32
+/* Wildcards in the last part only, as in the Windows build. Paths are UTF-8
+** and keep the pattern's directory as written, joined with '/'. */
+ArchGlob* archGlob(const char* pattern, int flags)
+{
+    wchar_t           patternW[1024];
+    WIN32_FIND_DATAW  wfd;
+    HANDLE            handle;
+    ArchGlob*         globHandle;
+    const char*       slash = strrchr(pattern, '/');
+    const char*       bslash = strrchr(pattern, '\\');
+    size_t            dirLen;
+
+    if (bslash > slash) slash = bslash;
+    dirLen = slash ? (size_t)(slash - pattern) + 1 : 0;
+    if (MultiByteToWideChar(CP_UTF8, 0, pattern, -1, patternW, 1024) == 0) return NULL;
+    handle = FindFirstFileW(patternW, &wfd);
+    if (handle == INVALID_HANDLE_VALUE) return NULL;
+
+    globHandle = (ArchGlob*)calloc(1, sizeof(ArchGlob));
+    do {
+        int   isDir = (wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+        char  name[MAX_PATH * 3];
+        char* store;
+
+        if (wcscmp(wfd.cFileName, L".") == 0 || wcscmp(wfd.cFileName, L"..") == 0) continue;
+        if (!((isDir && (flags & ARCH_GLOB_DIRS)) || (!isDir && (flags & ARCH_GLOB_FILES)))) continue;
+        if (WideCharToMultiByte(CP_UTF8, 0, wfd.cFileName, -1, name, sizeof(name), NULL, NULL) == 0) continue;
+        store = (char*)malloc(dirLen + strlen(name) + 1);
+        if (store == NULL) break;
+        memcpy(store, pattern, dirLen);
+        if (dirLen > 0) store[dirLen - 1] = '/';
+        strcpy(store + dirLen, name);
+        globHandle->pathVector = (char**)realloc(globHandle->pathVector,
+                                                 sizeof(char*) * (globHandle->count + 1));
+        globHandle->pathVector[globHandle->count++] = store;
+    } while (FindNextFileW(handle, &wfd));
+    FindClose(handle);
+    return globHandle;
+}
+#else
 ArchGlob* archGlob(const char* pattern, int flags)
 {
     ArchGlob* globHandle;
@@ -272,6 +335,7 @@ ArchGlob* archGlob(const char* pattern, int flags)
     globfree(&g);
     return globHandle;
 }
+#endif
 
 void archGlobFree(ArchGlob* globHandle)
 {

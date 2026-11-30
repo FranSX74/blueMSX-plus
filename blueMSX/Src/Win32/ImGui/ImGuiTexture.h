@@ -60,7 +60,7 @@ private:
     ImGuiDynamicTexture(const ImGuiDynamicTexture&) = delete;
     ImGuiDynamicTexture& operator=(const ImGuiDynamicTexture&) = delete;
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(BLUEMSX_SDL_TOOLS)
     ID3D11Texture2D*          tex = nullptr;
     ID3D11ShaderResourceView* srv = nullptr;
 #else

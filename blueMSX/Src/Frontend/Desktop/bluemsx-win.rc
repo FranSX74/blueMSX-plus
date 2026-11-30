@@ -1,0 +1,3 @@
+// blueMSX+ frontends (CMake build), Windows: the application icon, the same
+// one the Win32 build has. The first icon is the one Explorer shows.
+1 ICON "../../Resources/bluemsx.ico"

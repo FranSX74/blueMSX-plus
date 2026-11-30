@@ -17,7 +17,19 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <direct.h>
+#define mkdir(path, mode) _mkdir(path)
+#define realpath(path, out) _fullpath(out, path, PLATFORM_PATH_MAX)
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & S_IFMT) == S_IFDIR)
+#define S_ISREG(m) (((m) & S_IFMT) == S_IFREG)
+#endif
+#else
 #include <unistd.h>
+#endif
 
 static PlatformPaths paths;
 
@@ -53,7 +65,7 @@ int platformMakeDirs(const char* dir)
     if (platformIsDir(dir)) return 0;
     snprintf(buf, sizeof(buf), "%s", dir);
     for (p = buf + 1; *p; p++) {
-        if (*p == '/') {
+        if (*p == '/' && p[-1] != ':') {    /* not the root of a Windows drive */
             *p = 0;
             if (mkdir(buf, 0755) != 0 && errno != EEXIST) return -1;
             *p = '/';
@@ -62,16 +74,47 @@ int platformMakeDirs(const char* dir)
     return mkdir(buf, 0755) == 0 || errno == EEXIST ? 0 : -1;
 }
 
+#ifdef _WIN32
+/* Windows hands out paths with backslashes; the platform layer joins with '/',
+** which Windows accepts as well. */
+static void forwardSlashes(char* path)
+{
+    for (; *path; path++) if (*path == '\\') *path = '/';
+}
+
+static const char* envPath(const char* name)
+{
+    static char buf[4][PLATFORM_PATH_MAX];
+    static int  next;
+    const char* value = getenv(name);
+    char*       out;
+
+    if (value == NULL || !*value) return NULL;
+    out = buf[next++ & 3];
+    snprintf(out, PLATFORM_PATH_MAX, "%s", value);
+    forwardSlashes(out);
+    return out;
+}
+#endif
+
 static const char* homeDir(void)
 {
+#ifdef _WIN32
+    const char* home = envPath("USERPROFILE");
+#else
     const char* home = getenv("HOME");
+#endif
     return home != NULL && *home ? home : ".";
 }
 
 static void exeDir(const char* argv0, char* out, int outSize)
 {
     char buf[PLATFORM_PATH_MAX];
+#ifdef _WIN32
+    int n = (int)GetModuleFileNameA(NULL, buf, sizeof(buf) - 1);
+#else
     ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+#endif
     char* slash;
 
     if (n > 0) {
@@ -81,6 +124,9 @@ static void exeDir(const char* argv0, char* out, int outSize)
         snprintf(out, outSize, ".");
         return;
     }
+#ifdef _WIN32
+    forwardSlashes(buf);
+#endif
     slash = strrchr(buf, '/');
     if (slash != NULL) *slash = 0;
     snprintf(out, outSize, "%s", buf);
@@ -108,6 +154,9 @@ static void findDataDir(const char* argv0)
         if (realpath(candidate, paths.dataDir) == NULL) {
             snprintf(paths.dataDir, sizeof(paths.dataDir), "%s", candidate);
         }
+#ifdef _WIN32
+        forwardSlashes(paths.dataDir);
+#endif
         return;
     }
 
@@ -122,6 +171,23 @@ static void findDataDir(const char* argv0)
 #endif
 }
 
+#ifdef _WIN32
+/* %APPDATA%/bluemsx; there is no older layout to keep using. */
+static void findConfigDir(void)
+{
+    const char* env = getenv("BLUEMSX_CONFIG_DIR");
+    const char* appData = envPath("APPDATA");
+
+    paths.legacyDir[0] = 0;
+    if (env != NULL && *env) {
+        snprintf(paths.configDir, sizeof(paths.configDir), "%s", env);
+        forwardSlashes(paths.configDir);
+    }
+    else {
+        snprintf(paths.configDir, sizeof(paths.configDir), "%s/bluemsx", appData ? appData : homeDir());
+    }
+}
+#else
 static void findConfigDir(void)
 {
     char xdg[PLATFORM_PATH_MAX];
@@ -155,6 +221,8 @@ static void findConfigDir(void)
     }
 }
 
+#endif
+
 static void findOpenMsxDirs(void)
 {
     const char* userData = getenv("OPENMSX_USER_DATA");
@@ -170,7 +238,11 @@ static void findOpenMsxDirs(void)
             snprintf(paths.openMsxRomDirs[n++], PLATFORM_PATH_MAX, "%s", dir);
         }
     }
+#ifdef _WIN32
+    snprintf(dir, sizeof(dir), "%s/Documents/openMSX/share/systemroms", homeDir());
+#else
     snprintf(dir, sizeof(dir), "%s/.openMSX/share/systemroms", homeDir());
+#endif
     if (platformIsDir(dir) && (n == 0 || strcmp(dir, paths.openMsxRomDirs[0]) != 0)) {
         snprintf(paths.openMsxRomDirs[n++], PLATFORM_PATH_MAX, "%s", dir);
     }

@@ -109,6 +109,7 @@ static const char* const bodyFonts[] = {
     "/usr/share/fonts/dejavu/DejaVuSans.ttf",
     "/usr/local/share/fonts/noto/NotoSans-Regular.ttf",
     "/usr/local/share/fonts/dejavu/DejaVuSans.ttf",
+    "C:/Windows/Fonts/segoeui.ttf",
     NULL
 };
 static const char* const strongFonts[] = {
@@ -121,6 +122,7 @@ static const char* const strongFonts[] = {
     "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
     "/usr/local/share/fonts/noto/NotoSans-SemiBold.ttf",
     "/usr/local/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+    "C:/Windows/Fonts/seguisb.ttf",
     NULL
 };
 static const char* const monoFonts[] = {
@@ -131,6 +133,7 @@ static const char* const monoFonts[] = {
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
     "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
     "/usr/local/share/fonts/dejavu/DejaVuSansMono.ttf",
+    "C:/Windows/Fonts/consola.ttf",
     NULL
 };
 static const char* const cjkFonts[] = {
@@ -138,6 +141,8 @@ static const char* const cjkFonts[] = {
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
     "/usr/local/share/fonts/noto/NotoSansCJK-Regular.ttc",
+    "C:/Windows/Fonts/YuGothM.ttc",
+    "C:/Windows/Fonts/msgothic.ttc",
     NULL
 };
 
@@ -205,6 +210,23 @@ static const struct { ImWchar segoe, nerd; } nerdIcons[] = {
 ** "Propo" faces draw the symbols at their size, the "Mono" ones in one cell. */
 static std::string fontconfigFile(const char* pattern)
 {
+#ifdef _WIN32
+    /* No fontconfig: Windows has the Segoe icon fonts the tools were made for. */
+    static const struct { const char* pattern; const char* file; } windowsFonts[] = {
+        { ":family=Segoe Fluent Icons", "SegoeIcons.ttf" },
+        { ":family=Segoe MDL2 Assets",  "segmdl2.ttf" },
+    };
+    const char* windir = getenv("WINDIR");
+    for (const auto& f : windowsFonts) {
+        if (strcmp(pattern, f.pattern) != 0) continue;
+        std::string path = std::string(windir ? windir : "C:/Windows") + "/Fonts/" + f.file;
+        if (FILE* probe = fopen(path.c_str(), "rb")) {
+            fclose(probe);
+            return path;
+        }
+    }
+    return std::string();
+#else
     char cmd[160];
     char line[1024];
     std::string file;
@@ -225,6 +247,7 @@ static std::string fontconfigFile(const char* pattern)
     }
     pclose(f);
     return file;
+#endif
 }
 
 /* ImGui sizes a font by its ascent plus descent (hhea), the tools by its em:

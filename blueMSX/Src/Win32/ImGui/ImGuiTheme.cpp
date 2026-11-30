@@ -39,7 +39,7 @@
 #include "ImGuiTheme.h"
 #include "imgui_internal.h"
 #include "ImGuiHost.h"
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(BLUEMSX_SDL_TOOLS)
 extern "C" {
 #include "../Win32Common.h"
 }
@@ -77,7 +77,7 @@ static ImU32 over(ImU32 c, ImU32 under, float a)
     return IM_COL32(r, g, b, 255);
 }
 
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(BLUEMSX_SDL_TOOLS)
 bool imguiThemeIsDark()
 {
     return win32CommonIsDarkMode() != FALSE;

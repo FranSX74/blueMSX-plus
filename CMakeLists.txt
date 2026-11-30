@@ -15,6 +15,9 @@
 # Windows keeps building with Make/msvc20xx/blueMSX.sln.
 
 cmake_minimum_required(VERSION 3.21)
+if(POLICY CMP0205)
+    cmake_policy(SET CMP0205 NEW) # COPY_ON_ERROR copies whole data directories
+endif()
 project(bluemsx-plus VERSION 3.1.1 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
@@ -35,6 +38,19 @@ set(CMAKE_CXX_EXTENSIONS ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
 find_package(SDL3 REQUIRED CONFIG)
+
+if(MSVC)
+    # Sources and translations are UTF-8; the CRT's "secure" nags and the
+    # min/max macros of windows.h are not wanted anywhere.
+    add_compile_options(/utf-8 /MP)
+    add_compile_definitions(_CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS)
+    # Force-include a header: GCC/Clang -include, MSVC /FI.
+    set(BMX_FORCE_INCLUDE /FI)
+    set(BMX_WARN)
+else()
+    set(BMX_FORCE_INCLUDE -include)
+    set(BMX_WARN -Wall -Wno-unused-parameter)
+endif()
 
 set(BMX ${CMAKE_SOURCE_DIR}/blueMSX)
 set(BMX_DATADIR ${CMAKE_INSTALL_FULL_DATADIR}/bluemsx)
@@ -59,7 +75,9 @@ foreach(_line IN LISTS _lines)
     # Agent Control (Src/Control) is driven only from Win32 and talks over
     # Win32 pipes; the ImGui copy in ThirdParty is the Win32 build's (with
     # its DX11/Win32 backends): the Linux frontends bring their own.
-    if(_src MATCHES "^Src/(Win32|Theme|ThirdParty)/" OR _src MATCHES "(msxgr\\.cpp|iowin32\\.c)$")
+    # On Windows the Game Reader (msxgr.cpp) and minizip's Win32 file I/O stay.
+    if(_src MATCHES "^Src/(Win32|Theme|ThirdParty)/" OR
+       (NOT WIN32 AND _src MATCHES "(msxgr\\.cpp|iowin32\\.c)$"))
         if(_src MATCHES "^Src/Theme/")
             list(APPEND BMX_THEME_SOURCES ${BMX}/${_src})
         endif()
@@ -95,8 +113,16 @@ list(APPEND BMX_CORE_SOURCES ${BMX}/Src/SoundChips/MidiRecorder.cpp
 # headers they include, for them alone, and they are C++23 (<expected>).
 set(BMX_UNAPINET ${BMX}/Src/IoDevice/UnapiNet)
 list(APPEND BMX_CORE_SOURCES ${BMX_UNAPINET}/UnapiNet.cc ${BMX_UNAPINET}/romMapperUnapiNet.cpp)
+if(MSVC)
+    set(_unapinet_opts /std:c++latest)
+    set(_unapinet_defs NOMINMAX)
+else()
+    set(_unapinet_opts -std=c++23)
+    set(_unapinet_defs)
+endif()
 set_source_files_properties(${BMX_UNAPINET}/UnapiNet.cc ${BMX_UNAPINET}/romMapperUnapiNet.cpp
-    PROPERTIES INCLUDE_DIRECTORIES ${BMX_UNAPINET}/compat COMPILE_OPTIONS -std=c++23)
+    PROPERTIES INCLUDE_DIRECTORIES ${BMX_UNAPINET}/compat COMPILE_OPTIONS "${_unapinet_opts}"
+    COMPILE_DEFINITIONS "${_unapinet_defs}")
 list(REMOVE_DUPLICATES BMX_CORE_SOURCES)
 list(LENGTH BMX_CORE_SOURCES _n)
 message(STATUS "blueMSX+ core: ${_n} source files")
@@ -115,15 +141,20 @@ set(BMX_COMPAT_HEADER ${BMX}/Src/Platform/PlatformCompat.h)
 add_library(bluemsx-core STATIC ${BMX_CORE_SOURCES})
 target_include_directories(bluemsx-core PUBLIC ${BMX_CORE_INCLUDES})
 target_compile_definitions(bluemsx-core PUBLIC ${BMX_COMMON_DEFS})
-target_compile_options(bluemsx-core PUBLIC "SHELL:-include ${BMX_COMPAT_HEADER}")
+target_compile_options(bluemsx-core PUBLIC "SHELL:${BMX_FORCE_INCLUDE} ${BMX_COMPAT_HEADER}")
 # Legacy code: quiet, and GCC 14+ needs -fpermissive for its function pointer
 # casts in C.
-target_compile_options(bluemsx-core PRIVATE -w
+target_compile_options(bluemsx-core PRIVATE $<IF:$<BOOL:${MSVC}>,/w,-w>
     $<$<COMPILE_LANG_AND_ID:C,GNU>:-fpermissive>
     $<$<COMPILE_LANG_AND_ID:C,Clang>:-Wno-incompatible-pointer-types -Wno-int-conversion -Wno-implicit-function-declaration>
     $<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-Wno-c++11-narrowing>
-    $<$<COMPILE_LANGUAGE:CXX>:-fpermissive>)
-target_link_libraries(bluemsx-core PUBLIC m)
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fpermissive>
+    $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive>)
+if(WIN32)
+    target_link_libraries(bluemsx-core PUBLIC ws2_32 iphlpapi winmm)
+else()
+    target_link_libraries(bluemsx-core PUBLIC m)
+endif()
 
 # The skin engine, for the frontends that draw the classic blueMSX window (the
 # bitmap and text primitives it calls are theirs to implement).
@@ -131,9 +162,10 @@ list(REMOVE_DUPLICATES BMX_THEME_SOURCES)
 add_library(bluemsx-theme STATIC ${BMX_THEME_SOURCES} ${BMX}/Src/Frontend/Common/ThemeClassic.c)
 target_include_directories(bluemsx-theme PUBLIC ${BMX}/Src/Frontend/Common ${BMX}/Src/Platform ${BMX}/Src/Platform/compat)
 target_link_libraries(bluemsx-theme PUBLIC bluemsx-core)
-target_compile_options(bluemsx-theme PRIVATE -w
+target_compile_options(bluemsx-theme PRIVATE $<IF:$<BOOL:${MSVC}>,/w,-w>
     $<$<COMPILE_LANG_AND_ID:C,GNU>:-fpermissive>
-    $<$<COMPILE_LANGUAGE:CXX>:-fpermissive>)
+    $<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-fpermissive>
+    $<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/permissive>)
 
 # ---- Platform layer ----------------------------------------------------------
 
@@ -156,11 +188,22 @@ add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/PlatformScreenShot.c
     ${BMX}/Src/Platform/PlatformSystem.c
     ${BMX}/Src/Platform/PlatformUi.c)
+if(WIN32)
+    # Agent Control, network, serial and video-in are POSIX for now.
+    get_target_property(_platform_sources bluemsx-platform SOURCES)
+    list(REMOVE_ITEM _platform_sources
+        ${BMX}/Src/Platform/PlatformControl.c ${BMX}/Src/Platform/PlatformEth.c
+        ${BMX}/Src/Platform/PlatformUart.c ${BMX}/Src/Platform/PlatformVideoIn.c)
+    list(APPEND _platform_sources ${BMX}/Src/Platform/PlatformWinStubs.c)
+    set_target_properties(bluemsx-platform PROPERTIES SOURCES "${_platform_sources}")
+    # <strings.h> and plain mutexes for the shared code.
+    target_include_directories(bluemsx-platform PUBLIC ${BMX}/Src/Platform/compat/win)
+endif()
 # posix_openpt and friends; PlatformCompat.h is included before the file's own defines.
 set_source_files_properties(${BMX}/Src/Platform/PlatformUart.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
 target_include_directories(bluemsx-platform PUBLIC ${BMX}/Src/Platform)
 target_compile_definitions(bluemsx-platform PRIVATE BLUEMSX_INSTALL_DATADIR="${BMX_DATADIR}")
-target_compile_options(bluemsx-platform PRIVATE -Wall -Wno-unused-parameter -Wno-missing-braces)
+target_compile_options(bluemsx-platform PRIVATE ${BMX_WARN} $<$<NOT:$<BOOL:${MSVC}>>:-Wno-missing-braces>)
 target_link_libraries(bluemsx-platform PUBLIC bluemsx-core SDL3::SDL3 Threads::Threads)
 find_package(Threads REQUIRED)
 
@@ -218,8 +261,13 @@ endif()
 function(bluemsx_frontend target)
     add_executable(${target} ${ARGN} $<TARGET_OBJECTS:bluemsx-platform>)
     target_link_libraries(${target} PRIVATE bluemsx-platform bluemsx-core SDL3::SDL3)
-    target_compile_options(${target} PRIVATE -Wall -Wno-unused-parameter)
+    target_compile_options(${target} PRIVATE ${BMX_WARN})
     target_include_directories(${target} PRIVATE ${BMX}/Src/Frontend/Common)
+    if(WIN32)
+        # A windowed program (no console behind it), with the blueMSX icon.
+        set_target_properties(${target} PROPERTIES WIN32_EXECUTABLE ON)
+        target_sources(${target} PRIVATE ${BMX}/Src/Frontend/Desktop/bluemsx-win.rc)
+    endif()
     install(TARGETS ${target} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endfunction()
 
@@ -236,7 +284,13 @@ set(BMX_FRONTEND_COMMON ${BMX}/Src/Frontend/Common/FrontendMenus.cpp
 
 # The MCP server (bluemsx-mcp) that lets an AI agent drive a running emulator
 # through Agent Control. Its reference, README.md, is compiled in.
-option(BLUEMSX_MCP "Build the MCP server for Agent Control (bluemsx-mcp)" ON)
+# On Windows, Make/msvc20xx builds it, and Agent Control is not ported to this build yet.
+if(WIN32)
+    set(_mcp_default OFF)
+else()
+    set(_mcp_default ON)
+endif()
+option(BLUEMSX_MCP "Build the MCP server for Agent Control (bluemsx-mcp)" ${_mcp_default})
 if(BLUEMSX_MCP)
     set(_mcp_readme ${BMX}/McpServer/README.md)
     set(_mcp_readme_c ${CMAKE_CURRENT_BINARY_DIR}/McpReadme.c)
@@ -256,8 +310,8 @@ if(BLUEMSX_MCP)
         ${_mcp_readme_c})
     target_include_directories(bluemsx-mcp PRIVATE ${BMX}/McpServer ${BMX}/Src/Control
         ${BMX}/Src/Common ${BMX}/Src/Arch)
-    target_compile_options(bluemsx-mcp PRIVATE "SHELL:-include ${BMX_COMPAT_HEADER}" -Wall
-        -Wno-unused-parameter -Wno-format-truncation)
+    target_compile_options(bluemsx-mcp PRIVATE "SHELL:${BMX_FORCE_INCLUDE} ${BMX_COMPAT_HEADER}" ${BMX_WARN}
+        $<$<NOT:$<BOOL:${MSVC}>>:-Wno-format-truncation>)
     install(TARGETS bluemsx-mcp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
@@ -296,9 +350,15 @@ if(BLUEMSX_FRONTEND_IMGUI OR BLUEMSX_FRONTEND_QT)
         ${BMX_WIMGUI}/LiveFeed.cpp
         ${_vdpviewer_sources})
     target_include_directories(bluemsx-tools PUBLIC ${BMX}/Src/Frontend/Common/ImGuiTools
-        PRIVATE ${BMX}/Src/Frontend/Common/ImGuiTools/compat ${BMX_WIMGUI} ${BMX_WIMGUI}/DetailedMixer ${BMX_WIMGUI}/ControlDeck ${BMX_WIMGUI}/VdpViewer ${BMX}/Src/Platform)
+        PRIVATE ${BMX_WIMGUI} ${BMX_WIMGUI}/DetailedMixer ${BMX_WIMGUI}/ControlDeck ${BMX_WIMGUI}/VdpViewer ${BMX}/Src/Platform)
+    if(NOT WIN32)
+        # The few Win32 names the tools use (Windows has the real ones).
+        target_include_directories(bluemsx-tools PRIVATE ${BMX}/Src/Frontend/Common/ImGuiTools/compat)
+    endif()
+    # Their textures are SDL ones on Windows too (Win32/ImGui/ImGuiTexture.h).
+    target_compile_definitions(bluemsx-tools PUBLIC BLUEMSX_SDL_TOOLS)
     target_link_libraries(bluemsx-tools PUBLIC imgui PRIVATE bluemsx-core)
-    target_compile_options(bluemsx-tools PRIVATE -Wall -Wno-unused-parameter -Wno-deprecated-enum-float-conversion)
+    target_compile_options(bluemsx-tools PRIVATE ${BMX_WARN} $<$<NOT:$<BOOL:${MSVC}>>:-Wno-deprecated-enum-float-conversion>)
 endif()
 
 if(BLUEMSX_FRONTEND_IMGUI)
@@ -335,7 +395,7 @@ endif()
 set(BMX_DATA_DIRS Machines Databases "Keyboard Config" "Shortcut Profiles" Themes)
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/share/bluemsx)
 foreach(_d IN LISTS BMX_DATA_DIRS)
-    file(CREATE_LINK "${BMX}/ReleaseFiles/${_d}" "${CMAKE_BINARY_DIR}/share/bluemsx/${_d}" SYMBOLIC)
+    file(CREATE_LINK "${BMX}/ReleaseFiles/${_d}" "${CMAKE_BINARY_DIR}/share/bluemsx/${_d}" SYMBOLIC COPY_ON_ERROR)
     install(DIRECTORY "${BMX}/ReleaseFiles/${_d}" DESTINATION ${CMAKE_INSTALL_DATADIR}/bluemsx)
 endforeach()
 # Desktop menu entries and their icon (the 256 px image of bluemsx.ico).
@@ -352,6 +412,6 @@ endif()
 # Artwork of the built-in Classic themes (Windows resources on Win32).
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/share/bluemsx/Classic)
 foreach(_d classic classic_dark)
-    file(CREATE_LINK "${BMX}/Src/Resources/${_d}" "${CMAKE_BINARY_DIR}/share/bluemsx/Classic/${_d}" SYMBOLIC)
+    file(CREATE_LINK "${BMX}/Src/Resources/${_d}" "${CMAKE_BINARY_DIR}/share/bluemsx/Classic/${_d}" SYMBOLIC COPY_ON_ERROR)
     install(DIRECTORY "${BMX}/Src/Resources/${_d}" DESTINATION ${CMAKE_INSTALL_DATADIR}/bluemsx/Classic)
 endforeach()

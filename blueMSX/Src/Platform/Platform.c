@@ -196,6 +196,39 @@ static void buildCommandLine(int argc, char** argv, char* out, int outSize)
     }
 }
 
+/* The first of the desktop's preferred languages blueMSX has, else English. */
+static int systemLanguage(void)
+{
+    static const struct { const char* code; const char* country; int lang; } map[] = {
+        { "sv", NULL, EMU_LANG_SWEDISH },    { "ja", NULL, EMU_LANG_JAPANESE },
+        { "pt", NULL, EMU_LANG_PORTUGUESE }, { "fr", NULL, EMU_LANG_FRENCH },
+        { "nl", NULL, EMU_LANG_DUTCH },      { "es", NULL, EMU_LANG_SPANISH },
+        { "it", NULL, EMU_LANG_ITALIAN },    { "fi", NULL, EMU_LANG_FINNISH },
+        { "ko", NULL, EMU_LANG_KOREAN },     { "de", NULL, EMU_LANG_GERMAN },
+        { "pl", NULL, EMU_LANG_POLISH },     { "ru", NULL, EMU_LANG_RUSSIAN },
+        { "ca", NULL, EMU_LANG_CATALAN },    { "zh", "TW", EMU_LANG_CHINESETRAD },
+        { "zh", "HK", EMU_LANG_CHINESETRAD },{ "zh", NULL, EMU_LANG_CHINESESIMP },
+        { "en", NULL, EMU_LANG_ENGLISH },
+    };
+    int count = 0;
+    int lang = EMU_LANG_ENGLISH;
+    SDL_Locale** locales = SDL_GetPreferredLocales(&count);
+    int i, j;
+
+    for (i = 0; locales != NULL && i < count; i++) {
+        for (j = 0; j < (int)(sizeof(map) / sizeof(map[0])); j++) {
+            if (strcmp(locales[i]->language, map[j].code) != 0) continue;
+            if (map[j].country != NULL &&
+                (locales[i]->country == NULL || strcmp(locales[i]->country, map[j].country) != 0)) continue;
+            lang = map[j].lang;
+            goto found;
+        }
+    }
+found:
+    SDL_free(locales);
+    return lang;
+}
+
 int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
 {
     static char cmdLine[CMDLINE_MAX];
@@ -221,8 +254,9 @@ int platformInit(int argc, char** argv, const FrontendHooks* frontendHooks)
     setupDirectories();
 
     resetProperties = emuCheckResetArgument(cmdLine);
-    /* As on Windows: a new configuration syncs to the PC vblank. */
-    properties = propCreate(resetProperties, 0, P_KBD_EUROPEAN, 1, "");
+    /* As on Windows: a new configuration syncs to the PC vblank, and starts in
+    ** the desktop's language. */
+    properties = propCreate(resetProperties, systemLanguage(), P_KBD_EUROPEAN, 1, "");
     if (resetProperties == 2) {
         propDestroy(properties);
         properties = NULL;

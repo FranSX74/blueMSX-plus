@@ -192,8 +192,24 @@ static void applyWindowSettings()
         if (zoom < 1) zoom = 1;
         if (zoom > 8) zoom = 8;
         SDL_RestoreWindow(window);
-        SDL_SetWindowSize(window, PLATFORM_SCREEN_WIDTH * zoom,
-                          PLATFORM_SCREEN_HEIGHT * zoom + (int)barHeight());
+        /* A zoom that fits the desktop's usable area, and the window inside it
+        ** (it grows from its top-left corner). Tiling compositors ignore this. */
+        SDL_Rect area;
+        bool haveArea = SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &area);
+        while (haveArea && zoom > 1 &&
+               (PLATFORM_SCREEN_WIDTH * zoom > area.w ||
+                PLATFORM_SCREEN_HEIGHT * zoom + (int)barHeight() + 32 > area.h)) {
+            zoom--;
+        }
+        int w = PLATFORM_SCREEN_WIDTH * zoom;
+        int h = PLATFORM_SCREEN_HEIGHT * zoom + (int)barHeight();
+        SDL_SetWindowSize(window, w, h);
+        int x, y;
+        if (haveArea && SDL_GetWindowPosition(window, &x, &y)) {
+            int nx = SDL_clamp(x, area.x, SDL_max(area.x, area.x + area.w - w));
+            int ny = SDL_clamp(y, area.y + 32, SDL_max(area.y + 32, area.y + area.h - h));
+            if (nx != x || ny != y) SDL_SetWindowPosition(window, nx, ny);
+        }
     }
 }
 
@@ -216,12 +232,15 @@ static void setupFonts(float scale)
         "/usr/share/fonts/TTF/DejaVuSans.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
         "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
         NULL
     };
     static const char* const cjk[] = {
         "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
         "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
         "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
+        "C:/Windows/Fonts/YuGothM.ttc",
+        "C:/Windows/Fonts/msgothic.ttc",
         NULL
     };
     static const char* const mono[] = {
@@ -231,6 +250,7 @@ static void setupFonts(float scale)
         "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
         "/usr/share/fonts/dejavu/DejaVuSansMono.ttf",
+        "C:/Windows/Fonts/consola.ttf",
         NULL
     };
     ImGuiIO& io = ImGui::GetIO();

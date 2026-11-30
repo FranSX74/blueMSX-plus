@@ -30,7 +30,7 @@
 #include "ControlDeck.h"
 #include "ToolText.h"
 extern "C" {
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(BLUEMSX_SDL_TOOLS)
 #include "../../Win32Common.h"
 #include "../../Win32Menu.h"
 #include "../../Win32ShortcutsConfig.h"

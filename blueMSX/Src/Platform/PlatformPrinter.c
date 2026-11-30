@@ -28,17 +28,27 @@
 
 #include <errno.h>
 #include <fcntl.h>
-#include <pthread.h>
-#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
 #include <time.h>
+#ifdef _WIN32
+/* No CUPS: pages always go to the PNG folder, raw output to a file or device. */
+#include <io.h>
+#define O_CLOEXEC 0
+#define BLUEMSX_PRINTER_O_BINARY O_BINARY
+#else
+#include <pthread.h>
+#include <spawn.h>
+#include <sys/wait.h>
 #include <unistd.h>
+#define BLUEMSX_PRINTER_O_BINARY 0
+#endif
 
+#ifndef _WIN32
 extern char** environ;
+#endif
 
 typedef UInt8         BYTE;
 typedef int           BOOL;
@@ -76,12 +86,13 @@ static const char* printerDir(char* out)
     return out;
 }
 
-static void tell(FrontendMessageKind kind, const char* text)
+static void printerTell(FrontendMessageKind kind, const char* text)
 {
     if (kind == FRONTEND_MESSAGE_INFO && !platformGetProperties()->capture.showCompletionToast) return;
     platformFrontendMessage(kind, text);
 }
 
+#ifndef _WIN32
 /* Runs lp with `args` (NULL-terminated, after "lp"), stdin from `inFd` when
 ** it is not -1. Returns the pid, or -1. */
 static pid_t spawnLp(const char* const* args, int inFd)
@@ -124,15 +135,16 @@ static void* lpWaiter(void* arg)
     unlink(job->path);
     if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
         snprintf(text, sizeof(text), "Page sent to printer %s", job->queue);
-        tell(FRONTEND_MESSAGE_INFO, text);
+        printerTell(FRONTEND_MESSAGE_INFO, text);
     }
     else {
         snprintf(text, sizeof(text), "Printer %s did not accept the page (lp failed)", job->queue);
-        tell(FRONTEND_MESSAGE_WARNING, text);
+        printerTell(FRONTEND_MESSAGE_WARNING, text);
     }
     free(job);
     return NULL;
 }
+#endif
 
 static void put32(UInt8* p, UInt32 v)
 {
@@ -208,7 +220,11 @@ static void timeStamp(char* out, int size)
     time_t    now = time(NULL);
     struct tm tm;
 
+#ifdef _WIN32
+    localtime_s(&tm, &now);
+#else
     localtime_r(&now, &tm);
+#endif
     strftime(out, (size_t)size, "%Y%m%d-%H%M%S", &tm);
 }
 
@@ -226,14 +242,15 @@ static void emitPage(const BYTE* ink, int top, int bottom, ULONG pageNo)
         platformPathJoin(path, sizeof(path), printerDir(dir), name);
         if (!writePagePng(path, ink, top, bottom)) {
             snprintf(text, sizeof(text), "Could not write %s", path);
-            tell(FRONTEND_MESSAGE_WARNING, text);
+            printerTell(FRONTEND_MESSAGE_WARNING, text);
             return;
         }
         snprintf(text, sizeof(text), "Printed page saved: %s", path);
-        tell(FRONTEND_MESSAGE_INFO, text);
+        printerTell(FRONTEND_MESSAGE_INFO, text);
         return;
     }
 
+#ifndef _WIN32
     {
         const char* tmp = getenv("TMPDIR");
         char        title[64];
@@ -246,13 +263,13 @@ static void emitPage(const BYTE* ink, int top, int bottom, ULONG pageNo)
         snprintf(path, sizeof(path), "%s/bluemsx-page-XXXXXX.png", tmp && *tmp ? tmp : "/tmp");
         fd = mkstemps(path, 4);
         if (fd < 0) {
-            tell(FRONTEND_MESSAGE_WARNING, "Could not create a temporary file for the printer");
+            printerTell(FRONTEND_MESSAGE_WARNING, "Could not create a temporary file for the printer");
             return;
         }
         close(fd);
         if (!writePagePng(path, ink, top, bottom)) {
             unlink(path);
-            tell(FRONTEND_MESSAGE_WARNING, "Could not write the page for the printer");
+            printerTell(FRONTEND_MESSAGE_WARNING, "Could not write the page for the printer");
             return;
         }
         snprintf(title, sizeof(title), "blueMSX+ (%lu)", pageNo);
@@ -270,7 +287,7 @@ static void emitPage(const BYTE* ink, int top, int bottom, ULONG pageNo)
         if (job->pid < 0) {
             unlink(path);
             free(job);
-            tell(FRONTEND_MESSAGE_WARNING, "Could not run lp: is CUPS installed?");
+            printerTell(FRONTEND_MESSAGE_WARNING, "Could not run lp: is CUPS installed?");
             return;
         }
         snprintf(job->path, sizeof(job->path), "%s", path);
@@ -278,12 +295,15 @@ static void emitPage(const BYTE* ink, int top, int bottom, ULONG pageNo)
         if (pthread_create(&thread, NULL, lpWaiter, job) == 0) pthread_detach(thread);
         else lpWaiter(job);
     }
+#endif
 }
 
 /* ---- Raw printer ------------------------------------------------------------ */
 
 static int   rawFd = -1;        /* device, file, or pipe to lp */
+#ifndef _WIN32
 static pid_t rawLp = -1;
+#endif
 
 static void rawClose(void)
 {
@@ -291,14 +311,16 @@ static void rawClose(void)
         close(rawFd);
         rawFd = -1;
     }
+#ifndef _WIN32
     if (rawLp > 0) {
         int status = 0;
         while (waitpid(rawLp, &status, 0) < 0 && errno == EINTR) {}
         if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-            tell(FRONTEND_MESSAGE_WARNING, "The printer did not accept the raw print job (lp failed)");
+            printerTell(FRONTEND_MESSAGE_WARNING, "The printer did not accept the raw print job (lp failed)");
         }
         rawLp = -1;
     }
+#endif
 }
 
 /* Opened on the first byte, so a printer port nobody uses never starts a job. */
@@ -309,15 +331,20 @@ static int rawOpen(void)
 
     if (rawFd >= 0) return 1;
 
+#ifdef _WIN32
+    if (p->ports.Lpt.portName[0] != 0 && strchr(p->ports.Lpt.portName, ':') != NULL) {
+#else
     if (p->ports.Lpt.portName[0] == '/') {
-        rawFd = open(p->ports.Lpt.portName, O_WRONLY | O_CLOEXEC | O_APPEND);
+#endif
+        rawFd = open(p->ports.Lpt.portName, O_WRONLY | O_CLOEXEC | O_APPEND | BLUEMSX_PRINTER_O_BINARY);
         if (rawFd < 0) {
             char text[PLATFORM_PATH_MAX + 64];
             snprintf(text, sizeof(text), "Could not open %s: %s", p->ports.Lpt.portName, strerror(errno));
-            tell(FRONTEND_MESSAGE_WARNING, text);
+            printerTell(FRONTEND_MESSAGE_WARNING, text);
         }
         return rawFd >= 0;
     }
+#ifndef _WIN32
     if (outQueue[0]) {
         const char* args[] = { "-d", outQueue, "-t", "blueMSX+", "-o", "raw", NULL };
         int fds[2];
@@ -327,12 +354,13 @@ static int rawOpen(void)
         close(fds[0]);
         if (rawLp < 0) {
             close(fds[1]);
-            tell(FRONTEND_MESSAGE_WARNING, "Could not run lp: is CUPS installed?");
+            printerTell(FRONTEND_MESSAGE_WARNING, "Could not run lp: is CUPS installed?");
             return 0;
         }
         rawFd = fds[1];
         return 1;
     }
+#endif
     {
         char dir[PLATFORM_PATH_MAX];
         char name[96];
@@ -340,7 +368,7 @@ static int rawOpen(void)
         timeStamp(stamp, sizeof(stamp));
         snprintf(name, sizeof(name), "blueMSX-%s.prn", stamp);
         platformPathJoin(path, sizeof(path), printerDir(dir), name);
-        rawFd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+        rawFd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | BLUEMSX_PRINTER_O_BINARY, 0644);
         return rawFd >= 0;
     }
 }
@@ -2510,7 +2538,11 @@ int archPrinterCreate(void)
 {
     Properties* pProperties = propGetGlobalProperties();
     printerType = pProperties->ports.Lpt.emulation;
+#ifdef _WIN32
+    outQueue[0] = 0;
+#else
     snprintf(outQueue, sizeof(outQueue), "%s", pProperties->ports.Lpt.name);
+#endif
 
     if (printerType == P_LPT_RAW) {
         return printerRawCreate();
@@ -2552,6 +2584,10 @@ void archPrinterSetMsxFont(void* romData, UInt32 size)
 
 int platformPrinterListQueues(char names[][256], int max)
 {
+#ifdef _WIN32
+    (void)names; (void)max;
+    return 0;
+#else
     int   n = 0;
     int   fds[2];
     pid_t pid;
@@ -2589,4 +2625,5 @@ int platformPrinterListQueues(char names[][256], int max)
     }
     while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) {}
     return n;
+#endif
 }
