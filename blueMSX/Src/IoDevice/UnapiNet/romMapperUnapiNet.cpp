@@ -19,6 +19,12 @@ extern "C" {
 
 #include <cstdio>
 
+#ifdef _MSC_VER
+// UnapiNet.cc pings with IcmpSendEcho(); its sockets come from ws2_32, which
+// the project links already.
+#pragma comment(lib, "iphlpapi.lib")
+#endif
+
 namespace {
 
 constexpr UInt16 PORT_CMD  = 0x28;

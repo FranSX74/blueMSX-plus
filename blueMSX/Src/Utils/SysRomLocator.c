@@ -21,8 +21,13 @@
 #include <ctype.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <direct.h>
+#define mkdir(dir, mode) _mkdir(dir)
+#else
 #include <dirent.h>
 #include <strings.h>
+#endif
 
 #define MAX_DIRS        16
 #define MAX_PATH_LEN    1024
@@ -91,6 +96,14 @@ static int fileExists(const char* path)
 ** were written for Windows, where Shared Roms/MSX2AR.rom finds MSX2AR.ROM. */
 static int findNoCase(const char* dir, const char* relPath, char* out, int outSize)
 {
+#ifdef _WIN32
+    /* Windows file names ignore case already. */
+    char path[MAX_PATH_LEN];
+    snprintf(path, sizeof(path), "%s/%s", dir, relPath);
+    if (!fileExists(path)) return 0;
+    snprintf(out, outSize, "%s", path);
+    return 1;
+#else
     char path[MAX_PATH_LEN];
     const char* part = relPath;
 
@@ -127,6 +140,7 @@ static int findNoCase(const char* dir, const char* relPath, char* out, int outSi
     if (!fileExists(path)) return 0;
     snprintf(out, outSize, "%s", path);
     return 1;
+#endif
 }
 
 static void addDir(char** list, int* count, const char* dir)

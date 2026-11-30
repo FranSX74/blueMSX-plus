@@ -34,6 +34,10 @@ extern UInt32* boardSysTime;
 #include <string>
 #include <vector>
 
+#ifdef _MSC_VER
+#define strcasecmp _stricmp
+#endif
+
 using namespace openmsx::midi;
 
 namespace {
