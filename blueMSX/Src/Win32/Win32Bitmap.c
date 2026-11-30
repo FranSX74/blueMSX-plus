@@ -36,6 +36,7 @@
 
 // PacketFileSystem.h Need to be included after all other includes
 #include "PacketFileSystem.h"
+#include "Utf8Conv.h"
 
 struct ArchText {
     HFONT hFont;
@@ -178,8 +179,12 @@ ArchBitmap* archBitmapCreateFromFile(const char* filename)
                                      LR_CREATEDIBSECTION | LR_DEFAULTSIZE | LR_LOADFROMFILE);
     }
     else {
-        hBitmap = (HBITMAP)LoadImage(NULL, filename, IMAGE_BITMAP, 0, 0,
-                                     LR_CREATEDIBSECTION | LR_DEFAULTSIZE | LR_LOADFROMFILE);
+        /* The path is UTF-8 (a theme below a folder named with accents, say):
+        ** the ANSI LoadImage would not find it. */
+        wchar_t path[MAX_PATH * 2];
+        PathToWide(filename, path, (int)(sizeof(path) / sizeof(path[0])));
+        hBitmap = (HBITMAP)LoadImageW(NULL, path, IMAGE_BITMAP, 0, 0,
+                                      LR_CREATEDIBSECTION | LR_DEFAULTSIZE | LR_LOADFROMFILE);
     }
 
     return bitmapCreate(hBitmap);

@@ -4,7 +4,9 @@
 ** Writable settings and user data live in one configuration directory:
 **   $BLUEMSX_CONFIG_DIR, if set; otherwise
 **   $XDG_CONFIG_HOME/bluemsx (~/.config/bluemsx), or ~/.blueMSX when only that
-**   one exists (the classic location, kept working).
+**   one exists (the classic location, kept working). On Windows,
+**   <exe>/../config when that folder exists (a portable copy), else
+**   %APPDATA%/bluemsx.
 ** Both ~/.config/bluemsx and ~/.blueMSX are searched for machines and ROMs.
 **
 ** Read-only data (Machines, Databases, ...) comes from the data directory:
@@ -12,7 +14,8 @@
 **   executable's own directory when it holds a Machines folder (portable).
 **
 ** System ROMs are also looked up in openMSX's folder:
-**   $OPENMSX_USER_DATA/systemroms and ~/.openMSX/share/systemroms.
+**   $OPENMSX_USER_DATA/systemroms and ~/.openMSX/share/systemroms
+**   (Documents/openMSX/share/systemroms on Windows).
 **
 ** This program is free software; you can redistribute it and/or modify
 ** it under the terms of the GNU General Public License as published by

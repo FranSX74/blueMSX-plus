@@ -172,15 +172,27 @@ static void findDataDir(const char* argv0)
 }
 
 #ifdef _WIN32
-/* %APPDATA%/bluemsx; there is no older layout to keep using. */
-static void findConfigDir(void)
+/* %APPDATA%/bluemsx; there is no older layout to keep using. A portable
+** copy (bin/, share/ and an empty config/ side by side, say on a USB stick)
+** keeps its settings, saves and captures in that config folder. */
+static void findConfigDir(const char* argv0)
 {
     const char* env = getenv("BLUEMSX_CONFIG_DIR");
     const char* appData = envPath("APPDATA");
+    char exe[PLATFORM_PATH_MAX];
+    char portable[PLATFORM_PATH_MAX];
 
     paths.legacyDir[0] = 0;
+    exeDir(argv0, exe, sizeof(exe));
+    snprintf(portable, sizeof(portable), "%s/../config", exe);
     if (env != NULL && *env) {
         snprintf(paths.configDir, sizeof(paths.configDir), "%s", env);
+        forwardSlashes(paths.configDir);
+    }
+    else if (platformIsDir(portable)) {
+        if (realpath(portable, paths.configDir) == NULL) {
+            snprintf(paths.configDir, sizeof(paths.configDir), "%s", portable);
+        }
         forwardSlashes(paths.configDir);
     }
     else {
@@ -188,13 +200,14 @@ static void findConfigDir(void)
     }
 }
 #else
-static void findConfigDir(void)
+static void findConfigDir(const char* argv0)
 {
     char xdg[PLATFORM_PATH_MAX];
     char classic[PLATFORM_PATH_MAX];
     const char* env = getenv("BLUEMSX_CONFIG_DIR");
     const char* xdgHome = getenv("XDG_CONFIG_HOME");
 
+    (void)argv0;
     if (xdgHome != NULL && *xdgHome == '/') {
         snprintf(xdg, sizeof(xdg), "%s/bluemsx", xdgHome);
     }
@@ -251,7 +264,7 @@ static void findOpenMsxDirs(void)
 int platformPathsInit(const char* argv0)
 {
     memset(&paths, 0, sizeof(paths));
-    findConfigDir();
+    findConfigDir(argv0);
     findDataDir(argv0);
     findOpenMsxDirs();
 
