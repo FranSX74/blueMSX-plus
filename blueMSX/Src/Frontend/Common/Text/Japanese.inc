@@ -90,6 +90,7 @@
 { "Memory (CPU)", "メモリ (CPU)" },
 { "Memory unavailable.", "メモリを読めません。" },
 { "MSX printer", "MSX プリンタ" },
+{ "Named pipe (bluemsx-serial)", "名前付きパイプ (bluemsx-serial)" },
 { "No registers.", "レジスタがありません。" },
 { "None", "なし" },
 { "Not a valid address or label.", "有効なアドレスまたはラベルではありません。" },

@@ -189,14 +189,16 @@ add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/PlatformSystem.c
     ${BMX}/Src/Platform/PlatformUi.c)
 if(WIN32)
-    # Network, serial and video-in are POSIX for now. Agent Control's socket,
-    # peer and instance file are the Win32 build's own, so the instance file is
-    # where its bluemsx-mcp looks.
+    # Network (Npcap) and serial (COM ports, a named pipe) have Windows twins;
+    # video-in is POSIX for now. Agent Control's socket, peer and instance file
+    # are the Win32 build's own, so the instance file is where its bluemsx-mcp
+    # looks.
     get_target_property(_platform_sources bluemsx-platform SOURCES)
     list(REMOVE_ITEM _platform_sources
         ${BMX}/Src/Platform/PlatformEth.c
         ${BMX}/Src/Platform/PlatformUart.c ${BMX}/Src/Platform/PlatformVideoIn.c)
     list(APPEND _platform_sources ${BMX}/Src/Platform/PlatformWinStubs.c
+        ${BMX}/Src/Platform/PlatformEthWin.c ${BMX}/Src/Platform/PlatformUartWin.c
         ${BMX}/Src/Win32/Win32ControlSocket.c ${BMX}/Src/Win32/Win32ControlPeer.c
         ${BMX}/Src/Win32/Win32ControlInstance.c)
     set_target_properties(bluemsx-platform PROPERTIES SOURCES "${_platform_sources}")
@@ -254,12 +256,41 @@ if(BLUEMSX_SLIRP)
         pkg_check_modules(SLIRP IMPORTED_TARGET slirp)
     endif()
 endif()
+# Windows has no pkg-config: look for vcpkg's libslirp (vcpkg install
+# libslirp:x64-windows; put vcpkg's installed/x64-windows in CMAKE_PREFIX_PATH).
+if(BLUEMSX_SLIRP AND WIN32 AND NOT SLIRP_FOUND)
+    find_path(SLIRP_INCLUDE_DIR slirp/libslirp.h)
+    find_library(SLIRP_LIBRARY NAMES slirp libslirp)
+    if(SLIRP_INCLUDE_DIR AND SLIRP_LIBRARY)
+        set(SLIRP_FOUND TRUE)
+        file(STRINGS ${SLIRP_INCLUDE_DIR}/slirp/libslirp-version.h _slirp_version
+             REGEX "define SLIRP_VERSION_STRING")
+        string(REGEX REPLACE ".*\"(.*)\".*" "\\1" SLIRP_VERSION "${_slirp_version}")
+        add_library(bluemsx-slirp UNKNOWN IMPORTED)
+        set_target_properties(bluemsx-slirp PROPERTIES
+            IMPORTED_LOCATION ${SLIRP_LIBRARY}
+            INTERFACE_INCLUDE_DIRECTORIES ${SLIRP_INCLUDE_DIR})
+        # libslirp and what it loads come as DLLs (vcpkg's bin holds more):
+        # next to the executables, built and installed.
+        get_filename_component(_slirp_bin ${SLIRP_LIBRARY} DIRECTORY)
+        set(_slirp_bin ${_slirp_bin}/../bin)
+        file(GLOB SLIRP_DLLS ${_slirp_bin}/slirp*.dll ${_slirp_bin}/glib-2*.dll
+             ${_slirp_bin}/intl*.dll ${_slirp_bin}/iconv*.dll ${_slirp_bin}/pcre2-8*.dll)
+        file(COPY ${SLIRP_DLLS} DESTINATION ${CMAKE_BINARY_DIR}/${CMAKE_INSTALL_BINDIR})
+        install(FILES ${SLIRP_DLLS} DESTINATION ${CMAKE_INSTALL_BINDIR})
+    endif()
+endif()
 if(SLIRP_FOUND)
-    message(STATUS "Network: libslirp ${SLIRP_VERSION} and TAP")
+    message(STATUS "Network: libslirp ${SLIRP_VERSION}")
     target_compile_definitions(bluemsx-platform PRIVATE BLUEMSX_HAVE_SLIRP)
-    target_link_libraries(bluemsx-platform PUBLIC PkgConfig::SLIRP)
+    target_sources(bluemsx-platform PRIVATE ${BMX}/Src/Platform/PlatformSlirp.c)
+    if(TARGET PkgConfig::SLIRP)
+        target_link_libraries(bluemsx-platform PUBLIC PkgConfig::SLIRP)
+    else()
+        target_link_libraries(bluemsx-platform PUBLIC bluemsx-slirp)
+    endif()
 else()
-    message(STATUS "Network: TAP only (libslirp not found)")
+    message(STATUS "Network: no user-mode networking (libslirp not found)")
 endif()
 
 # A frontend executable: its own sources + the platform objects + the core.

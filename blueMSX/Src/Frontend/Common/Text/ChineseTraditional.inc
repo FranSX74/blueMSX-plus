@@ -90,6 +90,7 @@
 { "Memory (CPU)", "記憶體 (CPU)" },
 { "Memory unavailable.", "無法讀取記憶體。" },
 { "MSX printer", "MSX 印表機" },
+{ "Named pipe (bluemsx-serial)", "具名管道 (bluemsx-serial)" },
 { "No registers.", "沒有暫存器。" },
 { "None", "無" },
 { "Not a valid address or label.", "不是有效的位址或標籤。" },

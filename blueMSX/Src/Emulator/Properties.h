@@ -574,7 +574,7 @@ typedef struct {
         int disabled;
         int ethIndex;
         char macAddress[64];
-        char hostIf[64];        /* native port: "", "user" (libslirp) or "tap:NAME" */
+        char hostIf[64];        /* native port: "", "user" (libslirp), "tap:NAME" or, on Windows, "pcap:{GUID}" */
         char hostFwd[128];      /* native port: "tcp:2323-23,..." for "user" */
     } Eth;
 } PortProperties;

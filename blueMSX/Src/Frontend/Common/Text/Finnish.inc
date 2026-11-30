@@ -90,6 +90,7 @@
 { "Memory (CPU)", "Muisti (CPU)" },
 { "Memory unavailable.", "Muisti ei saatavilla." },
 { "MSX printer", "MSX-tulostin" },
+{ "Named pipe (bluemsx-serial)", "Nimetty putki (bluemsx-serial)" },
 { "No registers.", "Ei rekistereitä." },
 { "None", "Ei mitään" },
 { "Not a valid address or label.", "Ei kelvollinen osoite tai nimiö." },

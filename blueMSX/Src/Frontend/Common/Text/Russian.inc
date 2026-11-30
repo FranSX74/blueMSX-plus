@@ -90,6 +90,7 @@
 { "Memory (CPU)", "Память (ЦП)" },
 { "Memory unavailable.", "Память недоступна." },
 { "MSX printer", "Принтер MSX" },
+{ "Named pipe (bluemsx-serial)", "Именованный канал (bluemsx-serial)" },
 { "No registers.", "Нет регистров." },
 { "None", "Нет" },
 { "Not a valid address or label.", "Неверный адрес или метка." },

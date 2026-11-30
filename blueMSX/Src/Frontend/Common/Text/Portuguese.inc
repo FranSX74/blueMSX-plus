@@ -90,6 +90,7 @@
 { "Memory (CPU)", "Memória (CPU)" },
 { "Memory unavailable.", "Memória indisponível." },
 { "MSX printer", "Impressora MSX" },
+{ "Named pipe (bluemsx-serial)", "Pipe nomeado (bluemsx-serial)" },
 { "No registers.", "Sem registradores." },
 { "None", "Nenhum" },
 { "Not a valid address or label.", "Endereço ou rótulo inválido." },

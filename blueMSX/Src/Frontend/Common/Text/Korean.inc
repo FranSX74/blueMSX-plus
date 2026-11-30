@@ -90,6 +90,7 @@
 { "Memory (CPU)", "메모리 (CPU)" },
 { "Memory unavailable.", "메모리를 읽을 수 없습니다." },
 { "MSX printer", "MSX 프린터" },
+{ "Named pipe (bluemsx-serial)", "명명된 파이프 (bluemsx-serial)" },
 { "No registers.", "레지스터가 없습니다." },
 { "None", "없음" },
 { "Not a valid address or label.", "올바른 주소나 레이블이 아닙니다." },

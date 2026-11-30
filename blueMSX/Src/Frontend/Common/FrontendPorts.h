@@ -118,9 +118,14 @@ struct ComChoice {
     std::string port;       /* ports.Com.portName for P_COM_HOST */
 };
 
+/* "pty" is the emulator's own end: a pseudo-terminal, or a named pipe on Windows. */
 static inline const char* comPtyLabel()
 {
+#ifdef _WIN32
+    return tx("Named pipe (bluemsx-serial)");
+#else
     return tx("Pseudo-terminal (pty)");
+#endif
 }
 
 static inline std::string comCurrentLabel(int type, const char* port)
@@ -132,7 +137,7 @@ static inline std::string comCurrentLabel(int type, const char* port)
     }
 }
 
-/* Looks in /dev: call when the list is shown, not every frame. */
+/* Looks in /dev (the registry on Windows): call when the list is shown, not every frame. */
 static inline std::vector<std::string> comPorts()
 {
     std::vector<std::string> out;
@@ -199,10 +204,24 @@ static inline std::string ethCurrentLabel(const char* hostIf)
         return tx("User-mode network (NAT, no setup)");
     }
     if (strncmp(hostIf, "tap:", 4) == 0) return std::string("TAP: ") + (hostIf + 4);
+    if (strncmp(hostIf, "pcap:", 5) == 0) {
+        /* Shown every frame: ask Npcap only when the choice changes. */
+        static std::string cachedIf, cachedLabel;
+        if (cachedIf != hostIf) {
+            char names[16][64], labels[16][192];
+            int n = platformEthListBridges(names, labels, 16);
+            cachedIf = hostIf;
+            cachedLabel = std::string("Npcap: ") + (hostIf + 5);
+            for (int i = 0; i < n && i < 16; i++) {
+                if (strcmp(names[i], hostIf + 5) == 0) cachedLabel = std::string("Npcap: ") + labels[i];
+            }
+        }
+        return cachedLabel;
+    }
     return hostIf;
 }
 
-/* Reads /sys: fine for a menu that is being opened. */
+/* Reads /sys (asks Npcap on Windows): fine for a menu that is being opened. */
 static inline std::vector<EthChoice> ethChoices(const char* current, int* selected)
 {
     std::vector<EthChoice> list;
@@ -214,6 +233,12 @@ static inline std::vector<EthChoice> ethChoices(const char* current, int* select
     int n = platformEthListTaps(taps, 16);
     if (n > 16) n = 16;
     for (int i = 0; i < n; i++) list.push_back({ std::string("TAP: ") + taps[i], std::string("tap:") + taps[i] });
+    char bridges[16][64], bridgeLabels[16][192];
+    n = platformEthListBridges(bridges, bridgeLabels, 16);
+    if (n > 16) n = 16;
+    for (int i = 0; i < n; i++) {
+        list.push_back({ std::string("Npcap: ") + bridgeLabels[i], std::string("pcap:") + bridges[i] });
+    }
 
     *selected = -1;
     for (size_t i = 0; i < list.size(); i++) {
@@ -221,7 +246,8 @@ static inline std::vector<EthChoice> ethChoices(const char* current, int* select
     }
     if (*selected < 0) {
         std::string name = current;
-        std::string label = name.compare(0, 4, "tap:") == 0 ? "TAP: " + name.substr(4) : name;
+        std::string label = name.compare(0, 4, "tap:") == 0 ? "TAP: " + name.substr(4)
+                          : name.compare(0, 5, "pcap:") == 0 ? "Npcap: " + name.substr(5) : name;
         list.push_back({ label + tx(" (not present)"), name });
         *selected = (int)list.size() - 1;
     }

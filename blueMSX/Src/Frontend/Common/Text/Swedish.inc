@@ -90,6 +90,7 @@
 { "Memory (CPU)", "Minne (CPU)" },
 { "Memory unavailable.", "Minnet ej tillgängligt." },
 { "MSX printer", "MSX-skrivare" },
+{ "Named pipe (bluemsx-serial)", "Namngiven pipe (bluemsx-serial)" },
 { "No registers.", "Inga register." },
 { "None", "Ingen" },
 { "Not a valid address or label.", "Inte en giltig adress eller etikett." },

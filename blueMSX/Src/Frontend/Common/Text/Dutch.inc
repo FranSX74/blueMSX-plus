@@ -90,6 +90,7 @@
 { "Memory (CPU)", "Geheugen (CPU)" },
 { "Memory unavailable.", "Geheugen niet beschikbaar." },
 { "MSX printer", "MSX-printer" },
+{ "Named pipe (bluemsx-serial)", "Named pipe (bluemsx-serial)" },
 { "No registers.", "Geen registers." },
 { "None", "Geen" },
 { "Not a valid address or label.", "Geen geldig adres of label." },

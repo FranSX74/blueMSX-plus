@@ -149,6 +149,10 @@ int  platformEthUserAvailable(void);
 /* TAP interfaces that exist now, for "tap:NAME". Returns how many (may
 ** exceed `max`). */
 int  platformEthListTaps(char names[][64], int max);
+/* Network adapters the card can be bridged to (Windows, through Npcap), as
+** "{GUID}" for "pcap:{GUID}", with labels to show. Returns how many (may
+** exceed `max`); none elsewhere or without Npcap. */
+int  platformEthListBridges(char names[][64], char labels[][192], int max);
 
 /* Video input (PlatformVideoIn.c), GUI thread. Index 0 is none, 1 the test
 ** pattern, then the capture devices; the name is NULL for the first two. */
