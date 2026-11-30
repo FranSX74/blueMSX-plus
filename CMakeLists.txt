@@ -195,10 +195,11 @@ if(WIN32)
     # looks.
     get_target_property(_platform_sources bluemsx-platform SOURCES)
     list(REMOVE_ITEM _platform_sources
-        ${BMX}/Src/Platform/PlatformEth.c
+        ${BMX}/Src/Platform/PlatformEth.c ${BMX}/Src/Platform/PlatformMidi.c
         ${BMX}/Src/Platform/PlatformUart.c ${BMX}/Src/Platform/PlatformVideoIn.c)
     list(APPEND _platform_sources ${BMX}/Src/Platform/PlatformWinStubs.c
         ${BMX}/Src/Platform/PlatformEthWin.c ${BMX}/Src/Platform/PlatformUartWin.c
+        ${BMX}/Src/Platform/PlatformMidiWin.c
         ${BMX}/Src/Win32/Win32ControlSocket.c ${BMX}/Src/Win32/Win32ControlPeer.c
         ${BMX}/Src/Win32/Win32ControlInstance.c)
     set_target_properties(bluemsx-platform PROPERTIES SOURCES "${_platform_sources}")

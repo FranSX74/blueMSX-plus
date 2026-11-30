@@ -41,7 +41,9 @@ static inline std::vector<MidiChoice> midiChoices(bool output, bool withFile, in
     list.push_back({ langPropPortsNone(), P_MIDI_NONE, "" });
     if (withFile) list.push_back({ langPropPortsFile(), P_MIDI_FILE, "" });
     if (platformMidiAvailable()) {
+#ifndef _WIN32   /* Windows has no ports of a program's own */
         list.push_back({ tx("blueMSX port (connect it yourself)"), P_MIDI_HOST, "virtual" });
+#endif
         std::vector<PlatformMidiPort> ports(64);
         int n = platformMidiListPorts(output ? 1 : 0, ports.data(), (int)ports.size());
         if (n > (int)ports.size()) n = (int)ports.size();
