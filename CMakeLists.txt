@@ -189,15 +189,20 @@ add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/PlatformSystem.c
     ${BMX}/Src/Platform/PlatformUi.c)
 if(WIN32)
-    # Agent Control, network, serial and video-in are POSIX for now.
+    # Network, serial and video-in are POSIX for now. Agent Control's socket,
+    # peer and instance file are the Win32 build's own, so the instance file is
+    # where its bluemsx-mcp looks.
     get_target_property(_platform_sources bluemsx-platform SOURCES)
     list(REMOVE_ITEM _platform_sources
-        ${BMX}/Src/Platform/PlatformControl.c ${BMX}/Src/Platform/PlatformEth.c
+        ${BMX}/Src/Platform/PlatformEth.c
         ${BMX}/Src/Platform/PlatformUart.c ${BMX}/Src/Platform/PlatformVideoIn.c)
-    list(APPEND _platform_sources ${BMX}/Src/Platform/PlatformWinStubs.c)
+    list(APPEND _platform_sources ${BMX}/Src/Platform/PlatformWinStubs.c
+        ${BMX}/Src/Win32/Win32ControlSocket.c ${BMX}/Src/Win32/Win32ControlPeer.c
+        ${BMX}/Src/Win32/Win32ControlInstance.c)
     set_target_properties(bluemsx-platform PROPERTIES SOURCES "${_platform_sources}")
     # <strings.h> and plain mutexes for the shared code.
     target_include_directories(bluemsx-platform PUBLIC ${BMX}/Src/Platform/compat/win)
+    target_link_libraries(bluemsx-platform PUBLIC shell32 ole32)
 endif()
 # posix_openpt and friends; PlatformCompat.h is included before the file's own defines.
 set_source_files_properties(${BMX}/Src/Platform/PlatformUart.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
@@ -284,13 +289,7 @@ set(BMX_FRONTEND_COMMON ${BMX}/Src/Frontend/Common/FrontendMenus.cpp
 
 # The MCP server (bluemsx-mcp) that lets an AI agent drive a running emulator
 # through Agent Control. Its reference, README.md, is compiled in.
-# On Windows, Make/msvc20xx builds it, and Agent Control is not ported to this build yet.
-if(WIN32)
-    set(_mcp_default OFF)
-else()
-    set(_mcp_default ON)
-endif()
-option(BLUEMSX_MCP "Build the MCP server for Agent Control (bluemsx-mcp)" ${_mcp_default})
+option(BLUEMSX_MCP "Build the MCP server for Agent Control (bluemsx-mcp)" ON)
 if(BLUEMSX_MCP)
     set(_mcp_readme ${BMX}/McpServer/README.md)
     set(_mcp_readme_c ${CMAKE_CURRENT_BINARY_DIR}/McpReadme.c)
@@ -312,6 +311,11 @@ if(BLUEMSX_MCP)
         ${BMX}/Src/Common ${BMX}/Src/Arch)
     target_compile_options(bluemsx-mcp PRIVATE "SHELL:${BMX_FORCE_INCLUDE} ${BMX_COMPAT_HEADER}" ${BMX_WARN}
         $<$<NOT:$<BOOL:${MSVC}>>:-Wno-format-truncation>)
+    if(WIN32)
+        # As the Visual Studio project: README.md as a resource, Winsock.
+        target_sources(bluemsx-mcp PRIVATE ${BMX}/McpServer/McpServer.rc)
+        target_link_libraries(bluemsx-mcp PRIVATE ws2_32 shell32)
+    endif()
     install(TARGETS bluemsx-mcp RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 

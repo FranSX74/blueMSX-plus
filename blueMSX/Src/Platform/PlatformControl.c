@@ -6,6 +6,12 @@
 ** its connection, the work it hands to the window's thread, and the instance
 ** file that tells tools the port and token.
 **
+** The CMake build on Windows uses Win32ControlSocket.c, Win32ControlPeer.c and
+** Win32ControlInstance.c as they are (same instance folder and file as the
+** Win32 build, so one bluemsx-mcp finds every blueMSX+); from this file it
+** takes the window-thread hand-over, which goes through the frontend's
+** agentWake hook rather than a window message, and what the frontends call.
+**
 ** The instance file and screenshots live in $XDG_DATA_HOME/blueMSXplus/agent
 ** (~/.local/share/blueMSXplus/agent), or ~/Library/Application Support/... on
 ** macOS: per user, as %LOCALAPPDATA% is on Windows.
@@ -35,6 +41,10 @@
 #include "ArchTimer.h"
 #include "Debugger.h"
 #include "Properties.h"
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
@@ -47,6 +57,7 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <errno.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -62,6 +73,25 @@ static UInt32 nowMs(void)
     return archGetSystemUpTime(1000);
 }
 
+/* Sequentially consistent int atomics, for the window-thread hand-over. */
+#ifdef _MSC_VER
+static int atomicLoad(volatile int* p)        { return (int)InterlockedCompareExchange((volatile LONG*)p, 0, 0); }
+static void atomicStore(volatile int* p, int v) { InterlockedExchange((volatile LONG*)p, v); }
+static int atomicSwapIf(volatile int* p, int expected, int desired)
+{
+    return (int)InterlockedCompareExchange((volatile LONG*)p, desired, expected) == expected;
+}
+#else
+static int atomicLoad(volatile int* p)        { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
+static void atomicStore(volatile int* p, int v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
+static int atomicSwapIf(volatile int* p, int expected, int desired)
+{
+    return __atomic_compare_exchange_n(p, &expected, desired, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+}
+#endif
+
+#ifndef _WIN32
+
 /* ---- the serving thread -------------------------------------------------- */
 
 typedef struct {
@@ -75,7 +105,7 @@ static void* threadMain(void* arg)
     extern void ctrlPlatformAcceptLoop(void);
 
     ctrlPlatformAcceptLoop();
-    __atomic_store_n(&thread->done, 1, __ATOMIC_SEQ_CST);
+    atomicStore(&thread->done, 1);
     return NULL;
 }
 
@@ -93,7 +123,7 @@ static Thread* threadStart(void)
 
 static int threadEnded(Thread* thread)
 {
-    return __atomic_load_n(&thread->done, __ATOMIC_SEQ_CST);
+    return atomicLoad(&thread->done);
 }
 
 /* Non-zero, and the thread joined and freed, once it ended within timeoutMs. */
@@ -442,6 +472,8 @@ void ctrlSocketStop(int exiting)
     ctrlBreakDropDeparted();
 }
 
+#endif /* !_WIN32: serving thread, ControlPeer, ControlSocket */
+
 /* ---- ControlWindowThread -------------------------------------------------- */
 
 #define WORK_IDLE      0
@@ -451,15 +483,14 @@ void ctrlSocketStop(int exiting)
 #define WORK_FINISHED  4
 #define WORK_ABANDONED 5
 
-static int   workState;
-static int   workResult;
+static volatile int workState;
+static volatile int workResult;
 static void (*postedWork)(int arg);
 static int   postedArg;
 
 static int swapState(int expected, int desired)
 {
-    return __atomic_compare_exchange_n(&workState, &expected, desired, 0,
-                                       __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+    return atomicSwapIf(&workState, expected, desired);
 }
 
 int ctrlWindowThreadRun(void (*work)(int arg), int arg, int timeoutMs)
@@ -472,23 +503,23 @@ int ctrlWindowThreadRun(void (*work)(int arg), int arg, int timeoutMs)
     }
     postedWork = work;
     postedArg  = arg;
-    __atomic_store_n(&workState, WORK_POSTED, __ATOMIC_SEQ_CST);
+    atomicStore(&workState, WORK_POSTED);
     if (platformHooks()->agentWake == NULL || !platformHooks()->agentWake()) {
-        __atomic_store_n(&workState, WORK_IDLE, __ATOMIC_SEQ_CST);
+        atomicStore(&workState, WORK_IDLE);
         return CTRL_WINDOW_THREAD_NOT_TAKEN;
     }
 
     while ((int)(nowMs() - started) < timeoutMs && !ctrlClientAllBlocked() && !ctrlPeerGone()) {
         if (swapState(WORK_FINISHED, WORK_IDLE)) {
-            return __atomic_load_n(&workResult, __ATOMIC_SEQ_CST);
+            return atomicLoad(&workResult);
         }
-        usleep(10000);
+        archThreadSleep(10);
     }
     if (swapState(WORK_POSTED, WORK_ABANDONED)) {
         return CTRL_WINDOW_THREAD_NOT_TAKEN;
     }
     if (swapState(WORK_FINISHED, WORK_IDLE)) {
-        return __atomic_load_n(&workResult, __ATOMIC_SEQ_CST);
+        return atomicLoad(&workResult);
     }
     return CTRL_WINDOW_THREAD_UNFINISHED;
 }
@@ -502,10 +533,11 @@ void ctrlWindowThreadRunPosted(int ready)
     if (ready) {
         postedWork(postedArg);
     }
-    __atomic_store_n(&workResult, ready ? CTRL_WINDOW_THREAD_DONE : CTRL_WINDOW_THREAD_DIALOG,
-                     __ATOMIC_SEQ_CST);
-    __atomic_store_n(&workState, WORK_FINISHED, __ATOMIC_SEQ_CST);
+    atomicStore(&workResult, ready ? CTRL_WINDOW_THREAD_DONE : CTRL_WINDOW_THREAD_DIALOG);
+    atomicStore(&workState, WORK_FINISHED);
 }
+
+#ifndef _WIN32
 
 /* ---- ControlInstance ------------------------------------------------------ */
 
@@ -701,6 +733,8 @@ const char* ctrlInstanceToken(void)
 {
     return sessionToken;
 }
+
+#endif /* !_WIN32: ControlInstance */
 
 /* ---- what the frontends call ---------------------------------------------- */
 
