@@ -59,9 +59,15 @@ static QStringList qtFilters(const char* filters)
     if (filters == NULL) return out;
     QStringList parts = u8(filters).split('|');
     for (int i = 0; i + 1 < parts.size(); i += 2) {
-        QString patterns = parts[i + 1];
-        patterns.replace(';', ' ');
-        out << parts[i] + " (" + patterns + ")";
+        /* Unix file dialogs match patterns with case; add the upper case
+           form so that ZANAC.ROM shows next to zanac.rom. */
+        QStringList patterns;
+        for (const QString& p : parts[i + 1].split(';', Qt::SkipEmptyParts)) {
+            patterns << p;
+            QString upper = p.toUpper();
+            if (upper != p) patterns << upper;
+        }
+        out << parts[i] + " (" + patterns.join(' ') + ")";
     }
     return out;
 }
