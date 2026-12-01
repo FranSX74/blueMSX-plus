@@ -195,13 +195,6 @@ static int hookChooseFile(const FrontendFileRequest* req, char* out, int outSize
 
 /* ---- Main loop ------------------------------------------------------------ */
 
-static void handleKey(const SDL_KeyboardEvent* key)
-{
-    if (!key->repeat) {
-        platformKeyEvent(key->scancode, key->down);
-    }
-}
-
 static void handleEvent(const SDL_Event* ev)
 {
     platformHandleSdlEvent(ev);
@@ -211,7 +204,10 @@ static void handleEvent(const SDL_Event* ev)
         break;
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
-        handleKey(&ev->key);
+        platformSdlKeyEvent(ev);
+        break;
+    case SDL_EVENT_TEXT_INPUT:
+        platformSdlTextEvent(ev);
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
         platformKeyboardFocus(1);
@@ -284,6 +280,8 @@ int main(int argc, char** argv)
         return 1;
     }
     SDL_SetRenderVSync(renderer, 1);
+    /* The text of each key, for the character keyboard mapping. */
+    SDL_StartTextInput(window);
     SDL_SetRenderLogicalPresentation(renderer, TEX_WIDTH, TEX_HEIGHT,
                                      SDL_LOGICAL_PRESENTATION_LETTERBOX);
     texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_XRGB8888,

@@ -30,6 +30,7 @@ extern "C" {
 #include <QGuiApplication>
 #include <QCloseEvent>
 #include <QCursor>
+#include <QInputMethodEvent>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
@@ -186,6 +187,8 @@ ScreenWidget::ScreenWidget(QWidget* parent)
     frame.fill(Qt::black);
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
+    /* Dead keys and compose come through the input method, as text. */
+    setAttribute(Qt::WA_InputMethodEnabled, true);
     /* Swapped with vsync (the default swap interval): the vertical blank let it through. */
     connect(this, &QOpenGLWidget::frameSwapped, this, [this]() {
         if (presentOwed) {
@@ -230,11 +233,45 @@ void ScreenWidget::showNotice(const QString& text)
     noticeTimer->start(3000);
 }
 
+/* The first character goes with the key, any more as text of their own. */
+static unsigned int keyText(const QString& text, bool withKey)
+{
+    unsigned int first = 0;
+    for (char32_t c : text.toUcs4()) {
+        if (c < 0x20 || c == 0x7f) continue;
+        if (withKey && first == 0) first = c;
+        else                       platformKeyText(c);
+    }
+    return first;
+}
+
 void ScreenWidget::keyPressEvent(QKeyEvent* e)
 {
     if (e->isAutoRepeat()) return;
     int hid = hidFromKeyEvent(e);
-    if (hid) platformKeyEvent(hid, 1);
+    if (hid) platformKeyEventText(hid, 1, keyText(e->text(), true));
+    else     keyText(e->text(), false);
+}
+
+void ScreenWidget::inputMethodEvent(QInputMethodEvent* e)
+{
+    keyText(e->commitString(), false);
+    e->accept();
+}
+
+QVariant ScreenWidget::inputMethodQuery(Qt::InputMethodQuery query) const
+{
+    Properties* p = propGetGlobalProperties();
+    switch (query) {
+    case Qt::ImEnabled:
+        return p != NULL && p->keyboard.characterMapping != 0;
+    case Qt::ImHints:
+        return int(Qt::ImhNoPredictiveText | Qt::ImhNoAutoUppercase | Qt::ImhPreferLatin);
+    case Qt::ImCursorRectangle:
+        return QRect(0, 0, 1, 1);
+    default:
+        return QOpenGLWidget::inputMethodQuery(query);
+    }
 }
 
 void ScreenWidget::keyReleaseEvent(QKeyEvent* e)

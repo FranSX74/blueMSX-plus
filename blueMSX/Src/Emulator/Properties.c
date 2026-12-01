@@ -506,6 +506,7 @@ void propInitDefaults(Properties* properties, int langType, PropKeyboardLanguage
 
     properties->keyboard.configFile[0] = 0;
     properties->keyboard.enableKeyboardQuirk = 1;
+    properties->keyboard.characterMapping = 1;
 
     if (kbdLang == P_KBD_JAPANESE) {
         /* Matches JapaneseConfigName in Win32keyboard.c. */
@@ -971,6 +972,7 @@ static void propLoad(Properties* properties)
     
     GET_STR_VALUE_2(propFile, keyboard, configFile);
     GET_INT_VALUE_2(propFile, keyboard, enableKeyboardQuirk);
+    GET_INT_VALUE_2(propFile, keyboard, characterMapping);
     
     GET_ENUM_VALUE_3(propFile, ports, Lpt, type, PrinterTypePair);
     GET_ENUM_VALUE_3(propFile, ports, Lpt, emulation, PrinterEmulationPair);
@@ -1433,6 +1435,7 @@ void propSave(Properties* properties)
     
     SET_STR_VALUE_2(propFile, keyboard, configFile);
     SET_INT_VALUE_2(propFile, keyboard, enableKeyboardQuirk);
+    SET_INT_VALUE_2(propFile, keyboard, characterMapping);
     
     SET_ENUM_VALUE_3(propFile, ports, Lpt, type, PrinterTypePair);
     SET_ENUM_VALUE_3(propFile, ports, Lpt, emulation, PrinterEmulationPair);

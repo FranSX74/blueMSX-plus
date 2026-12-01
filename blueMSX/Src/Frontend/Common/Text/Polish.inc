@@ -208,3 +208,7 @@
 { "Looking for the beat", "Szuka pulsu" },
 { "Found: the clock starts on the next downbeat", "Znaleziono: zegar ruszy na następnym raz" },
 { "MIDI clock running", "Zegar MIDI działa" },
+{ "Keyboard mapping", "Mapowanie klawiatury" },
+{ "Keyboard mapping:", "Mapowanie klawiatury:" },
+{ "By key position", "Według położenia klawisza" },
+{ "Translate host characters", "Tłumacz znaki komputera" },

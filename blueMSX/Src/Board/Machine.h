@@ -101,6 +101,9 @@ typedef struct {
     SlotInfo slotInfo[32];
     int isZipped;
     char *zipFile;
+    /* [Keyboard] layout: the openMSX name of the keyboard ("es", "jp_jis"...),
+    ** empty when the BIOS tells it. */
+    char keyboardLayout[32];
 } Machine;
 
 

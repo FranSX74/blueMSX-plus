@@ -289,7 +289,11 @@ static QWidget* pageEmulation(std::vector<std::function<void()>>* syncs)
     page->check(langPropEmuFrontSwitch(), &p->emulation.frontSwitch);
     page->check(langPropEmuPauseSwitch(), &p->emulation.pauseSwitch);
     page->check(langPropEmuAudioSwitch(), &p->emulation.audioSwitch);
+
+    page->group(tx("Keyboard"));
     page->check(langShortcutEnableMsxKeyboardQuirk(), &p->keyboard.enableKeyboardQuirk);
+    page->combo(tx("Keyboard mapping:"), &p->keyboard.characterMapping,
+                { tx("By key position"), tx("Translate host characters") });
 
     page->finish();
     return page;

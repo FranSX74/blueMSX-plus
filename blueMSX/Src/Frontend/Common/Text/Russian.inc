@@ -208,3 +208,7 @@
 { "Looking for the beat", "Ищет долю" },
 { "Found: the clock starts on the next downbeat", "Найдено: клок стартует на следующей сильной доле" },
 { "MIDI clock running", "MIDI-клок идёт" },
+{ "Keyboard mapping", "Раскладка клавиатуры" },
+{ "Keyboard mapping:", "Раскладка клавиатуры:" },
+{ "By key position", "По положению клавиш" },
+{ "Translate host characters", "Переводить символы компьютера" },

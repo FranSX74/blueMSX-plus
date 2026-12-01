@@ -694,6 +694,12 @@ static void menuOptions(MenuBuilder& b)
         sub(b, tx("Port 1"), [&]() { menuJoyPort(b, 0); });
         sub(b, tx("Port 2"), [&]() { menuJoyPort(b, 1); });
     });
+    sub(b, tx("Keyboard mapping"), [&]() {
+        Properties* p = props();
+        int on = p != NULL && p->keyboard.characterMapping;
+        b.item(tx("By key position"), NO_SC, true, !on, [p]() { if (p) p->keyboard.characterMapping = 0; });
+        b.item(tx("Translate host characters"), NO_SC, true, on, [p]() { if (p) p->keyboard.characterMapping = 1; });
+    });
     b.separator();
     item(b, langMenuPropsEmulation(), SC_PROP_EMULATION, []() { actionPropShowEmulation(); });
     item(b, langMenuPropsVideo(), SC_PROP_VIDEO, []() { actionPropShowVideo(); });

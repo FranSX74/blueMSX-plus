@@ -208,3 +208,7 @@
 { "Looking for the beat", "박자를 찾는 중" },
 { "Found: the clock starts on the next downbeat", "찾음: 다음 강박에서 클록이 시작됩니다" },
 { "MIDI clock running", "MIDI 클록 동작 중" },
+{ "Keyboard mapping", "키보드 매핑" },
+{ "Keyboard mapping:", "키보드 매핑:" },
+{ "By key position", "키 위치대로" },
+{ "Translate host characters", "호스트 문자 변환" },

@@ -208,3 +208,7 @@
 { "Looking for the beat", "Buscant el pols" },
 { "Found: the clock starts on the next downbeat", "Trobat: el rellotge arrenca al proper temps fort" },
 { "MIDI clock running", "Rellotge MIDI en marxa" },
+{ "Keyboard mapping", "Assignació del teclat" },
+{ "Keyboard mapping:", "Assignació del teclat:" },
+{ "By key position", "Per posició de tecla" },
+{ "Translate host characters", "Traduir els caràcters de l'ordinador" },

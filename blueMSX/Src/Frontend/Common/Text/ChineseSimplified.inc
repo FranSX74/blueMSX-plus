@@ -208,3 +208,7 @@
 { "Looking for the beat", "正在寻找节拍" },
 { "Found: the clock starts on the next downbeat", "已找到：时钟将在下一个强拍开始" },
 { "MIDI clock running", "MIDI 时钟运行中" },
+{ "Keyboard mapping", "键盘映射" },
+{ "Keyboard mapping:", "键盘映射:" },
+{ "By key position", "按键位" },
+{ "Translate host characters", "转换主机字符" },

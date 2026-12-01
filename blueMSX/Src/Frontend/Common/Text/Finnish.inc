@@ -208,3 +208,7 @@
 { "Looking for the beat", "Etsii iskua" },
 { "Found: the clock starts on the next downbeat", "Löytyi: kello käynnistyy seuraavasta tahdin alusta" },
 { "MIDI clock running", "MIDI-kello käy" },
+{ "Keyboard mapping", "Näppäimistön kuvaus" },
+{ "Keyboard mapping:", "Näppäimistön kuvaus:" },
+{ "By key position", "Näppäimen paikan mukaan" },
+{ "Translate host characters", "Käännä koneen merkit" },

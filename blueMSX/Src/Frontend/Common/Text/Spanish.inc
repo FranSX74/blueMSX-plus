@@ -208,3 +208,7 @@
 { "Looking for the beat", "Buscando el pulso" },
 { "Found: the clock starts on the next downbeat", "Encontrado: el reloj arranca en el próximo tiempo fuerte" },
 { "MIDI clock running", "Reloj MIDI en marcha" },
+{ "Keyboard mapping", "Asignación del teclado" },
+{ "Keyboard mapping:", "Asignación del teclado:" },
+{ "By key position", "Por posición de tecla" },
+{ "Translate host characters", "Traducir los caracteres del PC" },

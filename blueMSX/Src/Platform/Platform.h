@@ -169,12 +169,22 @@ void platformEthRestart(void);
 
 /* Keys are USB HID usage codes, the numbering of SDL_Scancode. */
 void platformKeyEvent(int scancode, int pressed);
+/* The same, with the character (unicode) the press gave on the host, or 0:
+** with keyboard.characterMapping on, the MSX types that character. */
+void platformKeyEventText(int scancode, int pressed, unsigned int code);
+/* A character that came with no key (an input method, a composed key). */
+void platformKeyText(unsigned int code);
 void platformKeyboardFocus(int focused);
 
 /* Gamepad hot-plug, buttons and axes: pass every SDL event (UI thread).
 ** Other events are ignored. */
 union SDL_Event;
 void platformHandleSdlEvent(const union SDL_Event* event);
+/* SDL frontends: a key event for the MSX, with the text event after it when
+** there is one (taken off the queue); and text that came with no key. Text
+** input must be on (SDL_StartTextInput) for the character mapping. */
+void platformSdlKeyEvent(const union SDL_Event* event);
+void platformSdlTextEvent(const union SDL_Event* event);
 
 /* ---- Controls and keyboard mapping (PlatformKeymap.c) -------------------
 ** Host controls are numbered as keys: SDL scancodes, then 16 controls for

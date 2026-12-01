@@ -208,3 +208,7 @@
 { "Looking for the beat", "Zoekt de tel" },
 { "Found: the clock starts on the next downbeat", "Gevonden: de klok start op de volgende eerste tel" },
 { "MIDI clock running", "MIDI-klok loopt" },
+{ "Keyboard mapping", "Toetsenbordtoewijzing" },
+{ "Keyboard mapping:", "Toetsenbordtoewijzing:" },
+{ "By key position", "Op toetspositie" },
+{ "Translate host characters", "Tekens van de computer vertalen" },

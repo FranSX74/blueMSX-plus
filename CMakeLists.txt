@@ -172,6 +172,7 @@ target_compile_options(bluemsx-theme PRIVATE $<IF:$<BOOL:${MSVC}>,/w,-w>
 add_library(bluemsx-platform OBJECT
     ${BMX}/Src/Platform/Platform.c
     ${BMX}/Src/Platform/PlatformInput.c
+    ${BMX}/Src/Platform/PlatformCharMap.c
     ${BMX}/Src/Platform/PlatformMidi.c
     ${BMX}/Src/Platform/PlatformPaths.c
     ${BMX}/Src/Platform/PlatformPrinter.c

@@ -208,3 +208,7 @@
 { "Looking for the beat", "Sucht den Takt" },
 { "Found: the clock starts on the next downbeat", "Gefunden: die Clock startet auf der nächsten Eins" },
 { "MIDI clock running", "MIDI-Clock läuft" },
+{ "Keyboard mapping", "Tastaturbelegung" },
+{ "Keyboard mapping:", "Tastaturbelegung:" },
+{ "By key position", "Nach Tastenposition" },
+{ "Translate host characters", "Zeichen des Computers übersetzen" },

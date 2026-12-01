@@ -208,3 +208,7 @@
 { "Looking for the beat", "拍を探しています" },
 { "Found: the clock starts on the next downbeat", "検出：次の強拍でクロックが始まります" },
 { "MIDI clock running", "MIDIクロック動作中" },
+{ "Keyboard mapping", "キーボードの割り当て" },
+{ "Keyboard mapping:", "キーボードの割り当て:" },
+{ "By key position", "キーの位置で" },
+{ "Translate host characters", "ホストの文字を変換" },

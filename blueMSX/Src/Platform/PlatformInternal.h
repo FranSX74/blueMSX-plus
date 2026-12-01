@@ -23,6 +23,21 @@ int  platformKeymapLoad(const char* name);
 void platformKeymapLock(void);
 void platformKeymapUnlock(void);
 void platformKeymapResolve(const volatile unsigned char* down, unsigned char* held);
+
+/* Character keyboard mapping (PlatformCharMap.c), emulation thread. */
+#define CHARMAP_SHIFT 0x01
+#define CHARMAP_CTRL  0x02
+#define CHARMAP_GRAPH 0x04
+#define CHARMAP_CAPS  0x08
+#define CHARMAP_CODE  0x10
+/* The UI thread, as a machine starts: reads its config.ini. */
+void        platformCharMapMachineStarting(void);
+/* Finds the keyboard of the machine started, once built; none for SVI,
+** Coleco and Sega. 1 when it looked again. */
+int         platformCharMapDetect(void);
+const char* platformCharMapLayout(void);        /* "es"; "" for none */
+/* The MSX key (EC_*) and CHARMAP_* modifiers that type unicode code; 0 when none does. */
+int         platformCharMapFind(unsigned int code, int* ec, int* mods);
 void platformFrontendMouseCapture(int capture);
 void platformFrontendMessage(FrontendMessageKind kind, const char* text);
 void platformMidiShutdown(void);

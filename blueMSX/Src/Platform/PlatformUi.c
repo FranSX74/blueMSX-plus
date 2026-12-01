@@ -125,6 +125,7 @@ void archQuit(void)
 
 void archEmulationStartNotification(void)
 {
+    platformCharMapMachineStarting();
     if (platformHooks()->emulationState) platformHooks()->emulationState(1);
 }
 

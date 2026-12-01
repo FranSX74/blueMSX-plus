@@ -416,10 +416,14 @@ static void setKeyboardToMsx(bool on)
     platformKeyboardFocus(1);
 }
 
-static void handleKey(const SDL_KeyboardEvent& key)
+static void handleKey(const SDL_Event& ev)
 {
+    const SDL_KeyboardEvent& key = ev.key;
     ImGuiIO& io = ImGui::GetIO();
-    if (key.repeat) return;
+    if (key.repeat) {
+        if (keyboardToMsx) platformSdlKeyEvent(&ev);   /* drops the text it typed */
+        return;
+    }
     if (key.down && shortcutEditorWantsKey(key.scancode, platformShortcutMods())) return;
     if (key.down && keyEditorWantsKey(key.scancode)) return;
     if (debuggerWantsKeys()) {
@@ -429,7 +433,7 @@ static void handleKey(const SDL_KeyboardEvent& key)
     }
 
     if (keyboardToMsx) {
-        platformKeyEvent(key.scancode, key.down);
+        platformSdlKeyEvent(&ev);
     }
     else if (!io.WantTextInput) {
         /* A window has focus: shortcuts still work, the MSX gets nothing. */
@@ -454,7 +458,10 @@ static void handleEvent(const SDL_Event& ev)
     switch (ev.type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:
-        handleKey(ev.key);
+        handleKey(ev);
+        break;
+    case SDL_EVENT_TEXT_INPUT:
+        if (keyboardToMsx && !debuggerWantsKeys()) platformSdlTextEvent(&ev);
         break;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
         platformKeyboardFocus(1);
@@ -653,6 +660,9 @@ static void testSnapshot()
 
 static void frame()
 {
+    /* The text of each key, for the character keyboard mapping; ImGui turns
+    ** it off when one of its text boxes lets go of the keyboard. */
+    if (keyboardToMsx && !SDL_TextInputActive(window)) SDL_StartTextInput(window);
     newFrame();
 
     drawScreen();

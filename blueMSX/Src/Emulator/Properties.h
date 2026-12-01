@@ -490,6 +490,7 @@ typedef struct {
 typedef struct {
     char configFile[PROP_MAXPATH];
     int enableKeyboardQuirk;
+    int characterMapping;   /* host characters typed as the MSX keys that give them */
 } KeyboardProperties;
 
 typedef struct {

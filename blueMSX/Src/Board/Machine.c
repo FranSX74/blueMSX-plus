@@ -338,6 +338,9 @@ static int readMachine(Machine* machine, const char* machineName, const char* fi
     }
     machine->cpu.freqR800 = value;
 
+    iniFileGetString(configIni, "Keyboard", "layout", "", buffer, 10000);
+    snprintf(machine->keyboardLayout, sizeof(machine->keyboardLayout), "%s", buffer);
+
     // Read FDC info
     iniFileGetString(configIni, "FDC", "Count", "none", buffer, 10000);
     if (0 == strcmp(buffer, "none")) machine->fdc.count = 2;
@@ -532,6 +535,9 @@ void machineSave(Machine* machine)
     // Write FDC info
     sprintf(buffer, "%d", machine->fdc.count);
     iniFileWriteString(configIni, "FDC", "Count", buffer);
+    if (machine->keyboardLayout[0]) {
+        iniFileWriteString(configIni, "Keyboard", "layout", machine->keyboardLayout);
+    }
 
     // Write CPU info
     sprintf(buffer, "%dHz", machine->cpu.freqZ80);

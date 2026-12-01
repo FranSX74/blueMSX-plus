@@ -147,7 +147,11 @@ static void pageEmulation(Properties* p)
     check(langPropEmuFrontSwitch(), &p->emulation.frontSwitch);
     check(langPropEmuPauseSwitch(), &p->emulation.pauseSwitch);
     check(langPropEmuAudioSwitch(), &p->emulation.audioSwitch);
+
+    heading(tx("Keyboard"));
     check(langShortcutEnableMsxKeyboardQuirk(), &p->keyboard.enableKeyboardQuirk);
+    const char* mapping[] = { tx("By key position"), tx("Translate host characters") };
+    combo(tx("Keyboard mapping:"), &p->keyboard.characterMapping, mapping, 2);
 }
 
 static void pageVideo(Properties* p)

@@ -208,3 +208,7 @@
 { "Looking for the beat", "Söker taktslaget" },
 { "Found: the clock starts on the next downbeat", "Hittat: klockan startar på nästa etta" },
 { "MIDI clock running", "MIDI-klockan går" },
+{ "Keyboard mapping", "Tangentbordsmappning" },
+{ "Keyboard mapping:", "Tangentbordsmappning:" },
+{ "By key position", "Efter tangentens plats" },
+{ "Translate host characters", "Översätt datorns tecken" },

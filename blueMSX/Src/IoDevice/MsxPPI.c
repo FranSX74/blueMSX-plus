@@ -267,34 +267,32 @@ static UInt8 getKeyState(int row)
 	#define X(r,k7,k6,k5,k4,k3,k2,k1,k0) MSX_KEY_ROW(r,k7,k6,k5,k4,k3,k2,k1,k0),
 	    UInt8 keyrow[12]={MSX_KEY_MATRIX(X)};
 	#undef X
-	    int i=11;
-	
+	    int i, j, changed;
+
 	    if (row>11) return 0xff;
-	
-	    while (i--) {
-		
-		    if (keyrow[i]==0xff) continue;
-		
-		    if (i==6) {
-			    /* modifier keys */
-			    int k=keyrow[6]&0x15; keyrow[6]|=0x15;
-			    if (keyrow[6]!=0xff) {
-				    int j=12;
-				    while (j--) {
-					    if ((keyrow[6]|keyrow[j])!=0xff) keyrow[6]=keyrow[j]=keyrow[6]&keyrow[j];
+
+	    /* Keys that share a row and a column with pressed keys read as
+	    ** pressed too. SHIFT, GRAPH and CODE (0x15 of row 6) have diodes:
+	    ** other keys show up in row 6, but they do not show up elsewhere.
+	    ** As openMSX does. */
+	    do {
+		    changed = 0;
+		    for (i = 0; i < 11; i++) {
+			    for (j = i + 1; j < 12; j++) {
+				    UInt8 r1 = keyrow[i], r2 = keyrow[j], n1, n2;
+				    if (r1 == r2 || (r1 | r2) == 0xff) continue;
+				    if (i == 6)      { n1 = r1 & r2;          n2 = (r1 | 0x15) & r2; }
+				    else if (j == 6) { n1 = r1 & (r2 | 0x15); n2 = r1 & r2; }
+				    else             { n1 = n2 = r1 & r2; }
+				    if (n1 != r1 || n2 != r2) {
+					    keyrow[i] = n1;
+					    keyrow[j] = n2;
+					    changed = 1;
 				    }
 			    }
-			    keyrow[6]=k|(keyrow[6]&0xea);
 		    }
-		
-		    else {
-			    int j=12;
-			    while (j--) {
-				    if ((keyrow[i]|keyrow[j])!=0xff) keyrow[i]=keyrow[j]=keyrow[i]&keyrow[j];
-			    }
-		    }
-	    }
-	
+	    } while (changed);
+
 	    return keyrow[row];
     }
 }

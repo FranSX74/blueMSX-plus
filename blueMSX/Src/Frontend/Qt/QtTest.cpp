@@ -138,6 +138,16 @@ static void run(const Step& st)
         platformKeyEvent(sc, 1);
         QTimer::singleShot(100, [sc]() { platformKeyEvent(sc, 0); });
     }
+    else if (st.cmd == "ktext") {
+        /* "SCANCODE TEXT": a host key and the character it gave. */
+        SDL_Scancode sc = SDL_GetScancodeFromName(st.arg.section(' ', 0, 0).toUtf8().constData());
+        QList<uint> text = st.arg.section(' ', 1).toUcs4();
+        platformKeyEventText(sc, 1, text.isEmpty() ? 0 : text[0]);
+        QTimer::singleShot(100, [sc]() { platformKeyEventText(sc, 0, 0); });
+    }
+    else if (st.cmd == "imtext") {
+        for (uint c : st.arg.toUcs4()) platformKeyText(c);
+    }
     else if (st.cmd == "qkey") {
         static const struct { const char* name; int key; } keys[] = {
             { "Return", Qt::Key_Return }, { "Escape", Qt::Key_Escape }, { "Tab", Qt::Key_Tab },
